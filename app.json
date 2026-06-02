@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "PitchPerfect BD",
+    "slug": "pitchperfect-bd",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1A6B3A"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.pitchperfectbd.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1A6B3A"
+      },
+      "package": "com.pitchperfectbd.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

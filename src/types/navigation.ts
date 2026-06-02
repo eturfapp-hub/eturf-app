@@ -1,0 +1,83 @@
+/**
+ * Navigation type definitions.
+ * Every screen and its params are declared here — no more any-typed navigation.
+ */
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { BottomTabNavigationProp, BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeNavigationProp, CompositeScreenProps } from '@react-navigation/native';
+
+// ── Root ─────────────────────────────────────────────────────────────────────
+export type RootStackParamList = {
+  Auth:   undefined;
+  Player: undefined;
+  Owner:  undefined;
+};
+
+// ── Auth Stack ────────────────────────────────────────────────────────────────
+export type AuthStackParamList = {
+  Welcome:      undefined;
+  PhoneLogin:   undefined;
+  OTP:          { phone: string };
+  RoleSelect:   undefined;
+  ProfileSetup: { role: 'player' | 'owner' };
+};
+
+// ── Player Bottom Tabs ────────────────────────────────────────────────────────
+export type PlayerTabParamList = {
+  HomeTab:     undefined;
+  ExploreTab:  undefined;
+  BookingsTab: undefined;
+  ProfileTab:  undefined;
+};
+
+// ── Player Stacks (nested inside tabs) ───────────────────────────────────────
+export type PlayerHomeStackParamList = {
+  Home:          undefined;
+  GroundDetails: { venueId: string };
+  BookingSlot:   { venueId: string; slotId: string };
+  BookingConfirm:{ bookingId: string };
+  RateMatch:     { bookingId: string };
+};
+
+export type PlayerBookingsStackParamList = {
+  MyBookings:   undefined;
+  BookingDetail:{ bookingId: string };
+};
+
+export type PlayerProfileStackParamList = {
+  Profile:       undefined;
+  EditProfile:   undefined;
+  Friends:       undefined;
+  Points:        undefined;
+  ReferralCode:  undefined;
+  Support:       undefined;
+};
+
+// ── Owner Bottom Tabs ─────────────────────────────────────────────────────────
+export type OwnerTabParamList = {
+  DashboardTab:  undefined;
+  BookingsTab:   undefined;
+  ReportsTab:    undefined;
+  SettingsTab:   undefined;
+};
+
+export type OwnerDashboardStackParamList = {
+  OwnerDashboard:  undefined;
+  SlotManagement:  { venueId: string };
+  AddGround:       undefined;
+  EditGround:      { venueId: string };
+  ManagePitches:   { venueId: string };
+};
+
+// ── Screen prop helpers (use these in screen components) ──────────────────────
+export type AuthScreenProps<T extends keyof AuthStackParamList> =
+  NativeStackScreenProps<AuthStackParamList, T>;
+
+export type PlayerHomeScreenProps<T extends keyof PlayerHomeStackParamList> =
+  NativeStackScreenProps<PlayerHomeStackParamList, T>;
+
+export type PlayerProfileScreenProps<T extends keyof PlayerProfileStackParamList> =
+  NativeStackScreenProps<PlayerProfileStackParamList, T>;
+
+export type OwnerScreenProps<T extends keyof OwnerDashboardStackParamList> =
+  NativeStackScreenProps<OwnerDashboardStackParamList, T>;
