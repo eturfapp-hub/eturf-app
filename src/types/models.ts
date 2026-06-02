@@ -1,0 +1,163 @@
+/**
+ * Domain model types — mirror the Firestore schema.
+ * Keep in sync with the DB schema document.
+ */
+
+export type UserRole = 'player' | 'owner' | 'admin';
+
+export interface User {
+  uid:           string;
+  phone:         string;
+  name:          string;
+  profilePhoto?: string;
+  email?:        string;
+  role:          UserRole;
+  city?:         string;
+  isVerified:    boolean;
+  isBlocked:     boolean;
+  referralCode:  string;
+  referredBy?:   string;
+  totalPoints:   number;
+  totalBookings: number;
+  createdAt:     Date;
+  updatedAt:     Date;
+}
+
+export interface Venue {
+  venueId:       string;
+  ownerId:       string;
+  name:          string;
+  description:   string;
+  address:       string;
+  location:      { latitude: number; longitude: number };
+  city:          string;
+  coverImage:    string;
+  images:        string[];
+  amenities:     AmenityType[];
+  dayRate:       number;
+  nightRate:     number;
+  avgRating:     number;
+  avgAuthenticityRating: number;
+  avgVisibilityRating:   number;
+  avgHygieneRating:      number;
+  avgFacilityRating:     number;
+  avgServiceRating:      number;
+  totalReviews:  number;
+  status:        VenueStatus;
+  isApproved:    boolean;
+  pitchCount:    number;
+  occupancyRate: number;
+  createdAt:     Date;
+}
+
+export type VenueStatus = 'pending' | 'active' | 'suspended' | 'rejected';
+
+export type AmenityType = 'parking' | 'washroom' | 'floodlights' | 'water' | 'changing_room';
+
+export interface Pitch {
+  pitchId:          string;
+  venueId:          string;
+  name:             string;
+  type:             '5-a-side' | '7-a-side' | '11-a-side';
+  surface:          'artificial' | 'grass' | 'futsal';
+  defaultDayRate:   number;
+  defaultNightRate: number;
+  isActive:         boolean;
+}
+
+export type SlotStatus = 'available' | 'booked' | 'reserved' | 'inactive';
+
+export interface Slot {
+  slotId:         string;
+  pitchId:        string;
+  venueId:        string;
+  date:           string;   // YYYY-MM-DD
+  startTime:      string;   // HH:mm
+  endTime:        string;   // HH:mm
+  durationMinutes:number;
+  price:          number;
+  isNightRate:    boolean;
+  status:         SlotStatus;
+  bookingId?:     string;
+  reservedUntil?: Date;
+  reservedBy?:    string;
+}
+
+export type BookingStatus = 'pending_payment' | 'confirmed' | 'cancelled' | 'completed';
+export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
+export type PaymentMethod = 'bkash' | 'nagad' | 'card' | 'cash';
+
+export interface Booking {
+  bookingId:     string;
+  playerId:      string;
+  venueId:       string;
+  pitchId:       string;
+  slotId:        string;
+  venueName:     string;
+  venueAddress:  string;
+  pitchName:     string;
+  date:          string;
+  startTime:     string;
+  endTime:       string;
+  totalAmount:   number;
+  platformFee:   number;
+  ownerPayout:   number;
+  status:        BookingStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  paymentRef?:   string;
+  paymentExpiry?:Date;
+  hasReview:     boolean;
+  isManual:      boolean;
+  createdAt:     Date;
+}
+
+export interface Review {
+  reviewId:            string;
+  playerId:            string;
+  playerName:          string;
+  playerPhoto?:        string;
+  bookingId:           string;
+  venueId:             string;
+  matchType:           string;
+  matchDate:           string;
+  isVerifiedBooking:   boolean;
+  // 5 sub-ratings (from Rate Your Match screen)
+  authenticityRating:  number;  // Pitch Quality
+  visibilityRating:    number;  // Lighting
+  hygieneRating:       number;  // Cleanliness
+  facilityRating:      number;  // Parking
+  serviceRating:       number;  // Staff Behavior
+  overallRating:       number;  // Computed avg
+  comment:             string;
+  highlightPhotos:     string[];
+  createdAt:           Date;
+}
+
+export interface Friendship {
+  friendshipId: string;
+  participants: [string, string];
+  requestedBy:  string;
+  status:       'pending' | 'accepted' | 'blocked';
+  blockedBy?:   string;
+}
+
+export interface Notification {
+  notifId:   string;
+  type:      NotifType;
+  title:     string;
+  body:      string;
+  isRead:    boolean;
+  refId?:    string;
+  refType?:  'booking' | 'match' | 'venue';
+  createdAt: Date;
+}
+
+export type NotifType =
+  | 'booking_confirmed'
+  | 'booking_cancelled'
+  | 'payment_expiry'
+  | 'friend_request'
+  | 'match_invite'
+  | 'owner_approved'
+  | 'review_reminder';
