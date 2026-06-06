@@ -3,11 +3,12 @@ import {
   TouchableOpacity, Text, ActivityIndicator,
   StyleSheet, ViewStyle, TextStyle, View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../../theme/colors';
 import { Typography } from '../../theme/typography';
 import { BorderRadius, Spacing } from '../../theme/spacing';
 
-type Variant = 'primary' | 'outline' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type Size    = 'sm' | 'md' | 'lg';
 
 interface ButtonProps {
@@ -31,6 +32,43 @@ export function Button({
 }: ButtonProps) {
   const isDisabled = disabled || loading;
 
+  const content = (
+    <>
+      {loading ? (
+        <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? Colors.textInverse : Colors.primary} />
+      ) : (
+        <View style={styles.inner}>
+          {leftIcon && <View style={styles.iconLeft}>{leftIcon}</View>}
+          <Text style={[styles.label, styles[`label_${variant}`], styles[`labelSize_${size}`], textStyle]}>
+            {label}
+          </Text>
+          {rightIcon && <View style={styles.iconRight}>{rightIcon}</View>}
+        </View>
+      )}
+    </>
+  );
+
+  // Primary uses the signature 135° gradient (primary → primary_container)
+  if (variant === 'primary') {
+    return (
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={isDisabled}
+        activeOpacity={0.85}
+        style={[fullWidth && styles.fullWidth, isDisabled && styles.disabled, style]}
+      >
+        <LinearGradient
+          colors={[Colors.gradientStart, Colors.gradientEnd]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.base, styles[`size_${size}`]]}
+        >
+          {content}
+        </LinearGradient>
+      </TouchableOpacity>
+    );
+  }
+
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -45,24 +83,14 @@ export function Button({
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? Colors.textInverse : Colors.primary} />
-      ) : (
-        <View style={styles.inner}>
-          {leftIcon && <View style={styles.iconLeft}>{leftIcon}</View>}
-          <Text style={[styles.label, styles[`label_${variant}`], styles[`labelSize_${size}`], textStyle]}>
-            {label}
-          </Text>
-          {rightIcon && <View style={styles.iconRight}>{rightIcon}</View>}
-        </View>
-      )}
+      {content}
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: BorderRadius.full,
+    borderRadius: BorderRadius.xl,   // roundedness-2 (moderate)
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -72,33 +100,21 @@ const styles = StyleSheet.create({
   iconLeft:  { marginRight: Spacing[2] },
   iconRight: { marginLeft: Spacing[2] },
 
-  // Variants
-  primary: {
-    backgroundColor: Colors.primary,
-  },
-  outline: {
-    backgroundColor: Colors.transparent,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-  },
-  ghost: {
-    backgroundColor: Colors.transparent,
-  },
-  danger: {
-    backgroundColor: Colors.error,
-  },
+  // Variants (primary handled separately via gradient)
+  secondary: { backgroundColor: Colors.interactive },
+  outline:   { backgroundColor: Colors.transparent, borderWidth: 1.5, borderColor: Colors.border },
+  ghost:     { backgroundColor: Colors.transparent },
+  danger:    { backgroundColor: Colors.error },
 
   // Sizes
-  size_sm: { paddingVertical: Spacing[2],   paddingHorizontal: Spacing[4],  minHeight: 36 },
-  size_md: { paddingVertical: Spacing[3],   paddingHorizontal: Spacing[6],  minHeight: 48 },
+  size_sm: { paddingVertical: Spacing[2],   paddingHorizontal: Spacing[4],  minHeight: 38 },
+  size_md: { paddingVertical: Spacing[3],   paddingHorizontal: Spacing[6],  minHeight: 50 },
   size_lg: { paddingVertical: Spacing[4],   paddingHorizontal: Spacing[8],  minHeight: 56 },
 
   // Labels
-  label: {
-    fontWeight: Typography.fontWeight.bold,
-    textAlign: 'center',
-  },
+  label:         { fontFamily: Typography.Fonts.bodyBold, textAlign: 'center' },
   label_primary: { color: Colors.textInverse },
+  label_secondary:{ color: Colors.textPrimary },
   label_outline: { color: Colors.textPrimary },
   label_ghost:   { color: Colors.primary },
   label_danger:  { color: Colors.textInverse },

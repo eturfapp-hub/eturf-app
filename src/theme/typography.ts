@@ -1,10 +1,25 @@
-import { Platform } from 'react-native';
+/**
+ * Typography — "The Pitch Gallery"
+ * Display / headlines:  Space Grotesk (techno-sport voice)
+ * Body / utility:       Manrope (functional, humanist voice)
+ *
+ * Font families are the keys registered via expo-font in App.tsx.
+ */
 
-const fontFamily = {
-  regular:    Platform.OS === 'ios' ? 'System' : 'Roboto',
-  medium:     Platform.OS === 'ios' ? 'System' : 'Roboto',
-  semiBold:   Platform.OS === 'ios' ? 'System' : 'Roboto',
-  bold:       Platform.OS === 'ios' ? 'System' : 'Roboto',
+export const Fonts = {
+  // Space Grotesk — display & headlines
+  displayLight:    'SpaceGrotesk_300Light',
+  displayRegular:  'SpaceGrotesk_400Regular',
+  displayMedium:   'SpaceGrotesk_500Medium',
+  displaySemiBold: 'SpaceGrotesk_600SemiBold',
+  displayBold:     'SpaceGrotesk_700Bold',
+
+  // Manrope — body & UI
+  bodyRegular:     'Manrope_400Regular',
+  bodyMedium:      'Manrope_500Medium',
+  bodySemiBold:    'Manrope_600SemiBold',
+  bodyBold:        'Manrope_700Bold',
+  bodyExtraBold:   'Manrope_800ExtraBold',
 } as const;
 
 const fontWeight = {
@@ -24,38 +39,43 @@ const fontSize = {
   xl:   20,
   '2xl': 24,
   '3xl': 28,
-  '4xl': 32,
-  '5xl': 40,
+  '4xl': 34,
+  '5xl': 42,
 } as const;
 
 const lineHeight = {
-  tight:   1.2,
+  tight:   1.15,
   normal:  1.4,
   relaxed: 1.6,
 } as const;
 
 export const Typography = {
-  fontFamily,
+  Fonts,
   fontWeight,
   fontSize,
   lineHeight,
 
-  // Pre-built text styles used throughout the app
+  // Pre-built text styles used throughout the app.
+  // Display/headlines → Space Grotesk. Everything else → Manrope.
   styles: {
-    displayLarge: { fontSize: fontSize['4xl'], fontWeight: fontWeight.bold,    lineHeight: fontSize['4xl'] * lineHeight.tight   },
-    displayMedium:{ fontSize: fontSize['3xl'], fontWeight: fontWeight.bold,    lineHeight: fontSize['3xl'] * lineHeight.tight   },
-    h1:           { fontSize: fontSize['2xl'], fontWeight: fontWeight.bold,    lineHeight: fontSize['2xl'] * lineHeight.tight   },
-    h2:           { fontSize: fontSize.xl,    fontWeight: fontWeight.bold,    lineHeight: fontSize.xl    * lineHeight.normal   },
-    h3:           { fontSize: fontSize.lg,    fontWeight: fontWeight.semiBold, lineHeight: fontSize.lg    * lineHeight.normal   },
-    h4:           { fontSize: fontSize.md,    fontWeight: fontWeight.semiBold, lineHeight: fontSize.md    * lineHeight.normal   },
-    bodyLarge:    { fontSize: fontSize.md,    fontWeight: fontWeight.regular,  lineHeight: fontSize.md    * lineHeight.relaxed  },
-    body:         { fontSize: fontSize.base,  fontWeight: fontWeight.regular,  lineHeight: fontSize.base  * lineHeight.relaxed  },
-    bodySmall:    { fontSize: fontSize.sm,    fontWeight: fontWeight.regular,  lineHeight: fontSize.sm    * lineHeight.relaxed  },
-    label:        { fontSize: fontSize.sm,    fontWeight: fontWeight.semiBold, lineHeight: fontSize.sm    * lineHeight.normal   },
-    caption:      { fontSize: fontSize.xs,    fontWeight: fontWeight.regular,  lineHeight: fontSize.xs    * lineHeight.relaxed  },
-    button:       { fontSize: fontSize.base,  fontWeight: fontWeight.bold,    lineHeight: fontSize.base  * lineHeight.normal   },
-    buttonSmall:  { fontSize: fontSize.sm,    fontWeight: fontWeight.semiBold, lineHeight: fontSize.sm    * lineHeight.normal   },
-    link:         { fontSize: fontSize.base,  fontWeight: fontWeight.medium,   lineHeight: fontSize.base  * lineHeight.normal   },
-    overline:     { fontSize: fontSize.xs,    fontWeight: fontWeight.semiBold, lineHeight: fontSize.xs    * lineHeight.normal,  letterSpacing: 1.2 },
+    displayLarge:  { fontFamily: Fonts.displayBold,  fontSize: fontSize['5xl'], lineHeight: fontSize['5xl'] * lineHeight.tight, letterSpacing: -1.2 },
+    displayMedium: { fontFamily: Fonts.displayBold,  fontSize: fontSize['4xl'], lineHeight: fontSize['4xl'] * lineHeight.tight, letterSpacing: -1   },
+    h1:            { fontFamily: Fonts.displayBold,  fontSize: fontSize['3xl'], lineHeight: fontSize['3xl'] * lineHeight.tight, letterSpacing: -0.6 },
+    h2:            { fontFamily: Fonts.displayBold,  fontSize: fontSize['2xl'], lineHeight: fontSize['2xl'] * lineHeight.tight, letterSpacing: -0.4 },
+    h3:            { fontFamily: Fonts.bodyBold,     fontSize: fontSize.lg,     lineHeight: fontSize.lg    * lineHeight.normal },
+    h4:            { fontFamily: Fonts.bodyBold,     fontSize: fontSize.md,     lineHeight: fontSize.md    * lineHeight.normal },
+    bodyLarge:     { fontFamily: Fonts.bodyRegular,  fontSize: fontSize.md,     lineHeight: fontSize.md    * lineHeight.relaxed },
+    body:          { fontFamily: Fonts.bodyRegular,  fontSize: fontSize.base,   lineHeight: fontSize.base  * lineHeight.relaxed },
+    bodySmall:     { fontFamily: Fonts.bodyRegular,  fontSize: fontSize.sm,     lineHeight: fontSize.sm    * lineHeight.relaxed },
+    label:         { fontFamily: Fonts.bodySemiBold, fontSize: fontSize.sm,     lineHeight: fontSize.sm    * lineHeight.normal },
+    labelLarge:    { fontFamily: Fonts.bodySemiBold, fontSize: fontSize.base,   lineHeight: fontSize.base  * lineHeight.normal },
+    caption:       { fontFamily: Fonts.bodyRegular,  fontSize: fontSize.xs,     lineHeight: fontSize.xs    * lineHeight.relaxed },
+    button:        { fontFamily: Fonts.bodyBold,     fontSize: fontSize.md,     lineHeight: fontSize.md    * lineHeight.normal },
+    buttonSmall:   { fontFamily: Fonts.bodySemiBold, fontSize: fontSize.sm,     lineHeight: fontSize.sm    * lineHeight.normal },
+    link:          { fontFamily: Fonts.bodySemiBold, fontSize: fontSize.base,   lineHeight: fontSize.base  * lineHeight.normal },
+    // Uppercase metadata tag — the "premium gallery" look (Manrope, tracked out)
+    overline:      { fontFamily: Fonts.bodyBold,     fontSize: fontSize.xs,     lineHeight: fontSize.xs * lineHeight.normal, letterSpacing: 1.4 },
+    // Heroic price numbers — Space Grotesk
+    price:         { fontFamily: Fonts.displayBold,  fontSize: fontSize['3xl'], lineHeight: fontSize['3xl'] * lineHeight.tight, letterSpacing: -0.5 },
   },
 } as const;

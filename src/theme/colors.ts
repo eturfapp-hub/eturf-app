@@ -26,6 +26,7 @@ const palette = {
   gray200: '#EDF2F7',
   gray100: '#F7FAFC',   // Light backgrounds
   gray50:  '#FAFAFA',
+  gray25:  '#F5F6F7',   // Gallery page surface
 
   // Accent
   orange600: '#DD6B20',
@@ -68,6 +69,17 @@ export const Colors = {
   surface:         palette.white,
   surfaceAlt:      palette.green50,
 
+  // ── Gallery surface hierarchy ("Fine Paper" layers) ──
+  pageBg:          palette.gray25,    // Base page background
+  card:            palette.white,     // Primary cards — pop against pageBg
+  sectionBg:       palette.gray100,   // Grouped section blocks
+  fieldBg:         palette.gray100,   // Input field fill
+  interactive:     palette.gray200,   // Inactive chips / interactive surfaces
+
+  // ── CTA gradient stops (primary → primary_container, 135°) ──
+  gradientStart:   palette.green800,
+  gradientEnd:     palette.green900,
+
   // ── Border ───────────────────────────────
   border:          palette.gray300,
   borderLight:     palette.gray200,
@@ -82,6 +94,11 @@ export const Colors = {
   errorLight:      palette.red100,
   info:            palette.blue500,
   infoLight:       palette.blue100,
+
+  // ── Base ─────────────────────────────────
+  white:           palette.white,
+  black:           palette.black,
+  transparent:     palette.transparent,
 
   // ── Social login ─────────────────────────
   apple:           palette.black,

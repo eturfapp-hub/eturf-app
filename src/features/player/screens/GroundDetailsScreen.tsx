@@ -1,12 +1,283 @@
-import React from 'react';
-import { PlaceholderScreen } from '../../../components/shared/PlaceholderScreen';
+import React, { useState } from 'react';
+import {
+  View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { PlayerHomeScreenProps } from '../../../types/navigation';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { BorderRadius, Spacing } from '../../../theme/spacing';
+import { Icon, IconName } from '../../../components/ui/Icon';
+import { Button } from '../../../components/ui/Button';
+import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { venues, slotsForDate } from '../../../services/mockData';
+import { AMENITY_LABELS } from '../../../constants';
 
-export default function GroundDetailsScreen() {
+type Props = PlayerHomeScreenProps<'GroundDetails'>;
+
+const { width } = Dimensions.get('window');
+const AMENITY_ICONS: Record<string, IconName> = {
+  parking: 'car-outline', washroom: 'man-outline', floodlights: 'bulb-outline',
+  water: 'water-outline', changing_room: 'shirt-outline',
+};
+
+const DATES = [
+  { day: 'Wed', date: 14 }, { day: 'Thu', date: 15 }, { day: 'Fri', date: 16 },
+  { day: 'Sat', date: 17 }, { day: 'Sun', date: 18 }, { day: 'Mon', date: 19 },
+];
+
+export default function GroundDetailsScreen({ navigation, route }: Props) {
+  const insets = useSafeAreaInsets();
+  const venue = venues.find((v) => v.venueId === route.params.venueId) ?? venues[0];
+  const slots = slotsForDate(venue.venueId, venue.venueId + '-a', '2026-06-14');
+
+  const [activeImg, setActiveImg] = useState(0);
+  const [dateIdx, setDateIdx] = useState(0);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(slots[3]?.slotId ?? null);
+
+  const chosen = slots.find((s) => s.slotId === selectedSlot);
+
   return (
-    <PlaceholderScreen
-      screenName="Ground Details"
-      emoji="📍"
-      description="Venue info, photos, slot picker and booking"
-    />
+    <View style={styles.screen}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+        {/* ── Image carousel ── */}
+        <View style={styles.gallery}>
+          <ScrollView
+            horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => setActiveImg(Math.round(e.nativeEvent.contentOffset.x / width))}
+          >
+            {venue.gallery.map((uri, i) => (
+              <Image key={i} source={{ uri }} style={styles.galleryImg} />
+            ))}
+          </ScrollView>
+
+          <View style={[styles.galleryTop, { top: insets.top + Spacing[2] }]}>
+            <TouchableOpacity style={styles.circleBtn} onPress={() => navigation.goBack()}>
+              <Icon name="arrow-back" size={22} color={Colors.white} />
+            </TouchableOpacity>
+            <View style={styles.galleryActions}>
+              <TouchableOpacity style={styles.circleBtn}><Icon name="share-social-outline" size={20} color={Colors.white} /></TouchableOpacity>
+              <TouchableOpacity style={styles.circleBtn}><Icon name="heart-outline" size={20} color={Colors.white} /></TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.counter}>
+            <Icon name="camera-outline" size={13} color={Colors.white} />
+            <Text style={styles.counterText}>{activeImg + 1}/{venue.gallery.length}</Text>
+          </View>
+        </View>
+
+        {/* ── Body ── */}
+        <View style={styles.body}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>{venue.name}</Text>
+            <View style={styles.ratingCol}>
+              <View style={styles.ratingPill}>
+                <Icon name="star" size={13} color={Colors.success} />
+                <Text style={styles.ratingText}>{venue.avgRating.toFixed(1)}</Text>
+              </View>
+              <Text style={styles.reviewsText}>({venue.totalReviews}+ Reviews)</Text>
+            </View>
+          </View>
+
+          <View style={styles.locRow}>
+            <Icon name="location-outline" size={16} color={Colors.primary} />
+            <Text style={styles.locLink}>{venue.address}</Text>
+          </View>
+          <Text style={styles.distance}>{venue.distanceKm} km away</Text>
+
+          {/* Amenities */}
+          <SectionLabel style={styles.section}>Amenities</SectionLabel>
+          <View style={styles.amenities}>
+            {venue.amenities.map((a) => (
+              <View key={a} style={styles.amenity}>
+                <View style={styles.amenityIcon}>
+                  <Icon name={AMENITY_ICONS[a] ?? 'ellipse-outline'} size={20} color={Colors.primary} />
+                </View>
+                <Text style={styles.amenityLabel}>{AMENITY_LABELS[a]}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Date picker */}
+          <View style={styles.sectionHeaderRow}>
+            <SectionLabel>Select Date</SectionLabel>
+            <TouchableOpacity style={styles.monthBtn}>
+              <Text style={styles.monthText}>Jun 2026</Text>
+              <Icon name="chevron-down" size={14} color={Colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateRow}>
+            {DATES.map((d, i) => {
+              const sel = i === dateIdx;
+              return (
+                <TouchableOpacity key={i} onPress={() => setDateIdx(i)} style={[styles.dateCard, sel && styles.dateCardSel]}>
+                  <Text style={[styles.dateLabel, sel && styles.dateTextSel]}>{i === 0 ? 'Today' : d.day}</Text>
+                  <Text style={[styles.dateNum, sel && styles.dateTextSel]}>{d.date}</Text>
+                  <Text style={[styles.dateDay, sel && styles.dateTextSel]}>{d.day}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Slots */}
+          <SectionLabel style={styles.section}>Available Slots</SectionLabel>
+          <View style={styles.slotGrid}>
+            {slots.map((s) => {
+              const booked = s.status === 'booked';
+              const sel = s.slotId === selectedSlot;
+              const h = parseInt(s.startTime.split(':')[0], 10);
+              const label = `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+              return (
+                <TouchableOpacity
+                  key={s.slotId}
+                  disabled={booked}
+                  onPress={() => setSelectedSlot(s.slotId)}
+                  style={[styles.slot, booked && styles.slotBooked, sel && styles.slotSel, !booked && !sel && styles.slotAvail]}
+                >
+                  {sel && <View style={styles.slotCheck}><Icon name="checkmark" size={11} color={Colors.white} /></View>}
+                  <Text style={[styles.slotTime, booked && styles.slotMuted, sel && styles.slotTimeSel]}>{label}</Text>
+                  <Text style={[styles.slotStatus, booked && styles.slotMuted, sel && styles.slotTimeSel]}>
+                    {booked ? 'BOOKED' : sel ? 'SELECTED' : 'AVAILABLE'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <View style={styles.legend}>
+            <Legend color={Colors.interactive} label="Booked" filled />
+            <Legend color={Colors.primary} label="Available" />
+            <Legend color={Colors.primary} label="Selected" filled />
+          </View>
+
+          {/* Location */}
+          <SectionLabel style={styles.section}>Location</SectionLabel>
+          <View style={styles.map}>
+            <Icon name="location" size={26} color={Colors.primary} style={{ marginBottom: Spacing[2] }} />
+            <View style={styles.mapBtn}>
+              <Icon name="map-outline" size={16} color={Colors.primary} />
+              <Text style={styles.mapBtnText}>Open in Google Maps</Text>
+            </View>
+          </View>
+          <View style={styles.dirRow}>
+            <View style={styles.dirLeft}>
+              <Icon name="walk-outline" size={15} color={Colors.textSecondary} />
+              <Text style={styles.dirText}>15 min from current location</Text>
+            </View>
+            <Text style={styles.dirLink}>Get Directions</Text>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* ── Sticky book bar ── */}
+      <View style={[styles.bookBar, { paddingBottom: insets.bottom + Spacing[3] }]}>
+        <View>
+          <Text style={styles.totalLabel}>Total Price</Text>
+          <Text style={styles.totalPrice}>৳{(chosen?.price ?? venue.dayRate).toLocaleString()}<Text style={styles.totalUnit}> /1 hour</Text></Text>
+        </View>
+        <Button
+          label="Book Now"
+          onPress={() => navigation.navigate('BookingCheckout', {
+            venueId: venue.venueId,
+            pitchId: venue.venueId + '-a',
+            slotId: chosen?.slotId ?? slots[2].slotId,
+            date: '2026-06-14',
+          })}
+          fullWidth={false}
+          rightIcon={<Icon name="arrow-forward" size={18} color={Colors.white} />}
+          style={styles.bookBtn}
+        />
+      </View>
+    </View>
   );
 }
+
+function Legend({ color, label, filled }: { color: string; label: string; filled?: boolean }) {
+  return (
+    <View style={styles.legendItem}>
+      <View style={[styles.legendDot, { borderColor: color, backgroundColor: filled ? color : 'transparent' }]} />
+      <Text style={styles.legendText}>{label}</Text>
+    </View>
+  );
+}
+
+const SLOT_W = (width - Spacing[5] * 2 - Spacing[3] * 2) / 3;
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.pageBg },
+
+  gallery: { height: 280, backgroundColor: Colors.interactive },
+  galleryImg: { width, height: 280 },
+  galleryTop: { position: 'absolute', left: Spacing[4], right: Spacing[4], flexDirection: 'row', justifyContent: 'space-between' },
+  galleryActions: { flexDirection: 'row', gap: Spacing[2] },
+  circleBtn: { width: 40, height: 40, borderRadius: BorderRadius.full, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
+  counter: { position: 'absolute', bottom: Spacing[4], right: Spacing[4], flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: BorderRadius.md, paddingHorizontal: Spacing[2.5], paddingVertical: Spacing[1] },
+  counterText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.xs, color: Colors.white },
+
+  body: { backgroundColor: Colors.pageBg, borderTopLeftRadius: BorderRadius['3xl'], borderTopRightRadius: BorderRadius['3xl'], marginTop: -24, paddingTop: Spacing[6], paddingHorizontal: Spacing[5] },
+
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  title: { flex: 1, fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['3xl'], color: Colors.textPrimary, letterSpacing: -0.8, marginRight: Spacing[3] },
+  ratingCol: { alignItems: 'flex-end' },
+  ratingPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.successLight, borderRadius: BorderRadius.md, paddingHorizontal: Spacing[2.5], paddingVertical: Spacing[1] },
+  ratingText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.success },
+  reviewsText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 4 },
+
+  locRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: Spacing[3] },
+  locLink: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary, textDecorationLine: 'underline' },
+  distance: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, marginTop: 2, marginLeft: 20 },
+
+  section: { marginTop: Spacing[7], marginBottom: Spacing[4] },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing[7], marginBottom: Spacing[4] },
+  monthBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  monthText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+
+  amenities: { flexDirection: 'row', justifyContent: 'space-between' },
+  amenity: { alignItems: 'center', flex: 1 },
+  amenityIcon: { width: 56, height: 56, borderRadius: BorderRadius.full, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[2] },
+  amenityLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textSecondary },
+
+  dateRow: { gap: Spacing[2], paddingRight: Spacing[4] },
+  dateCard: { width: 64, paddingVertical: Spacing[3], borderRadius: BorderRadius.lg, backgroundColor: Colors.card, alignItems: 'center', borderWidth: 1, borderColor: Colors.borderLight },
+  dateCardSel: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  dateLabel: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 10, color: Colors.textTertiary, letterSpacing: 0.5 },
+  dateNum: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, marginVertical: 2 },
+  dateDay: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 11, color: Colors.textTertiary },
+  dateTextSel: { color: Colors.white },
+
+  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[3] },
+  slot: { width: SLOT_W, paddingVertical: Spacing[3], borderRadius: BorderRadius.lg, alignItems: 'center', justifyContent: 'center' },
+  slotAvail: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.primary },
+  slotBooked: { backgroundColor: Colors.sectionBg },
+  slotSel: { backgroundColor: Colors.primary },
+  slotCheck: { position: 'absolute', top: 6, right: 6, width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
+  slotTime: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  slotTimeSel: { color: Colors.white },
+  slotStatus: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 9, color: Colors.primary, letterSpacing: 0.5, marginTop: 2 },
+  slotMuted: { color: Colors.textTertiary, textDecorationLine: 'line-through' },
+
+  legend: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[5], marginTop: Spacing[4] },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendDot: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5 },
+  legendText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textSecondary },
+
+  map: { height: 150, borderRadius: BorderRadius['2xl'], backgroundColor: Colors.sectionBg, alignItems: 'center', justifyContent: 'center' },
+  mapBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Colors.card, borderRadius: BorderRadius.full, paddingHorizontal: Spacing[4], paddingVertical: Spacing[2.5], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 2 },
+  mapBtnText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
+  dirRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing[3] },
+  dirLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dirText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+  dirLink: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
+
+  bookBar: {
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    backgroundColor: Colors.card, paddingHorizontal: Spacing[5], paddingTop: Spacing[3],
+    borderTopLeftRadius: BorderRadius['2xl'], borderTopRightRadius: BorderRadius['2xl'],
+    shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 8,
+  },
+  totalLabel: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary },
+  totalPrice: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.primary },
+  totalUnit: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary },
+  bookBtn: { paddingHorizontal: Spacing[7] },
+});

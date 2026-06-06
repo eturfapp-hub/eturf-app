@@ -2,9 +2,7 @@
  * Navigation type definitions.
  * Every screen and its params are declared here — no more any-typed navigation.
  */
-import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { BottomTabNavigationProp, BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { CompositeNavigationProp, CompositeScreenProps } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 // ── Root ─────────────────────────────────────────────────────────────────────
 export type RootStackParamList = {
@@ -30,27 +28,45 @@ export type PlayerTabParamList = {
   ProfileTab:  undefined;
 };
 
+// ── Booking flow params (shared by Home & Explore stacks) ────────────────────
+export type BookingCheckoutParams = {
+  venueId:   string;
+  pitchId:   string;
+  slotId:    string;
+  date:      string;
+};
+
 // ── Player Stacks (nested inside tabs) ───────────────────────────────────────
 export type PlayerHomeStackParamList = {
-  Home:          undefined;
-  GroundDetails: { venueId: string };
-  BookingSlot:   { venueId: string; slotId: string };
-  BookingConfirm:{ bookingId: string };
-  RateMatch:     { bookingId: string };
+  Home:           undefined;
+  GroundDetails:  { venueId: string };
+  BookingCheckout:BookingCheckoutParams;
+  BookingConfirm: { bookingId: string };
+  RateMatch:      { bookingId: string };
+};
+
+export type PlayerExploreStackParamList = {
+  Explore:        undefined;
+  GroundDetails:  { venueId: string };
+  BookingCheckout:BookingCheckoutParams;
+  BookingConfirm: { bookingId: string };
 };
 
 export type PlayerBookingsStackParamList = {
   MyBookings:   undefined;
-  BookingDetail:{ bookingId: string };
+  RateMatch:    { bookingId: string };
 };
 
 export type PlayerProfileStackParamList = {
-  Profile:       undefined;
-  EditProfile:   undefined;
-  Friends:       undefined;
-  Points:        undefined;
-  ReferralCode:  undefined;
-  Support:       undefined;
+  Profile:        undefined;
+  EditProfile:    undefined;
+  Friends:        undefined;
+  Points:         undefined;
+  ReferralCode:   undefined;
+  Offers:         undefined;
+  Support:        undefined;
+  OwnerVerifyIdentity: undefined;
+  OwnerGroundDetails:  undefined;
 };
 
 // ── Owner Bottom Tabs ─────────────────────────────────────────────────────────
@@ -75,6 +91,12 @@ export type AuthScreenProps<T extends keyof AuthStackParamList> =
 
 export type PlayerHomeScreenProps<T extends keyof PlayerHomeStackParamList> =
   NativeStackScreenProps<PlayerHomeStackParamList, T>;
+
+export type PlayerExploreScreenProps<T extends keyof PlayerExploreStackParamList> =
+  NativeStackScreenProps<PlayerExploreStackParamList, T>;
+
+export type PlayerBookingsScreenProps<T extends keyof PlayerBookingsStackParamList> =
+  NativeStackScreenProps<PlayerBookingsStackParamList, T>;
 
 export type PlayerProfileScreenProps<T extends keyof PlayerProfileStackParamList> =
   NativeStackScreenProps<PlayerProfileStackParamList, T>;

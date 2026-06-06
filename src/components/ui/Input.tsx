@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, TextInput, Text, TouchableOpacity,
+  View, TextInput, Text,
   StyleSheet, TextInputProps, ViewStyle,
 } from 'react-native';
 import { Colors } from '../../theme/colors';
