@@ -1,12 +1,135 @@
 import React from 'react';
-import { PlaceholderScreen } from '../../../components/shared/PlaceholderScreen';
+import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CommonActions } from '@react-navigation/native';
+import type { PlayerHomeScreenProps } from '../../../types/navigation';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { BorderRadius, Spacing } from '../../../theme/spacing';
+import { Icon } from '../../../components/ui/Icon';
+import { Button } from '../../../components/ui/Button';
+import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { bookings, venues, currentUser } from '../../../services/mockData';
 
-export default function BookingConfirmScreen() {
+type Props = PlayerHomeScreenProps<'BookingConfirm'>;
+
+export default function BookingConfirmScreen({ navigation, route }: Props) {
+  const insets = useSafeAreaInsets();
+  const booking = bookings.find((b) => b.bookingId === route.params.bookingId) ?? bookings[0];
+  const venue = venues.find((v) => v.venueId === booking.venueId) ?? venues[0];
+
+  const goHome = () =>
+    navigation.dispatch(CommonActions.navigate({ name: 'Home' }));
+
   return (
-    <PlaceholderScreen
-      screenName="Booking Confirmed"
-      emoji="✅"
-      description="Payment confirmation and receipt"
-    />
+    <View style={styles.screen}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + Spacing[8], paddingHorizontal: Spacing[5], paddingBottom: Spacing[6], flexGrow: 1 }}>
+        {/* Success mark */}
+        <View style={styles.markWrap}>
+          <View style={styles.markGlow}>
+            <View style={styles.mark}>
+              <Icon name="checkmark" size={42} color={Colors.white} />
+            </View>
+          </View>
+        </View>
+
+        <Text style={styles.title}>Booking Confirmed!</Text>
+        <Text style={styles.subtitle}>
+          You're all set! We've sent the receipt to{'\n'}
+          <Text style={styles.email}>{currentUser.email}</Text>
+        </Text>
+
+        {/* Receipt card */}
+        <View style={styles.receipt}>
+          <View style={styles.receiptImgWrap}>
+            <Image source={{ uri: venue.coverImage }} style={styles.receiptImg} />
+            <View style={styles.receiptOverlay}>
+              <Text style={styles.receiptVenue}>{venue.name}</Text>
+              <View style={styles.receiptLoc}>
+                <Icon name="location" size={13} color={Colors.white} />
+                <Text style={styles.receiptLocText}>{venue.address}</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.receiptBody}>
+            <View style={styles.dtRow}>
+              <View style={styles.dtBox}>
+                <SectionLabel>Date</SectionLabel>
+                <View style={styles.dtVal}><Icon name="calendar-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>Fri, 12 Oct</Text></View>
+              </View>
+              <View style={styles.dtBox}>
+                <SectionLabel>Time</SectionLabel>
+                <View style={styles.dtVal}><Icon name="time-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>08:00 PM</Text></View>
+              </View>
+            </View>
+
+            <View style={styles.divider} />
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>Payment Method</Text>
+              <View style={styles.payVal}>
+                <View style={styles.bkashTag}><Text style={styles.bkashText}>bKash</Text></View>
+                <Text style={styles.payRef}>{booking.paymentRef ?? '********8392'}</Text>
+              </View>
+            </View>
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>Total Price</Text>
+              <Text style={styles.totalPrice}>BDT {booking.totalAmount.toLocaleString()}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={{ flex: 1 }} />
+
+        <Button
+          label="View My Bookings"
+          size="lg"
+          rightIcon={<Icon name="arrow-forward" size={18} color={Colors.white} />}
+          onPress={() => navigation.getParent()?.navigate('BookingsTab')}
+          style={{ marginTop: Spacing[6] }}
+        />
+        <TouchableOpacity onPress={goHome} style={styles.homeLink}>
+          <Text style={styles.homeLinkText}>Back to Home</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.pageBg },
+
+  markWrap: { alignItems: 'center', marginBottom: Spacing[6] },
+  markGlow: { width: 120, height: 120, borderRadius: 60, backgroundColor: Colors.successLight, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: 84, height: 84, borderRadius: 42, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+
+  title: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['3xl'], color: Colors.textPrimary, textAlign: 'center', letterSpacing: -0.6 },
+  subtitle: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, marginTop: Spacing[2], marginBottom: Spacing[7] },
+  email: { fontFamily: Typography.Fonts.bodyBold, color: Colors.textPrimary },
+
+  receipt: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], overflow: 'hidden', shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.06, shadowRadius: 20, elevation: 3 },
+  receiptImgWrap: { height: 130, backgroundColor: Colors.interactive },
+  receiptImg: { width: '100%', height: '100%' },
+  receiptOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: Spacing[4], backgroundColor: 'rgba(0,0,0,0.35)' },
+  receiptVenue: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.lg, color: Colors.white },
+  receiptLoc: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  receiptLocText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.white },
+
+  receiptBody: { padding: Spacing[5] },
+  dtRow: { flexDirection: 'row', gap: Spacing[3] },
+  dtBox: { flex: 1, backgroundColor: Colors.sectionBg, borderRadius: BorderRadius.lg, padding: Spacing[3] },
+  dtVal: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  dtText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+
+  divider: { height: 1, backgroundColor: Colors.borderLight, marginVertical: Spacing[4] },
+  payRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing[3] },
+  payLabel: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary },
+  payVal: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bkashTag: { backgroundColor: '#E2136E', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  bkashText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 11, color: Colors.white },
+  payRef: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+  totalPrice: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.primary },
+
+  homeLink: { alignItems: 'center', paddingVertical: Spacing[4] },
+  homeLinkText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textSecondary },
+});

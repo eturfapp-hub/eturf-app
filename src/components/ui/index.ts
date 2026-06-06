@@ -1,4 +1,12 @@
-export { Button }  from './Button';
-export { AppText } from './AppText';
-export { Input }   from './Input';
-export { Badge }   from './Badge';
+export { Button }       from './Button';
+export { AppText }      from './AppText';
+export { Input }        from './Input';
+export { Badge }        from './Badge';
+export { Icon }         from './Icon';
+export type { IconName } from './Icon';
+export { Card }         from './Card';
+export { Avatar }       from './Avatar';
+export { Chip }         from './Chip';
+export { RatingStars }  from './RatingStars';
+export { SectionLabel } from './SectionLabel';
+export { ScreenHeader } from './ScreenHeader';

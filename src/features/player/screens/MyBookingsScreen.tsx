@@ -1,12 +1,127 @@
-import React from 'react';
-import { PlaceholderScreen } from '../../../components/shared/PlaceholderScreen';
+import React, { useState } from 'react';
+import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { BorderRadius, Spacing } from '../../../theme/spacing';
+import { Icon } from '../../../components/ui/Icon';
+import { Badge } from '../../../components/ui/Badge';
+import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { bookings, venues } from '../../../services/mockData';
+import type { Booking } from '../../../types/models';
+
+const TABS = ['Upcoming', 'Past'] as const;
+
+const fmtDate = (iso: string) => {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+const fmtTime = (t: string) => {
+  const h = parseInt(t.split(':')[0], 10);
+  return `${String(h > 12 ? h - 12 : h).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+};
 
 export default function MyBookingsScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<any>();
+  const [tab, setTab] = useState<string>('Upcoming');
+
+  const upcoming = bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending_payment');
+  const past = bookings.filter((b) => b.status === 'completed' || b.status === 'cancelled');
+  const list = tab === 'Upcoming' ? upcoming : past;
+
   return (
-    <PlaceholderScreen
-      screenName="My Bookings"
-      emoji="📅"
-      description="Upcoming and past bookings"
-    />
+    <View style={styles.screen}>
+      <View style={{ paddingTop: insets.top }}>
+        <ScreenHeader title="My Bookings" onBack={() => navigation.goBack()} />
+      </View>
+
+      {/* Segmented control */}
+      <View style={styles.segment}>
+        {TABS.map((t) => (
+          <TouchableOpacity key={t} style={[styles.segItem, tab === t && styles.segItemActive]} onPress={() => setTab(t)}>
+            <Text style={[styles.segText, tab === t && styles.segTextActive]}>{t}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
+        {list.map((b) => (
+          <BookingCard
+            key={b.bookingId}
+            booking={b}
+            onRate={() => navigation.navigate('RateMatch', { bookingId: b.bookingId })}
+          />
+        ))}
+        {list.length === 0 && (
+          <View style={styles.empty}>
+            <Icon name="calendar-outline" size={40} color={Colors.textTertiary} />
+            <Text style={styles.emptyText}>No {tab.toLowerCase()} bookings yet</Text>
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }
+
+function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void }) {
+  const venue = venues.find((v) => v.venueId === booking.venueId);
+  const isCancellable = booking.status === 'confirmed';
+  const isPast = booking.status === 'completed';
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardTop}>
+        <Badge label={booking.status === 'confirmed' ? '● Confirmed' : booking.status === 'completed' ? 'Completed' : 'Cancelled'}
+          variant={booking.status === 'confirmed' ? 'confirmed' : booking.status === 'completed' ? 'completed' : 'cancelled'} />
+        <TouchableOpacity hitSlop={hit}><Icon name="ellipsis-horizontal" size={20} color={Colors.textTertiary} /></TouchableOpacity>
+      </View>
+
+      <View style={styles.cardBody}>
+        <Image source={{ uri: venue?.coverImage }} style={styles.thumb} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.venueName}>{booking.venueName}</Text>
+          <View style={styles.metaRow}><Icon name="calendar-outline" size={14} color={Colors.textSecondary} /><Text style={styles.meta}>{fmtDate(booking.date)}</Text></View>
+          <View style={styles.metaRow}><Icon name="time-outline" size={14} color={Colors.textSecondary} /><Text style={styles.meta}>{fmtTime(booking.startTime)} - {fmtTime(booking.endTime)}</Text></View>
+        </View>
+      </View>
+
+      <View style={styles.divider} />
+      <View style={styles.cardFoot}>
+        <Text style={styles.bookingId}>ID: #{booking.bookingId}</Text>
+        {isCancellable && <TouchableOpacity><Text style={styles.cancel}>Cancel Booking</Text></TouchableOpacity>}
+        {isPast && !booking.hasReview && <TouchableOpacity onPress={onRate}><Text style={styles.rate}>Rate Your Match</Text></TouchableOpacity>}
+      </View>
+    </View>
+  );
+}
+
+const hit = { top: 8, bottom: 8, left: 8, right: 8 };
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.pageBg },
+
+  segment: { flexDirection: 'row', backgroundColor: Colors.sectionBg, borderRadius: BorderRadius.xl, padding: 4, marginHorizontal: Spacing[5], marginTop: Spacing[2] },
+  segItem: { flex: 1, paddingVertical: Spacing[3], borderRadius: BorderRadius.lg, alignItems: 'center' },
+  segItemActive: { backgroundColor: Colors.card, shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2 },
+  segText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
+  segTextActive: { color: Colors.primary },
+
+  card: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], marginBottom: Spacing[4], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.05, shadowRadius: 16, elevation: 2 },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing[3] },
+  cardBody: { flexDirection: 'row', gap: Spacing[3] },
+  thumb: { width: 64, height: 64, borderRadius: BorderRadius.lg, backgroundColor: Colors.interactive },
+  venueName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary, marginBottom: 4 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  meta: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+
+  divider: { height: 1, backgroundColor: Colors.borderLight, marginVertical: Spacing[3] },
+  cardFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  bookingId: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textTertiary },
+  cancel: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.error },
+  rate: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
+
+  empty: { alignItems: 'center', paddingTop: Spacing[16], gap: Spacing[3] },
+  emptyText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
+});

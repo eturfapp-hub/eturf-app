@@ -1,55 +1,92 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import type { PlayerTabParamList, PlayerHomeStackParamList, PlayerProfileStackParamList } from '../types/navigation';
+import type {
+  PlayerTabParamList, PlayerHomeStackParamList,
+  PlayerExploreStackParamList, PlayerBookingsStackParamList, PlayerProfileStackParamList,
+} from '../types/navigation';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
+import { Icon, IconName } from '../components/ui/Icon';
 
 // Screens
-import HomeScreen          from '../features/player/screens/HomeScreen';
-import GroundDetailsScreen from '../features/player/screens/GroundDetailsScreen';
-import RateMatchScreen     from '../features/player/screens/RateMatchScreen';
-import MyBookingsScreen    from '../features/player/screens/MyBookingsScreen';
-import FriendsScreen       from '../features/player/screens/FriendsScreen';
-import UserProfileScreen   from '../features/player/screens/UserProfileScreen';
-import EditProfileScreen   from '../features/player/screens/EditProfileScreen';
-import PointsScreen        from '../features/player/screens/PointsScreen';
-import ReferralCodeScreen  from '../features/player/screens/ReferralCodeScreen';
-import SupportScreen       from '../features/player/screens/SupportScreen';
+import HomeScreen            from '../features/player/screens/HomeScreen';
+import ExploreScreen         from '../features/player/screens/ExploreScreen';
+import GroundDetailsScreen   from '../features/player/screens/GroundDetailsScreen';
+import BookingCheckoutScreen from '../features/player/screens/BookingCheckoutScreen';
+import BookingConfirmScreen  from '../features/player/screens/BookingConfirmScreen';
+import RateMatchScreen       from '../features/player/screens/RateMatchScreen';
+import MyBookingsScreen      from '../features/player/screens/MyBookingsScreen';
+import FriendsScreen         from '../features/player/screens/FriendsScreen';
+import UserProfileScreen     from '../features/player/screens/UserProfileScreen';
+import EditProfileScreen     from '../features/player/screens/EditProfileScreen';
+import PointsScreen          from '../features/player/screens/PointsScreen';
+import ReferralCodeScreen    from '../features/player/screens/ReferralCodeScreen';
+import OffersScreen          from '../features/player/screens/OffersScreen';
+import SupportScreen         from '../features/player/screens/SupportScreen';
+import IdentityVerificationScreen from '../features/owner/screens/IdentityVerificationScreen';
+import GroundDetailsFormScreen    from '../features/owner/screens/GroundDetailsFormScreen';
 
-const Tab    = createBottomTabNavigator<PlayerTabParamList>();
+const Tab          = createBottomTabNavigator<PlayerTabParamList>();
 const HomeStack    = createNativeStackNavigator<PlayerHomeStackParamList>();
+const ExploreStack = createNativeStackNavigator<PlayerExploreStackParamList>();
+const BookingsStack= createNativeStackNavigator<PlayerBookingsStackParamList>();
 const ProfileStack = createNativeStackNavigator<PlayerProfileStackParamList>();
 
-function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
-  return (
-    <View style={{ alignItems: 'center' }}>
-      <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>{emoji}</Text>
-    </View>
-  );
-}
+const noHeader = { headerShown: false } as const;
 
 function HomeStackNavigator() {
   return (
-    <HomeStack.Navigator screenOptions={{ headerShown: false }}>
-      <HomeStack.Screen name="Home"           component={HomeScreen} />
-      <HomeStack.Screen name="GroundDetails"  component={GroundDetailsScreen} />
-      <HomeStack.Screen name="RateMatch"      component={RateMatchScreen} />
+    <HomeStack.Navigator screenOptions={noHeader}>
+      <HomeStack.Screen name="Home"            component={HomeScreen} />
+      <HomeStack.Screen name="GroundDetails"   component={GroundDetailsScreen} />
+      <HomeStack.Screen name="BookingCheckout" component={BookingCheckoutScreen} />
+      <HomeStack.Screen name="BookingConfirm"  component={BookingConfirmScreen} />
+      <HomeStack.Screen name="RateMatch"       component={RateMatchScreen} />
     </HomeStack.Navigator>
+  );
+}
+
+function ExploreStackNavigator() {
+  return (
+    <ExploreStack.Navigator screenOptions={noHeader}>
+      <ExploreStack.Screen name="Explore"         component={ExploreScreen} />
+      <ExploreStack.Screen name="GroundDetails"   component={GroundDetailsScreen} />
+      <ExploreStack.Screen name="BookingCheckout" component={BookingCheckoutScreen} />
+      <ExploreStack.Screen name="BookingConfirm"  component={BookingConfirmScreen} />
+    </ExploreStack.Navigator>
+  );
+}
+
+function BookingsStackNavigator() {
+  return (
+    <BookingsStack.Navigator screenOptions={noHeader}>
+      <BookingsStack.Screen name="MyBookings" component={MyBookingsScreen} />
+      <BookingsStack.Screen name="RateMatch"  component={RateMatchScreen} />
+    </BookingsStack.Navigator>
   );
 }
 
 function ProfileStackNavigator() {
   return (
-    <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
+    <ProfileStack.Navigator screenOptions={noHeader}>
       <ProfileStack.Screen name="Profile"      component={UserProfileScreen} />
       <ProfileStack.Screen name="EditProfile"  component={EditProfileScreen} />
       <ProfileStack.Screen name="Friends"      component={FriendsScreen} />
       <ProfileStack.Screen name="Points"       component={PointsScreen} />
       <ProfileStack.Screen name="ReferralCode" component={ReferralCodeScreen} />
+      <ProfileStack.Screen name="Offers"       component={OffersScreen} />
       <ProfileStack.Screen name="Support"      component={SupportScreen} />
+      <ProfileStack.Screen name="OwnerVerifyIdentity" component={IdentityVerificationScreen} />
+      <ProfileStack.Screen name="OwnerGroundDetails"  component={GroundDetailsFormScreen} />
     </ProfileStack.Navigator>
+  );
+}
+
+function tabIcon(active: IconName, inactive: IconName) {
+  return ({ focused, color }: { focused: boolean; color: string }) => (
+    <Icon name={focused ? active : inactive} size={24} color={color} />
   );
 }
 
@@ -62,42 +99,33 @@ export default function PlayerNavigator() {
         tabBarActiveTintColor:   Colors.primary,
         tabBarInactiveTintColor: Colors.textTertiary,
         tabBarLabelStyle: styles.tabLabel,
+        tabBarItemStyle: { paddingTop: 6 },
       }}
     >
-      <Tab.Screen
-        name="HomeTab"
-        component={HomeStackNavigator}
-        options={{ title: 'Home', tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} /> }}
-      />
-      <Tab.Screen
-        name="ExploreTab"
-        component={HomeScreen}
-        options={{ title: 'Explore', tabBarIcon: ({ focused }) => <TabIcon emoji="🔍" focused={focused} /> }}
-      />
-      <Tab.Screen
-        name="BookingsTab"
-        component={MyBookingsScreen}
-        options={{ title: 'Bookings', tabBarIcon: ({ focused }) => <TabIcon emoji="📅" focused={focused} /> }}
-      />
-      <Tab.Screen
-        name="ProfileTab"
-        component={ProfileStackNavigator}
-        options={{ title: 'Profile', tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} /> }}
-      />
+      <Tab.Screen name="HomeTab"     component={HomeStackNavigator}
+        options={{ title: 'Home',     tabBarIcon: tabIcon('home', 'home-outline') }} />
+      <Tab.Screen name="ExploreTab"  component={ExploreStackNavigator}
+        options={{ title: 'Explore',  tabBarIcon: tabIcon('search', 'search-outline') }} />
+      <Tab.Screen name="BookingsTab" component={BookingsStackNavigator}
+        options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar', 'calendar-outline') }} />
+      <Tab.Screen name="ProfileTab"  component={ProfileStackNavigator}
+        options={{ title: 'Profile',  tabBarIcon: tabIcon('person', 'person-outline') }} />
     </Tab.Navigator>
   );
 }
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: Colors.white,
-    borderTopColor:  Colors.border,
+    backgroundColor: Colors.card,
+    borderTopColor:  Colors.borderLight,
     borderTopWidth:  1,
-    height:          60,
-    paddingBottom:   8,
+    height:          84,
+    paddingBottom:   24,
+    paddingTop:      6,
   },
   tabLabel: {
+    fontFamily: Typography.Fonts.bodySemiBold,
     fontSize: Typography.fontSize.xs,
-    fontWeight: Typography.fontWeight.medium,
+    marginTop: 2,
   },
 });
