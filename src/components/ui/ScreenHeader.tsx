@@ -21,34 +21,35 @@ export function ScreenHeader({
   title, onBack, rightIcon, onRightPress, rightElement,
   centerTitle = true, titleColor = Colors.textPrimary, transparent = false,
 }: ScreenHeaderProps) {
+  const right = rightElement
+    ? rightElement
+    : rightIcon && (
+        <TouchableOpacity onPress={onRightPress} hitSlop={hit} style={styles.iconBtn}>
+          <Icon name={rightIcon} size={24} color={titleColor} />
+        </TouchableOpacity>
+      );
+
   return (
     <View style={[styles.bar, !transparent && styles.solid]}>
-      <View style={styles.side}>
+      {/* Left cluster */}
+      <View style={styles.left}>
         {onBack && (
           <TouchableOpacity onPress={onBack} hitSlop={hit} style={styles.iconBtn}>
             <Icon name="arrow-back" size={24} color={titleColor} />
           </TouchableOpacity>
         )}
+        {!centerTitle && title != null && (
+          <Text numberOfLines={1} style={[styles.titleLeft, { color: titleColor }]}>{title}</Text>
+        )}
       </View>
 
-      {title != null && (
-        <Text
-          numberOfLines={1}
-          style={[styles.title, { color: titleColor }, centerTitle ? styles.center : styles.left]}
-        >
-          {title}
-        </Text>
+      {/* Centered title */}
+      {centerTitle && title != null && (
+        <Text numberOfLines={1} style={[styles.titleCenter, { color: titleColor }]}>{title}</Text>
       )}
 
-      <View style={[styles.side, styles.sideRight]}>
-        {rightElement
-          ? rightElement
-          : rightIcon && (
-              <TouchableOpacity onPress={onRightPress} hitSlop={hit} style={styles.iconBtn}>
-                <Icon name={rightIcon} size={24} color={titleColor} />
-              </TouchableOpacity>
-            )}
-      </View>
+      {/* Right cluster */}
+      <View style={styles.right}>{right}</View>
     </View>
   );
 }
@@ -62,11 +63,10 @@ const styles = StyleSheet.create({
     height: 56,
     paddingHorizontal: Spacing[4],
   },
-  solid:  { backgroundColor: Colors.card },
-  side:   { width: 40, alignItems: 'flex-start', justifyContent: 'center' },
-  sideRight: { alignItems: 'flex-end' },
-  iconBtn:{ padding: 2 },
-  title:  { flex: 1, fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, letterSpacing: -0.3 },
-  center: { textAlign: 'center' },
-  left:   { textAlign: 'left', marginLeft: Spacing[1] },
+  solid: { backgroundColor: Colors.card },
+  left:  { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
+  right: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
+  iconBtn: { padding: 2 },
+  titleCenter: { flexShrink: 1, fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, letterSpacing: -0.3, textAlign: 'center' },
+  titleLeft:   { flexShrink: 1, fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, letterSpacing: -0.3, marginLeft: Spacing[1] },
 });

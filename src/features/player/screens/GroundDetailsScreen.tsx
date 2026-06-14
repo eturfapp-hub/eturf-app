@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions,
+  View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions, Share, Linking, Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
@@ -9,8 +9,10 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
+import { Avatar } from '../../../components/ui/Avatar';
+import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { venues, slotsForDate } from '../../../services/mockData';
+import { venues, slotsForDate, reviews } from '../../../services/mockData';
 import { AMENITY_LABELS } from '../../../constants';
 
 type Props = PlayerHomeScreenProps<'GroundDetails'>;
@@ -34,8 +36,30 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const [activeImg, setActiveImg] = useState(0);
   const [dateIdx, setDateIdx] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(slots[3]?.slotId ?? null);
+  const [fav, setFav] = useState(false);
 
   const chosen = slots.find((s) => s.slotId === selectedSlot);
+
+  const venueReviews = reviews.filter((r) => r.venueId === venue.venueId);
+
+  const onShare = () =>
+    Share.share({
+      message: `Check out ${venue.name} on Eturf — ${venue.address}. Book your slot now! ⚽`,
+    }).catch(() => {});
+
+  const { latitude, longitude } = venue.location;
+  const openMaps = () => {
+    const label = encodeURIComponent(venue.name);
+    const url = Platform.select({
+      ios: `maps://?q=${label}&ll=${latitude},${longitude}`,
+      default: `geo:${latitude},${longitude}?q=${latitude},${longitude}(${label})`,
+    })!;
+    Linking.openURL(url).catch(() =>
+      Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`).catch(() => {}),
+    );
+  };
+  const openDirections = () =>
+    Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`).catch(() => {});
 
   return (
     <View style={styles.screen}>
@@ -56,8 +80,10 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
               <Icon name="arrow-back" size={22} color={Colors.white} />
             </TouchableOpacity>
             <View style={styles.galleryActions}>
-              <TouchableOpacity style={styles.circleBtn}><Icon name="share-social-outline" size={20} color={Colors.white} /></TouchableOpacity>
-              <TouchableOpacity style={styles.circleBtn}><Icon name="heart-outline" size={20} color={Colors.white} /></TouchableOpacity>
+              <TouchableOpacity style={styles.circleBtn} onPress={onShare}><Icon name="share-social-outline" size={20} color={Colors.white} /></TouchableOpacity>
+              <TouchableOpacity style={styles.circleBtn} onPress={() => setFav((f) => !f)}>
+                <Icon name={fav ? 'heart' : 'heart-outline'} size={20} color={fav ? Colors.error : Colors.white} />
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -152,25 +178,56 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
 
           {/* Location */}
           <SectionLabel style={styles.section}>Location</SectionLabel>
-          <View style={styles.map}>
+          <TouchableOpacity activeOpacity={0.85} onPress={openMaps} style={styles.map}>
             <Icon name="location" size={26} color={Colors.primary} style={{ marginBottom: Spacing[2] }} />
             <View style={styles.mapBtn}>
               <Icon name="map-outline" size={16} color={Colors.primary} />
               <Text style={styles.mapBtnText}>Open in Google Maps</Text>
             </View>
-          </View>
+          </TouchableOpacity>
           <View style={styles.dirRow}>
             <View style={styles.dirLeft}>
               <Icon name="walk-outline" size={15} color={Colors.textSecondary} />
               <Text style={styles.dirText}>15 min from current location</Text>
             </View>
-            <Text style={styles.dirLink}>Get Directions</Text>
+            <TouchableOpacity onPress={openDirections} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Text style={styles.dirLink}>Get Directions</Text>
+            </TouchableOpacity>
           </View>
+
+          {/* Reviews */}
+          <View style={styles.sectionHeaderRow}>
+            <SectionLabel>Reviews ({venue.totalReviews})</SectionLabel>
+            <View style={styles.reviewScore}>
+              <Icon name="star" size={14} color="#F5A623" />
+              <Text style={styles.reviewScoreText}>{venue.avgRating.toFixed(1)}</Text>
+            </View>
+          </View>
+          {venueReviews.length === 0 ? (
+            <View style={styles.noReviews}>
+              <Icon name="chatbubble-ellipses-outline" size={22} color={Colors.textTertiary} />
+              <Text style={styles.noReviewsText}>No reviews yet — be the first to play and rate.</Text>
+            </View>
+          ) : (
+            venueReviews.map((r) => (
+              <View key={r.reviewId} style={styles.reviewCard}>
+                <View style={styles.reviewHead}>
+                  <Avatar name={r.playerName} size={40} />
+                  <View style={{ flex: 1, marginLeft: Spacing[3] }}>
+                    <Text style={styles.reviewName}>{r.playerName}</Text>
+                    <Text style={styles.reviewMeta}>{r.matchType} · {r.matchDate}</Text>
+                  </View>
+                  <RatingStars value={r.overallRating} size={13} />
+                </View>
+                <Text style={styles.reviewComment}>{r.comment}</Text>
+              </View>
+            ))
+          )}
         </View>
       </ScrollView>
 
       {/* ── Sticky book bar ── */}
-      <View style={[styles.bookBar, { paddingBottom: insets.bottom + Spacing[3] }]}>
+      <View style={[styles.bookBar, { paddingBottom: Math.max(insets.bottom - Spacing[4], Spacing[3]) }]}>
         <View>
           <Text style={styles.totalLabel}>Total Price</Text>
           <Text style={styles.totalPrice}>৳{(chosen?.price ?? venue.dayRate).toLocaleString()}<Text style={styles.totalUnit}> /1 hour</Text></Text>
@@ -184,8 +241,8 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             date: '2026-06-14',
           })}
           fullWidth={false}
+          size="lg"
           rightIcon={<Icon name="arrow-forward" size={18} color={Colors.white} />}
-          style={styles.bookBtn}
         />
       </View>
     </View>
@@ -211,7 +268,7 @@ const styles = StyleSheet.create({
   galleryTop: { position: 'absolute', left: Spacing[4], right: Spacing[4], flexDirection: 'row', justifyContent: 'space-between' },
   galleryActions: { flexDirection: 'row', gap: Spacing[2] },
   circleBtn: { width: 40, height: 40, borderRadius: BorderRadius.full, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
-  counter: { position: 'absolute', bottom: Spacing[4], right: Spacing[4], flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: BorderRadius.md, paddingHorizontal: Spacing[2.5], paddingVertical: Spacing[1] },
+  counter: { position: 'absolute', bottom: Spacing[10], right: Spacing[4], flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: BorderRadius.md, paddingHorizontal: Spacing[2.5], paddingVertical: Spacing[1] },
   counterText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.xs, color: Colors.white },
 
   body: { backgroundColor: Colors.pageBg, borderTopLeftRadius: BorderRadius['3xl'], borderTopRightRadius: BorderRadius['3xl'], marginTop: -24, paddingTop: Spacing[6], paddingHorizontal: Spacing[5] },
@@ -269,6 +326,16 @@ const styles = StyleSheet.create({
   dirText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
   dirLink: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
 
+  reviewScore: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  reviewScoreText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
+  noReviews: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], backgroundColor: Colors.card, borderRadius: BorderRadius.xl, padding: Spacing[4] },
+  noReviewsText: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+  reviewCard: { backgroundColor: Colors.card, borderRadius: BorderRadius.xl, padding: Spacing[4], marginBottom: Spacing[3] },
+  reviewHead: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing[3] },
+  reviewName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  reviewMeta: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 1 },
+  reviewComment: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
+
   bookBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -279,5 +346,4 @@ const styles = StyleSheet.create({
   totalLabel: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary },
   totalPrice: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.primary },
   totalUnit: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary },
-  bookBtn: { paddingHorizontal: Spacing[7] },
 });

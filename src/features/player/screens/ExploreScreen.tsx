@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerExploreScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -11,6 +11,7 @@ import { Chip } from '../../../components/ui/Chip';
 import { Avatar } from '../../../components/ui/Avatar';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { currentUser } from '../../../services/mockData';
+import { BrandAssets } from '../../../theme/brand';
 
 type Props = PlayerExploreScreenProps<'Explore'>;
 
@@ -41,8 +42,8 @@ export default function ExploreScreen({ navigation }: Props) {
         {/* Brand bar */}
         <View style={styles.brandRow}>
           <View style={styles.brand}>
-            <Icon name="football" size={24} color={Colors.primary} />
-            <Text style={styles.brandText}>PitchPerfect</Text>
+            <Image source={BrandAssets.mark} style={styles.brandMark} />
+            <Text style={styles.brandText}>Eturf</Text>
           </View>
           <Avatar name={currentUser.name} size={40} />
         </View>
@@ -92,7 +93,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
 
   brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing[6] },
-  brand:    { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  brand:    { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandMark:{ width: 32, height: 32, borderRadius: BorderRadius.md },
   brandText:{ fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.primary, letterSpacing: -0.5 },
 
   title:    { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['4xl'], color: Colors.textPrimary, letterSpacing: -1, marginBottom: Spacing[1] },

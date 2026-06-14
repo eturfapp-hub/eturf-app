@@ -1,8 +1,8 @@
 import React from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  SafeAreaView, StatusBar,
+  View, Text, Image, StyleSheet, TouchableOpacity, StatusBar,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { AuthScreenProps } from '../../../types/navigation';
 import { Button } from '../../../components/ui/Button';
@@ -10,12 +10,14 @@ import { Icon } from '../../../components/ui/Icon';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { Spacing, BorderRadius, Shadow } from '../../../theme/spacing';
+import { BrandAssets } from '../../../theme/brand';
 
 type Props = AuthScreenProps<'Welcome'>;
 
 export default function WelcomeScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
 
       <LinearGradient
@@ -25,16 +27,11 @@ export default function WelcomeScreen({ navigation }: Props) {
         end={{ x: 0.5, y: 1 }}
       />
 
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingTop: insets.top + Spacing[6], paddingBottom: insets.bottom + Spacing[5] }]}>
         {/* Logo */}
         <View style={styles.logoSection}>
-          <View style={styles.logoBox}>
-            <Icon name="football" size={44} color={Colors.primary} />
-            <View style={styles.verifiedDot}>
-              <Icon name="checkmark" size={14} color={Colors.white} />
-            </View>
-          </View>
-          <Text style={styles.appName}>PitchPerfect BD</Text>
+          <Image source={BrandAssets.mark} style={styles.logoBox} />
+          <Text style={styles.appName}>Eturf</Text>
           <View style={styles.underline} />
         </View>
 
@@ -75,7 +72,7 @@ export default function WelcomeScreen({ navigation }: Props) {
           <Text style={styles.termsLink}>Privacy Policy</Text>.
         </Text>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -93,9 +90,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: Spacing[6], justifyContent: 'space-between', paddingTop: Spacing[10], paddingBottom: Spacing[6] },
 
   logoSection: { alignItems: 'center', marginBottom: Spacing[4] },
-  logoBox: { width: 88, height: 88, backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[4], ...Shadow.md },
-  verifiedDot: { position: 'absolute', bottom: -4, right: -4, width: 28, height: 28, borderRadius: BorderRadius.full, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.card },
-  appName: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4, marginBottom: Spacing[2] },
+  logoBox: { width: 96, height: 96, borderRadius: BorderRadius['2xl'], marginBottom: Spacing[4], ...Shadow.md },
+  appName: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['3xl'], color: Colors.textPrimary, letterSpacing: -0.6, marginBottom: Spacing[2] },
   underline: { width: 40, height: 3, borderRadius: BorderRadius.full, backgroundColor: Colors.primary },
 
   heroSection: { alignItems: 'center', marginBottom: Spacing[6] },

@@ -12,6 +12,7 @@ import { Icon, IconName } from '../components/ui/Icon';
 
 // Screens
 import HomeScreen            from '../features/player/screens/HomeScreen';
+import NotificationsScreen   from '../features/player/screens/NotificationsScreen';
 import ExploreScreen         from '../features/player/screens/ExploreScreen';
 import GroundDetailsScreen   from '../features/player/screens/GroundDetailsScreen';
 import BookingCheckoutScreen from '../features/player/screens/BookingCheckoutScreen';
@@ -24,6 +25,7 @@ import EditProfileScreen     from '../features/player/screens/EditProfileScreen'
 import PointsScreen          from '../features/player/screens/PointsScreen';
 import ReferralCodeScreen    from '../features/player/screens/ReferralCodeScreen';
 import OffersScreen          from '../features/player/screens/OffersScreen';
+import FavoritesScreen       from '../features/player/screens/FavoritesScreen';
 import SupportScreen         from '../features/player/screens/SupportScreen';
 import IdentityVerificationScreen from '../features/owner/screens/IdentityVerificationScreen';
 import GroundDetailsFormScreen    from '../features/owner/screens/GroundDetailsFormScreen';
@@ -40,6 +42,7 @@ function HomeStackNavigator() {
   return (
     <HomeStack.Navigator screenOptions={noHeader}>
       <HomeStack.Screen name="Home"            component={HomeScreen} />
+      <HomeStack.Screen name="Notifications"   component={NotificationsScreen} />
       <HomeStack.Screen name="GroundDetails"   component={GroundDetailsScreen} />
       <HomeStack.Screen name="BookingCheckout" component={BookingCheckoutScreen} />
       <HomeStack.Screen name="BookingConfirm"  component={BookingConfirmScreen} />
@@ -77,6 +80,7 @@ function ProfileStackNavigator() {
       <ProfileStack.Screen name="Points"       component={PointsScreen} />
       <ProfileStack.Screen name="ReferralCode" component={ReferralCodeScreen} />
       <ProfileStack.Screen name="Offers"       component={OffersScreen} />
+      <ProfileStack.Screen name="Favorites"    component={FavoritesScreen} />
       <ProfileStack.Screen name="Support"      component={SupportScreen} />
       <ProfileStack.Screen name="OwnerVerifyIdentity" component={IdentityVerificationScreen} />
       <ProfileStack.Screen name="OwnerGroundDetails"  component={GroundDetailsFormScreen} />

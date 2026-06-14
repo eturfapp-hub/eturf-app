@@ -1,7 +1,8 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import * as Clipboard from 'expo-clipboard';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
@@ -13,6 +14,18 @@ import { currentUser } from '../../../services/mockData';
 export default function ReferralCodeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const [copied, setCopied] = useState(false);
+
+  const copyCode = async () => {
+    await Clipboard.setStringAsync(currentUser.referralCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const shareInvite = () =>
+    Share.share({
+      message: `Join me on Eturf and book football turfs across Dhaka! Use my code ${currentUser.referralCode} and we both get ৳20. ⚽`,
+    }).catch(() => {});
 
   return (
     <View style={styles.screen}>
@@ -26,7 +39,7 @@ export default function ReferralCodeScreen() {
           <View style={styles.giftCircle}><Icon name="gift" size={40} color={Colors.primary} /></View>
           <Text style={styles.title}>Give ৳20, Get ৳20</Text>
           <Text style={styles.subtitle}>
-            Invite a friend to PitchPerfect. When they complete their first booking, you both earn ৳20 credit.
+            Invite a friend to Eturf. When they complete their first booking, you both earn ৳20 credit.
           </Text>
         </View>
 
@@ -34,9 +47,9 @@ export default function ReferralCodeScreen() {
         <Text style={styles.codeLabel}>YOUR REFERRAL CODE</Text>
         <View style={styles.codeCard}>
           <Text style={styles.code}>{currentUser.referralCode}</Text>
-          <TouchableOpacity style={styles.copyBtn}>
-            <Icon name="copy-outline" size={16} color={Colors.primary} />
-            <Text style={styles.copyText}>Copy</Text>
+          <TouchableOpacity style={styles.copyBtn} onPress={copyCode} activeOpacity={0.7}>
+            <Icon name={copied ? 'checkmark' : 'copy-outline'} size={16} color={Colors.primary} />
+            <Text style={styles.copyText}>{copied ? 'Copied' : 'Copy'}</Text>
           </TouchableOpacity>
         </View>
 
@@ -50,7 +63,7 @@ export default function ReferralCodeScreen() {
           label="Share Invite Link"
           size="lg"
           leftIcon={<Icon name="share-social-outline" size={18} color={Colors.white} />}
-          onPress={() => {}}
+          onPress={shareInvite}
           style={{ marginTop: Spacing[6] }}
         />
       </ScrollView>

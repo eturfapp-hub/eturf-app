@@ -39,6 +39,7 @@ export type BookingCheckoutParams = {
 // ── Player Stacks (nested inside tabs) ───────────────────────────────────────
 export type PlayerHomeStackParamList = {
   Home:           undefined;
+  Notifications:  undefined;
   GroundDetails:  { venueId: string };
   BookingCheckout:BookingCheckoutParams;
   BookingConfirm: { bookingId: string };
@@ -64,6 +65,7 @@ export type PlayerProfileStackParamList = {
   Points:         undefined;
   ReferralCode:   undefined;
   Offers:         undefined;
+  Favorites:      undefined;
   Support:        undefined;
   OwnerVerifyIdentity: undefined;
   OwnerGroundDetails:  undefined;

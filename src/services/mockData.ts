@@ -8,7 +8,7 @@
  */
 import type {
   User, Venue, Pitch, Slot, Booking, Review, Friendship,
-  AmenityType, SlotStatus,
+  AmenityType, SlotStatus, Notification,
 } from '../types/models';
 
 // Stable remote photos (graceful fallback bg in components if offline).
@@ -109,6 +109,9 @@ export const venues: MockVenue[] = [
     badge: null, createdAt: new Date('2026-03-02'),
   },
 ];
+
+// Venues the current user has favourited (bookmarked).
+export const favoriteVenueIds: string[] = ['v-bashundhara', 'v-kickoff'];
 
 // ── Pitches ─────────────────────────────────────────────────────────────────
 export const pitches: Pitch[] = [
@@ -248,6 +251,48 @@ export const ownerStats = {
     { id: 'BK-90013', player: 'Imran Khan',   pitch: 'Court A', time: '6:00 PM', amount: 2000 },
   ],
 };
+
+// ── Notifications ─────────────────────────────────────────────────────────────────────────
+export interface MockNotification extends Notification {
+  timeLabel: string;   // display-only relative time (computed server-side later)
+}
+export const notifications: MockNotification[] = [
+  {
+    notifId: 'n1', type: 'booking_confirmed', title: 'Booking Confirmed',
+    body: 'Your booking at Bashundhara Sports Complex for Fri, 12 Oct · 8:00 PM is confirmed.',
+    isRead: false, refId: 'BK-82910', refType: 'booking',
+    createdAt: new Date('2026-06-14T09:02:00'), timeLabel: '20m ago',
+  },
+  {
+    notifId: 'n2', type: 'match_invite', title: 'Match Invite',
+    body: 'Rafiul Islam invited you to a 5v5 game at Kickoff Arena tonight.',
+    isRead: false, refId: 'm1', refType: 'match',
+    createdAt: new Date('2026-06-14T08:15:00'), timeLabel: '1h ago',
+  },
+  {
+    notifId: 'n3', type: 'payment_expiry', title: 'Payment Pending',
+    body: 'Complete payment for booking #BK-82915 within 15 minutes to keep your slot.',
+    isRead: false, refType: 'booking',
+    createdAt: new Date('2026-06-14T07:30:00'), timeLabel: '2h ago',
+  },
+  {
+    notifId: 'n4', type: 'friend_request', title: 'New Friend Request',
+    body: 'Nabil Ahmed sent you a friend request.',
+    isRead: true, createdAt: new Date('2026-06-13T19:00:00'), timeLabel: 'Yesterday',
+  },
+  {
+    notifId: 'n5', type: 'review_reminder', title: 'Rate Your Match',
+    body: 'How was your game at Metro Futsal Hub? Share a quick review.',
+    isRead: true, refId: 'BK-81120', refType: 'booking',
+    createdAt: new Date('2026-06-12T21:00:00'), timeLabel: '2 days ago',
+  },
+  {
+    notifId: 'n6', type: 'owner_approved', title: "You're now an Owner!",
+    body: 'Your venue PlayMaker Arena has been approved and is live on the marketplace.',
+    isRead: true, refId: 'v-playmaker', refType: 'venue',
+    createdAt: new Date('2026-06-11T12:00:00'), timeLabel: '3 days ago',
+  },
+];
 
 // ── Friendships (raw schema sample, for reference) ────────────────────────────────────────
 export const friendships: Friendship[] = [

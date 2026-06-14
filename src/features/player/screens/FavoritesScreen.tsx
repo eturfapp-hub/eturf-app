@@ -1,0 +1,53 @@
+import React from 'react';
+import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { PlayerProfileScreenProps } from '../../../types/navigation';
+import { Colors } from '../../../theme/colors';
+import { Typography } from '../../../theme/typography';
+import { Spacing } from '../../../theme/spacing';
+import { Icon } from '../../../components/ui/Icon';
+import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { VenueCard } from '../../../components/shared/VenueCard';
+import { venues, favoriteVenueIds } from '../../../services/mockData';
+
+type Props = PlayerProfileScreenProps<'Favorites'>;
+
+export default function FavoritesScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
+  const favorites = venues.filter((v) => favoriteVenueIds.includes(v.venueId));
+
+  // Jump to the Home tab's Ground Details (GroundDetails isn't in the Profile stack).
+  const openVenue = (venueId: string) =>
+    (navigation.getParent() as any)?.navigate('HomeTab', { screen: 'GroundDetails', params: { venueId } });
+
+  return (
+    <View style={styles.screen}>
+      <View style={{ paddingTop: insets.top }}>
+        <ScreenHeader title="Favorites" onBack={() => navigation.goBack()} />
+      </View>
+
+      <FlatList
+        data={favorites}
+        keyExtractor={(v) => v.venueId}
+        contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => <VenueCard venue={item} onPress={() => openVenue(item.venueId)} />}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <View style={styles.emptyIcon}><Icon name="heart-outline" size={32} color={Colors.textTertiary} /></View>
+            <Text style={styles.emptyTitle}>No favorites yet</Text>
+            <Text style={styles.emptyText}>Tap the heart on any ground to save it here.</Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.pageBg },
+  empty: { alignItems: 'center', paddingTop: Spacing[16], gap: Spacing[2] },
+  emptyIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: Colors.sectionBg, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[2] },
+  emptyTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary },
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary, textAlign: 'center', paddingHorizontal: Spacing[6] },
+});
