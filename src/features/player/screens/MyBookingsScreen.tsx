@@ -10,6 +10,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { bookings, venues } from '../../../services/mockData';
 import type { Booking } from '../../../types/models';
+import { useAuthStore } from '../../../store/authStore';
 
 const TABS = ['Upcoming', 'Past'] as const;
 
@@ -25,11 +26,36 @@ const fmtTime = (t: string) => {
 export default function MyBookingsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const { isLoggedIn } = useAuthStore();
   const [tab, setTab] = useState<string>('Upcoming');
 
   const upcoming = bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending_payment');
   const past = bookings.filter((b) => b.status === 'completed' || b.status === 'cancelled');
   const list = tab === 'Upcoming' ? upcoming : past;
+
+  if (!isLoggedIn) {
+    return (
+      <View style={styles.screen}>
+        <View style={{ paddingTop: insets.top }}>
+          <ScreenHeader title="My Bookings" />
+        </View>
+        <View style={styles.guestContainer}>
+          <View style={styles.guestIconBg}>
+            <Icon name="calendar-outline" size={36} color={Colors.primary} />
+          </View>
+          <Text style={styles.guestTitle}>No bookings yet</Text>
+          <Text style={styles.guestSub}>Sign in to see your upcoming and past bookings all in one place.</Text>
+          <TouchableOpacity
+            style={styles.guestBtn}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('Auth')}
+          >
+            <Text style={styles.guestBtnText}>Sign In / Register</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -124,4 +150,11 @@ const styles = StyleSheet.create({
 
   empty: { alignItems: 'center', paddingTop: Spacing[16], gap: Spacing[3] },
   emptyText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
+
+  guestContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[8] },
+  guestIconBg: { width: 88, height: 88, borderRadius: 44, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[5] },
+  guestTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, letterSpacing: -0.3, marginBottom: Spacing[3], textAlign: 'center' },
+  guestSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: Spacing[6] },
+  guestBtn: { width: '100%', backgroundColor: Colors.primary, borderRadius: BorderRadius['2xl'], height: 54, alignItems: 'center', justifyContent: 'center', shadowColor: Colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 4 },
+  guestBtnText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#fff' },
 });

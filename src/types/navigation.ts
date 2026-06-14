@@ -80,11 +80,31 @@ export type OwnerTabParamList = {
 };
 
 export type OwnerDashboardStackParamList = {
-  OwnerDashboard:  undefined;
-  SlotManagement:  { venueId: string };
-  AddGround:       undefined;
-  EditGround:      { venueId: string };
-  ManagePitches:   { venueId: string };
+  OwnerDashboard:       undefined;
+  SlotManagement:       { venueId: string };
+  ManualBooking:        { slotTime: string; date: string; pitchName: string };
+  ManualBookingSuccess: { teamName: string; timeSlot: string; date: string; pitchName: string; paid: boolean };
+  AddGround:            undefined;
+  EditGround:           { venueId: string };
+  MyGrounds:            undefined;
+  BookingHistory:       undefined;
+};
+
+export type OwnerBookingsStackParamList = {
+  BookingHistory: undefined;
+};
+
+export type OwnerSettingsStackParamList = {
+  OwnerSettings:      undefined;
+  SecuritySettings:   undefined;
+  PayoutMethods:      undefined;
+  MFSGateways:        undefined;
+  AddBankAccount:     undefined;
+  EditPayoutDetails:  undefined;
+  OwnerEditProfile:   undefined;
+  MyGrounds:          undefined;
+  AddGround:          undefined;
+  EditGround:         { venueId: string };
 };
 
 // ── Screen prop helpers (use these in screen components) ──────────────────────
@@ -105,3 +125,9 @@ export type PlayerProfileScreenProps<T extends keyof PlayerProfileStackParamList
 
 export type OwnerScreenProps<T extends keyof OwnerDashboardStackParamList> =
   NativeStackScreenProps<OwnerDashboardStackParamList, T>;
+
+export type OwnerBookingsScreenProps<T extends keyof OwnerBookingsStackParamList> =
+  NativeStackScreenProps<OwnerBookingsStackParamList, T>;
+
+export type OwnerSettingsScreenProps<T extends keyof OwnerSettingsStackParamList> =
+  NativeStackScreenProps<OwnerSettingsStackParamList, T>;

@@ -14,12 +14,17 @@ export default function RootNavigator() {
 
   return (
     <Root.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
-      {!isLoggedIn ? (
-        <Root.Screen name="Auth"   component={AuthNavigator} />
-      ) : role === 'owner' ? (
+      {isLoggedIn && role === 'owner' ? (
         <Root.Screen name="Owner"  component={OwnerNavigator} />
       ) : (
         <Root.Screen name="Player" component={PlayerNavigator} />
+      )}
+      {!isLoggedIn && (
+        <Root.Screen
+          name="Auth"
+          component={AuthNavigator}
+          options={{ animation: 'slide_from_bottom' }}
+        />
       )}
     </Root.Navigator>
   );
