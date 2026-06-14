@@ -68,7 +68,7 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
               ৳{venue.dayRate.toLocaleString()}<Text style={styles.priceUnit}>/hr</Text>
             </Text>
           </View>
-          <Button label="View Details" onPress={onPress} size="sm" fullWidth={false} style={styles.cta} />
+          <Button label="View Details" onPress={onPress} size="sm" fullWidth={false} />
         </View>
       </View>
     </TouchableOpacity>
@@ -139,5 +139,4 @@ const styles = StyleSheet.create({
   startingLabel: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: Colors.textTertiary, letterSpacing: 1, marginBottom: 2 },
   price:     { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary },
   priceUnit: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
-  cta: { paddingHorizontal: Spacing[5] },
 });

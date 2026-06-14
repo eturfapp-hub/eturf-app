@@ -7,8 +7,9 @@
  */
 import {
   currentUser, venues, pitches, slotsForDate, bookings, reviews,
-  friends, milestones, offers, supportTopics, ownerStats,
+  friends, milestones, offers, supportTopics, ownerStats, notifications, favoriteVenueIds,
   type MockVenue, type MockFriend, type Offer, type Milestone, type SupportTopic,
+  type MockNotification,
 } from './mockData';
 import type { User, Pitch, Slot, Booking, Review } from '../types/models';
 
@@ -20,6 +21,9 @@ export const DataService = {
   getVenues: (): Promise<MockVenue[]> => ok(venues),
   getVenue: (venueId: string): Promise<MockVenue | undefined> =>
     ok(venues.find((v) => v.venueId === venueId)),
+
+  getFavorites: (): Promise<MockVenue[]> =>
+    ok(venues.filter((v) => favoriteVenueIds.includes(v.venueId))),
 
   getPitches: (venueId: string): Promise<Pitch[]> =>
     ok(pitches.filter((p) => p.venueId === venueId)),
@@ -41,6 +45,9 @@ export const DataService = {
   getOffers: (): Promise<Offer[]> => ok(offers),
   getSupportTopics: (): Promise<SupportTopic[]> => ok(supportTopics),
   getOwnerStats: () => ok(ownerStats),
+
+  getNotifications: (): Promise<MockNotification[]> => ok(notifications),
+  getUnreadCount: (): Promise<number> => ok(notifications.filter((n) => !n.isRead).length),
 };
 
-export type { MockVenue, MockFriend, Offer, Milestone, SupportTopic };
+export type { MockVenue, MockFriend, Offer, Milestone, SupportTopic, MockNotification };

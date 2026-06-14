@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -7,6 +7,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Chip } from '../../../components/ui/Chip';
+import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { VenueCard } from '../../../components/shared/VenueCard';
 import { venues } from '../../../services/mockData';
@@ -14,10 +15,16 @@ import { venues } from '../../../services/mockData';
 type Props = PlayerHomeScreenProps<'Home'>;
 
 const FILTERS = ['Near Me', 'Price', 'Size (5v5)', 'Rating'] as const;
+const SORTS = ['Recommended', 'Nearest', 'Price: Low to High', 'Top Rated'] as const;
+const SIZES = ['All', '5v5', '7v7', '11v11'] as const;
 
 export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState<string>('Near Me');
+
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [sort, setSort] = useState<string>('Recommended');
+  const [size, setSize] = useState<string>('All');
 
   return (
     <View style={styles.screen}>
@@ -38,7 +45,7 @@ export default function HomeScreen({ navigation }: Props) {
                   <Icon name="chevron-down" size={16} color={Colors.textSecondary} />
                 </TouchableOpacity>
               </View>
-              <TouchableOpacity style={styles.bell} activeOpacity={0.7}>
+              <TouchableOpacity style={styles.bell} activeOpacity={0.7} onPress={() => navigation.navigate('Notifications')}>
                 <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
                 <View style={styles.bellDot} />
               </TouchableOpacity>
@@ -48,7 +55,7 @@ export default function HomeScreen({ navigation }: Props) {
             <View style={styles.search}>
               <Icon name="search" size={20} color={Colors.textTertiary} />
               <Text style={styles.searchPlaceholder}>Search ground or location</Text>
-              <TouchableOpacity style={styles.filterBtn} activeOpacity={0.7}>
+              <TouchableOpacity style={styles.filterBtn} activeOpacity={0.7} onPress={() => setFilterOpen(true)}>
                 <Icon name="options-outline" size={18} color={Colors.primary} />
               </TouchableOpacity>
             </View>
@@ -77,9 +84,48 @@ export default function HomeScreen({ navigation }: Props) {
           <VenueCard venue={item} onPress={() => navigation.navigate('GroundDetails', { venueId: item.venueId })} />
         )}
       />
+
+      {/* Filter sheet */}
+      <Modal transparent visible={filterOpen} animationType="slide" onRequestClose={() => setFilterOpen(false)}>
+        <View style={styles.backdrop}>
+          <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setFilterOpen(false)} />
+          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing[5]) }]}>
+            <View style={styles.sheetGrabber} />
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>Filters</Text>
+              <TouchableOpacity onPress={() => setFilterOpen(false)} hitSlop={hit}><Icon name="close" size={22} color={Colors.textPrimary} /></TouchableOpacity>
+            </View>
+
+            <SectionLabel style={styles.groupLabel}>Sort by</SectionLabel>
+            <View style={styles.optionWrap}>
+              {SORTS.map((s) => (
+                <Chip key={s} label={s} active={sort === s} onPress={() => setSort(s)} style={styles.option} />
+              ))}
+            </View>
+
+            <SectionLabel style={styles.groupLabel}>Pitch size</SectionLabel>
+            <View style={styles.optionWrap}>
+              {SIZES.map((s) => (
+                <Chip key={s} label={s} active={size === s} onPress={() => setSize(s)} style={styles.option} />
+              ))}
+            </View>
+
+            <View style={styles.sheetActions}>
+              <View style={styles.resetBtn}>
+                <Button label="Reset" variant="secondary" onPress={() => { setSort('Recommended'); setSize('All'); }} />
+              </View>
+              <View style={styles.applyBtn}>
+                <Button label="Apply" onPress={() => setFilterOpen(false)} />
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
+
+const hit = { top: 8, bottom: 8, left: 8, right: 8 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
@@ -104,4 +150,18 @@ const styles = StyleSheet.create({
   filterBtn: { width: 34, height: 34, borderRadius: BorderRadius.md, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
 
   chips: { paddingBottom: Spacing[5], paddingRight: Spacing[4] },
+
+  // Filter sheet
+  backdrop: { flex: 1, backgroundColor: 'rgba(20,28,24,0.5)', justifyContent: 'flex-end' },
+  backdropTap: { flex: 1 },
+  sheet: { backgroundColor: Colors.card, borderTopLeftRadius: BorderRadius['3xl'], borderTopRightRadius: BorderRadius['3xl'], paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
+  sheetGrabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.border, marginBottom: Spacing[4] },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing[4] },
+  sheetTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary },
+  groupLabel: { marginTop: Spacing[2], marginBottom: Spacing[3] },
+  optionWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  option: { marginRight: Spacing[2], marginBottom: Spacing[2] },
+  sheetActions: { flexDirection: 'row', gap: Spacing[3], marginTop: Spacing[5] },
+  resetBtn: { flex: 1 },
+  applyBtn: { flex: 2 },
 });

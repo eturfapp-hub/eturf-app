@@ -1,4 +1,4 @@
-export const APP_NAME = 'PitchPerfect BD';
+export const APP_NAME = 'Eturf';
 
 export const BD_PHONE_PREFIX = '+880';
 

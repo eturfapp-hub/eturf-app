@@ -24,7 +24,7 @@ export default function RoleSelectionScreen({ navigation }: Props) {
       <ScreenHeader onBack={() => navigation.goBack()} />
       <View style={styles.body}>
         <Text style={styles.step}>STEP 1 OF 2</Text>
-        <Text style={styles.title}>How will you{'\n'}use PitchPerfect?</Text>
+        <Text style={styles.title}>How will you{'\n'}use Eturf?</Text>
         <Text style={styles.subtitle}>You can switch between modes anytime later.</Text>
 
         <View style={{ gap: Spacing[4], marginTop: Spacing[6] }}>

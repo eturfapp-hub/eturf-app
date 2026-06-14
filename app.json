@@ -1,26 +1,26 @@
 {
   "expo": {
-    "name": "PitchPerfect BD",
-    "slug": "pitchperfect-bd",
+    "name": "Eturf",
+    "slug": "eturf",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1A6B3A"
+      "resizeMode": "cover",
+      "backgroundColor": "#155C2C"
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pitchperfectbd.app"
+      "bundleIdentifier": "com.eturf.app"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1A6B3A"
+        "backgroundColor": "#155C2C"
       },
-      "package": "com.pitchperfectbd.app"
+      "package": "com.eturf.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"

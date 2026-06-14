@@ -72,7 +72,7 @@ export default function UserProfileScreen({ navigation }: Props) {
         <View style={styles.group}>
           <ListRow icon="qr-code-outline" label="Referral Code" onPress={() => navigation.navigate('ReferralCode')} />
           <ListRow icon="pricetag-outline" label="Offers" onPress={() => navigation.navigate('Offers')} />
-          <ListRow icon="heart-outline" label="Favorites" onPress={() => {}} />
+          <ListRow icon="heart-outline" label="Favorites" onPress={() => navigation.navigate('Favorites')} />
         </View>
 
         {/* More */}

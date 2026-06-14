@@ -41,7 +41,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
     <View style={styles.screen}>
       <View style={{ paddingTop: insets.top }}>
         <ScreenHeader
-          title="The Pitch Gallery"
+          title="Eturf"
           titleColor={Colors.primary}
           onBack={() => navigation.goBack()}
           rightIcon="person-circle-outline"
