@@ -10,6 +10,7 @@ import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { venues, slotsForDate } from '../../../services/mockData';
+import { useAuthStore } from '../../../store/authStore';
 
 type Props = PlayerHomeScreenProps<'BookingCheckout'>;
 
@@ -21,6 +22,7 @@ const METHODS = [
 
 export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
+  const { isLoggedIn } = useAuthStore();
   const venue = venues.find((v) => v.venueId === route.params.venueId) ?? venues[0];
   const slot = slotsForDate(venue.venueId, route.params.pitchId, route.params.date)
     .find((s) => s.slotId === route.params.slotId);
@@ -36,6 +38,33 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
     const h = parseInt(t.split(':')[0], 10);
     return `${String(h > 12 ? h - 12 : h).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
   };
+
+  if (!isLoggedIn) {
+    return (
+      <View style={styles.screen}>
+        <View style={{ paddingTop: insets.top }}>
+          <ScreenHeader title="Checkout" onBack={() => navigation.goBack()} />
+        </View>
+        <View style={styles.authGate}>
+          <View style={styles.authGateLockBg}>
+            <Icon name="lock-closed" size={32} color={Colors.primary} />
+          </View>
+          <Text style={styles.authGateTitle}>Sign in to Book</Text>
+          <Text style={styles.authGateSub}>Create a free account or sign in to complete your booking and pay securely.</Text>
+          <TouchableOpacity
+            style={styles.authGateBtn}
+            activeOpacity={0.85}
+            onPress={() => (navigation as any).navigate('Auth')}
+          >
+            <Text style={styles.authGateBtnText}>Sign In / Register</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.authGateBackBtn}>
+            <Text style={styles.authGateBackText}>Back to browsing</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -166,4 +195,13 @@ const styles = StyleSheet.create({
   totalValue: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.primary },
 
   bottomBar: { backgroundColor: Colors.card, paddingHorizontal: Spacing[5], paddingTop: Spacing[3], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.05, shadowRadius: 16, elevation: 8 },
+
+  authGate: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[8] },
+  authGateLockBg: { width: 80, height: 80, borderRadius: 40, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[5] },
+  authGateTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4, marginBottom: Spacing[3], textAlign: 'center' },
+  authGateSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: Spacing[6] },
+  authGateBtn: { width: '100%', backgroundColor: Colors.primary, borderRadius: BorderRadius['2xl'], height: 54, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[3], shadowColor: Colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 4 },
+  authGateBtnText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#fff' },
+  authGateBackBtn: { paddingVertical: Spacing[3] },
+  authGateBackText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
 });

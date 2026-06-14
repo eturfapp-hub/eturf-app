@@ -19,8 +19,32 @@ type Props = PlayerProfileScreenProps<'Profile'>;
 
 export default function UserProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const { hasOwnerAccount, setRole, logout } = useAuthStore();
+  const { isLoggedIn, hasOwnerAccount, setRole, logout } = useAuthStore();
   const [showLogout, setShowLogout] = useState(false);
+
+  if (!isLoggedIn) {
+    return (
+      <View style={styles.screen}>
+        <View style={{ paddingTop: insets.top }}>
+          <ScreenHeader title="Profile" />
+        </View>
+        <View style={styles.guestContainer}>
+          <View style={styles.guestAvatar}>
+            <Icon name="person" size={40} color={Colors.textTertiary} />
+          </View>
+          <Text style={styles.guestTitle}>You're browsing as a guest</Text>
+          <Text style={styles.guestSub}>Sign in to manage your profile, track bookings, and access rewards.</Text>
+          <TouchableOpacity
+            style={styles.guestSignInBtn}
+            activeOpacity={0.85}
+            onPress={() => (navigation as any).navigate('Auth')}
+          >
+            <Text style={styles.guestSignInText}>Sign In / Register</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -121,6 +145,13 @@ const styles = StyleSheet.create({
 
   sectionLabel: { marginTop: Spacing[6], marginBottom: Spacing[3], marginLeft: Spacing[1] },
   group: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], paddingVertical: Spacing[2], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 14, elevation: 1 },
+
+  guestContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing[8] },
+  guestAvatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: Colors.sectionBg, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[5] },
+  guestTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, letterSpacing: -0.3, marginBottom: Spacing[3], textAlign: 'center' },
+  guestSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, marginBottom: Spacing[6] },
+  guestSignInBtn: { width: '100%', backgroundColor: Colors.primary, borderRadius: BorderRadius['2xl'], height: 54, alignItems: 'center', justifyContent: 'center', shadowColor: Colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 4 },
+  guestSignInText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#fff' },
 
   backdrop: { flex: 1, backgroundColor: 'rgba(20,28,24,0.55)', justifyContent: 'center', paddingHorizontal: Spacing[6] },
   modal: { backgroundColor: Colors.card, borderRadius: BorderRadius['3xl'], padding: Spacing[6], alignItems: 'center' },
