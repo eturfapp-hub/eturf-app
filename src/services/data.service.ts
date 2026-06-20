@@ -1,53 +1,78 @@
-/**
- * DataService — single entry point for all reads the UI needs.
- *
- * Today: returns mock data synchronously wrapped in Promises.
- * Later: replace each method body with a Firestore query. Screen code that
- * `await`s these methods won't need to change.
- */
-import {
-  currentUser, venues, pitches, slotsForDate, bookings, reviews,
-  friends, milestones, offers, supportTopics, ownerStats, notifications, favoriteVenueIds,
-  type MockVenue, type MockFriend, type Offer, type Milestone, type SupportTopic,
-  type MockNotification,
-} from './mockData';
-import type { User, Pitch, Slot, Booking, Review } from '../types/models';
-
-const ok = <T>(value: T): Promise<T> => Promise.resolve(value);
+import api from './api';
 
 export const DataService = {
-  getCurrentUser: (): Promise<User> => ok(currentUser),
+  // ─── Profile ────────────────────────────────────────────────────────────────
+  getCurrentUser: () => api.get('/profile').then((r) => r.data.user),
+  updateProfile: (data: { name?: string; email?: string; city?: string }) =>
+    api.put('/profile', data).then((r) => r.data.user),
 
-  getVenues: (): Promise<MockVenue[]> => ok(venues),
-  getVenue: (venueId: string): Promise<MockVenue | undefined> =>
-    ok(venues.find((v) => v.venueId === venueId)),
+  // ─── Venues ─────────────────────────────────────────────────────────────────
+  getVenues: (params?: { city?: string; minRating?: number; sort?: string }) =>
+    api.get('/venues', { params }).then((r) => r.data.venues),
+  getVenue: (venueId: string) =>
+    api.get(`/venues/${venueId}`).then((r) => r.data),
+  getSlots: (_venueId: string, pitchId: string, date: string) =>
+    api.get(`/venues/${_venueId}/slots`, { params: { pitchId, date } }).then((r) => r.data.slots),
+  getReviews: (venueId: string, page = 1) =>
+    api.get(`/venues/${venueId}/reviews`, { params: { page } }).then((r) => r.data.reviews),
 
-  getFavorites: (): Promise<MockVenue[]> =>
-    ok(venues.filter((v) => favoriteVenueIds.includes(v.venueId))),
+  // ─── Bookings ────────────────────────────────────────────────────────────────
+  getBookings: (status?: 'upcoming' | 'past') =>
+    api.get('/bookings', { params: { status } }).then((r) => r.data.bookings),
+  getUpcomingBookings: () => DataService.getBookings('upcoming'),
+  getPastBookings: () => DataService.getBookings('past'),
+  createBooking: (slotId: string, paymentMethod: string) =>
+    api.post('/bookings', { slotId, paymentMethod }).then((r) => r.data.booking),
+  payBooking: (bookingId: string, paymentRef?: string) =>
+    api.post(`/bookings/${bookingId}/pay`, { paymentRef }).then((r) => r.data.booking),
+  cancelBooking: (bookingId: string, reason?: string) =>
+    api.put(`/bookings/${bookingId}/cancel`, { reason }).then((r) => r.data.booking),
 
-  getPitches: (venueId: string): Promise<Pitch[]> =>
-    ok(pitches.filter((p) => p.venueId === venueId)),
+  // ─── Profile extras ──────────────────────────────────────────────────────────
+  getFavorites: () => api.get('/profile/favorites').then((r) => r.data.venues),
+  addFavorite: (venueId: string) => api.post(`/profile/favorites/${venueId}`),
+  removeFavorite: (venueId: string) => api.delete(`/profile/favorites/${venueId}`),
+  getMilestones: () => api.get('/profile/milestones').then((r) => r.data),
+  getOffers: () => api.get('/profile/offers').then((r) => r.data.offers),
+  getReferral: () => api.get('/profile/referral').then((r) => r.data),
+  getNotifications: () => api.get('/profile/notifications').then((r) => r.data.notifications),
+  getUnreadCount: () => api.get('/profile/notifications').then((r) => r.data.unread ?? 0),
+  markNotificationsRead: () => api.put('/profile/notifications/read'),
 
-  getSlots: (venueId: string, pitchId: string, date: string): Promise<Slot[]> =>
-    ok(slotsForDate(venueId, pitchId, date)),
+  // ─── Friends ─────────────────────────────────────────────────────────────────
+  getFriends: () => api.get('/friends').then((r) => r.data.friends),
+  sendFriendRequest: (userId: string) => api.post(`/friends/request/${userId}`),
+  acceptFriendRequest: (friendshipId: string) => api.put(`/friends/${friendshipId}/accept`),
+  removeFriend: (friendshipId: string) => api.delete(`/friends/${friendshipId}`),
 
-  getReviews: (venueId: string): Promise<Review[]> =>
-    ok(reviews.filter((r) => r.venueId === venueId)),
+  // ─── Reviews ─────────────────────────────────────────────────────────────────
+  submitReview: (data: {
+    bookingId: string;
+    authenticityRating: number;
+    visibilityRating: number;
+    hygieneRating: number;
+    facilityRating: number;
+    serviceRating: number;
+    comment: string;
+  }) => api.post('/reviews', data).then((r) => r.data.review),
 
-  getBookings: (): Promise<Booking[]> => ok(bookings),
-  getUpcomingBookings: (): Promise<Booking[]> =>
-    ok(bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending_payment')),
-  getPastBookings: (): Promise<Booking[]> =>
-    ok(bookings.filter((b) => b.status === 'completed' || b.status === 'cancelled')),
-
-  getFriends: (): Promise<MockFriend[]> => ok(friends),
-  getMilestones: (): Promise<Milestone[]> => ok(milestones),
-  getOffers: (): Promise<Offer[]> => ok(offers),
-  getSupportTopics: (): Promise<SupportTopic[]> => ok(supportTopics),
-  getOwnerStats: () => ok(ownerStats),
-
-  getNotifications: (): Promise<MockNotification[]> => ok(notifications),
-  getUnreadCount: (): Promise<number> => ok(notifications.filter((n) => !n.isRead).length),
+  // ─── Owner ───────────────────────────────────────────────────────────────────
+  getOwnerStats: () => api.get('/owner/dashboard').then((r) => r.data),
+  getOwnerRecentBookings: () => api.get('/owner/dashboard/recent-bookings').then((r) => r.data.bookings),
+  getOwnerVenues: () => api.get('/owner/grounds').then((r) => r.data.venues),
+  getOwnerSlots: (venueId: string, date: string) =>
+    api.get('/owner/slots', { params: { venueId, date } }).then((r) => r.data.slots),
+  createManualBooking: (data: object) =>
+    api.post('/owner/bookings/manual', data).then((r) => r.data.booking),
+  getOwnerBookings: (params?: { status?: string; search?: string }) =>
+    api.get('/owner/bookings', { params }).then((r) => r.data.bookings),
+  getReportSummary: (period: 'week' | 'month') =>
+    api.get('/owner/reports/summary', { params: { period } }).then((r) => r.data),
+  getWeeklyChart: () => api.get('/owner/reports/weekly').then((r) => r.data.chart),
+  getTopGrounds: () => api.get('/owner/reports/top-grounds').then((r) => r.data.grounds),
+  getTransactions: (page = 1) =>
+    api.get('/owner/reports/transactions', { params: { page } }).then((r) => r.data),
+  getPayoutMethods: () => api.get('/owner/payouts/methods').then((r) => r.data.methods),
+  getSecuritySettings: () => api.get('/owner/security').then((r) => r.data),
+  getDevices: () => api.get('/owner/security/devices').then((r) => r.data.devices),
 };
-
-export type { MockVenue, MockFriend, Offer, Milestone, SupportTopic, MockNotification };

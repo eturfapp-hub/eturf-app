@@ -1,21 +1,16 @@
-/**
- * Firebase initialisation — placeholder.
- * Will be wired up in the backend integration phase.
- * 
- * Steps when ready:
- *   1. Install: expo install @react-native-firebase/app @react-native-firebase/auth @react-native-firebase/firestore
- *   2. Add google-services.json (Android) and GoogleService-Info.plist (iOS)
- *   3. Replace this file with the real initialisation code
- */
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 
-// TODO: Replace with real Firebase config
-export const firebaseConfig = {
+// Firebase Console → Project Settings → General → Your apps → Web app
+const firebaseConfig = {
   apiKey:            'YOUR_API_KEY',
-  authDomain:        'YOUR_PROJECT.firebaseapp.com',
-  projectId:         'YOUR_PROJECT_ID',
-  storageBucket:     'YOUR_PROJECT.appspot.com',
+  authDomain:        'turf-b2bd5.firebaseapp.com',
+  projectId:         'turf-b2bd5',
+  storageBucket:     'turf-b2bd5.appspot.com',
   messagingSenderId: 'YOUR_SENDER_ID',
   appId:             'YOUR_APP_ID',
 };
 
-export const FIREBASE_READY = false;  // Flip to true once wired up
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const firebaseAuth = getAuth(app);
+export { app };
