@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -9,14 +9,19 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { currentUser, milestones } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
+import type { Milestone } from '../../../types/models';
+import { useAuthStore } from '../../../store/authStore';
 
 export default function PointsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const { user } = useAuthStore();
+  const [milestones, setMilestones] = useState<Milestone[]>([]);
+  useEffect(() => { DataService.getMilestones().then((d) => setMilestones(d.milestones ?? d)).catch(() => {}); }, []);
 
   const next = milestones.find((m) => !m.reached);
-  const progress = next ? Math.min(1, currentUser.totalPoints / next.threshold) : 1;
+  const progress = next ? Math.min(1, (user?.totalPoints ?? 0) / next.threshold) : 1;
 
   return (
     <View style={styles.screen}>
@@ -29,13 +34,13 @@ export default function PointsScreen() {
         <LinearGradient colors={[Colors.gradientStart, Colors.gradientEnd]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <Icon name="trophy" size={120} color="rgba(255,255,255,0.12)" style={styles.heroWatermark} />
           <Text style={styles.heroLabel}>YOUR POINTS</Text>
-          <Text style={styles.heroPoints}>{currentUser.totalPoints.toLocaleString()}</Text>
+          <Text style={styles.heroPoints}>{(user?.totalPoints ?? 0).toLocaleString()}</Text>
           {next && (
             <View style={styles.progressWrap}>
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
               </View>
-              <Text style={styles.progressText}>{next.threshold - currentUser.totalPoints} pts to {next.tier}</Text>
+              <Text style={styles.progressText}>{next.threshold - (user?.totalPoints ?? 0)} pts to {next.tier}</Text>
             </View>
           )}
         </LinearGradient>

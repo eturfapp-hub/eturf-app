@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -9,22 +9,28 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-import { currentUser } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
+import { useAuthStore } from '../../../store/authStore';
 
 export default function ReferralCodeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const { user } = useAuthStore();
   const [copied, setCopied] = useState(false);
+  const [stats, setStats] = useState<{ invited: number; earned: number }>({ invited: 0, earned: 0 });
+  useEffect(() => {
+    DataService.getReferral().then((d) => setStats({ invited: d.invited ?? 0, earned: d.earned ?? 0 })).catch(() => {});
+  }, []);
 
   const copyCode = async () => {
-    await Clipboard.setStringAsync(currentUser.referralCode);
+    await Clipboard.setStringAsync(user?.referralCode ?? '');
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
 
   const shareInvite = () =>
     Share.share({
-      message: `Join me on Eturf and book football turfs across Dhaka! Use my code ${currentUser.referralCode} and we both get ৳20. ⚽`,
+      message: `Join me on Eturf and book football turfs across Dhaka! Use my code ${user?.referralCode ?? ''} and we both get ৳20. ⚽`,
     }).catch(() => {});
 
   return (
@@ -46,7 +52,7 @@ export default function ReferralCodeScreen() {
         {/* Code card */}
         <Text style={styles.codeLabel}>YOUR REFERRAL CODE</Text>
         <View style={styles.codeCard}>
-          <Text style={styles.code}>{currentUser.referralCode}</Text>
+          <Text style={styles.code}>{user?.referralCode ?? ''}</Text>
           <TouchableOpacity style={styles.copyBtn} onPress={copyCode} activeOpacity={0.7}>
             <Icon name={copied ? 'checkmark' : 'copy-outline'} size={16} color={Colors.primary} />
             <Text style={styles.copyText}>{copied ? 'Copied' : 'Copy'}</Text>
@@ -55,8 +61,8 @@ export default function ReferralCodeScreen() {
 
         {/* Stats */}
         <View style={styles.statRow}>
-          <View style={styles.statBox}><Text style={styles.statNum}>3</Text><Text style={styles.statLabel}>Invited</Text></View>
-          <View style={styles.statBox}><Text style={styles.statNum}>৳60</Text><Text style={styles.statLabel}>Earned</Text></View>
+          <View style={styles.statBox}><Text style={styles.statNum}>{stats.invited}</Text><Text style={styles.statLabel}>Invited</Text></View>
+          <View style={styles.statBox}><Text style={styles.statNum}>৳{stats.earned}</Text><Text style={styles.statLabel}>Earned</Text></View>
         </View>
 
         <Button

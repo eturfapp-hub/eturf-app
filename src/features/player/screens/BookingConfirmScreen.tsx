@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
@@ -9,17 +9,27 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { bookings, venues, currentUser } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
+import { useAuthStore } from '../../../store/authStore';
 
 type Props = PlayerHomeScreenProps<'BookingConfirm'>;
 
 export default function BookingConfirmScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const booking = bookings.find((b) => b.bookingId === route.params.bookingId) ?? bookings[0];
-  const venue = venues.find((v) => v.venueId === booking.venueId) ?? venues[0];
+  const { user } = useAuthStore();
+  const [booking, setBooking] = useState<any>(null);
+
+  useEffect(() => {
+    DataService.getBookings().then((list) => {
+      const found = list.find((b: any) => b.bookingId === route.params.bookingId || b._id === route.params.bookingId);
+      if (found) setBooking(found);
+    }).catch(() => {});
+  }, []);
 
   const goHome = () =>
     navigation.dispatch(CommonActions.navigate({ name: 'Home' }));
+
+  if (!booking) return <View style={styles.screen} />;
 
   return (
     <View style={styles.screen}>
@@ -36,18 +46,18 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
         <Text style={styles.title}>Booking Confirmed!</Text>
         <Text style={styles.subtitle}>
           You're all set! We've sent the receipt to{'\n'}
-          <Text style={styles.email}>{currentUser.email}</Text>
+          <Text style={styles.email}>{(user as any)?.email ?? ''}</Text>
         </Text>
 
         {/* Receipt card */}
         <View style={styles.receipt}>
           <View style={styles.receiptImgWrap}>
-            <Image source={{ uri: venue.coverImage }} style={styles.receiptImg} />
+            <Image source={{ uri: booking.venueCoverImage ?? undefined }} style={styles.receiptImg} />
             <View style={styles.receiptOverlay}>
-              <Text style={styles.receiptVenue}>{venue.name}</Text>
+              <Text style={styles.receiptVenue}>{booking.venueName}</Text>
               <View style={styles.receiptLoc}>
                 <Icon name="location" size={13} color={Colors.white} />
-                <Text style={styles.receiptLocText}>{venue.address}</Text>
+                <Text style={styles.receiptLocText}>{booking.venueAddress}</Text>
               </View>
             </View>
           </View>

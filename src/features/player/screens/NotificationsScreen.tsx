@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
@@ -8,8 +8,17 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { notifications as seed, type MockNotification } from '../../../services/mockData';
-import type { NotifType } from '../../../types/models';
+import { DataService } from '../../../services/data.service';
+import type { NotifType, Notification as NotifModel } from '../../../types/models';
+
+function timeLabel(createdAt: Date | string): string {
+  const diff = Date.now() - new Date(createdAt).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
 
 type Props = PlayerHomeScreenProps<'Notifications'>;
 
@@ -25,10 +34,17 @@ const META: Record<NotifType, { icon: IconName; color: string; bg: string }> = {
 
 export default function NotificationsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [items, setItems] = useState<MockNotification[]>(seed);
+  const [items, setItems] = useState<NotifModel[]>([]);
+
+  useEffect(() => {
+    DataService.getNotifications().then(setItems).catch(() => {});
+  }, []);
 
   const markRead = (id: string) => setItems((list) => list.map((n) => (n.notifId === id ? { ...n, isRead: true } : n)));
-  const markAll = () => setItems((list) => list.map((n) => ({ ...n, isRead: true })));
+  const markAll = () => {
+    DataService.markNotificationsRead().catch(() => {});
+    setItems((list) => list.map((n) => ({ ...n, isRead: true })));
+  };
 
   const unread = items.filter((n) => !n.isRead);
   const earlier = items.filter((n) => n.isRead);
@@ -77,7 +93,7 @@ export default function NotificationsScreen({ navigation }: Props) {
   );
 }
 
-function NotifRow({ notif, onPress }: { notif: MockNotification; onPress: () => void }) {
+function NotifRow({ notif, onPress }: { notif: NotifModel; onPress: () => void }) {
   const m = META[notif.type];
   return (
     <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={[styles.row, !notif.isRead && styles.rowUnread]}>
@@ -87,7 +103,7 @@ function NotifRow({ notif, onPress }: { notif: MockNotification; onPress: () => 
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{notif.title}</Text>
         <Text style={styles.body} numberOfLines={2}>{notif.body}</Text>
-        <Text style={styles.time}>{notif.timeLabel}</Text>
+        <Text style={styles.time}>{timeLabel(notif.createdAt)}</Text>
       </View>
       {!notif.isRead && <View style={styles.dot} />}
     </TouchableOpacity>

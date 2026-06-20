@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
@@ -6,7 +6,7 @@ import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
-import { venues } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerScreenProps<'EditGround'>;
 type LocationMode = 'map' | 'manual';
@@ -20,9 +20,14 @@ const AMENITIES = [
 
 export default function EditGroundScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const venue = venues.find((v) => v.venueId === route.params.venueId) ?? venues[0];
+  const [venue, setVenue] = useState<{ name?: string } | null>(null);
+  useEffect(() => {
+    DataService.getVenue(route.params.venueId)
+      .then(({ venue: v }) => setVenue(v))
+      .catch(() => {});
+  }, [route.params.venueId]);
 
-  const [name, setName]                 = useState(venue?.name ?? '');
+  const [name, setName]                 = useState('');
   const [locationMode, setLocationMode] = useState<LocationMode>('map');
   const [street, setStreet]             = useState('Block D, Sector 11');
   const [area, setArea]                 = useState('Bashundhara R/A');
@@ -32,6 +37,8 @@ export default function EditGroundScreen({ navigation, route }: Props) {
   const [amenities, setAmenities]       = useState<Record<string, boolean>>({
     parking: true, washroom: false, changingRoom: false, water: true,
   });
+
+  useEffect(() => { if (venue?.name) setName(venue.name); }, [venue?.name]);
 
   const toggle = (key: string) => setAmenities((prev) => ({ ...prev, [key]: !prev[key] }));
 

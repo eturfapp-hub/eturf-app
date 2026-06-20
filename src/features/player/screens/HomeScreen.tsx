@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
@@ -10,7 +10,8 @@ import { Chip } from '../../../components/ui/Chip';
 import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { VenueCard } from '../../../components/shared/VenueCard';
-import { venues } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
+import type { Venue } from '../../../types/models';
 
 type Props = PlayerHomeScreenProps<'Home'>;
 
@@ -21,6 +22,9 @@ const SIZES = ['All', '5v5', '7v7', '11v11'] as const;
 export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState<string>('Near Me');
+  const [venues, setVenues] = useState<Venue[]>([]);
+
+  useEffect(() => { DataService.getVenues().then(setVenues).catch(() => {}); }, []);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<string>('Recommended');

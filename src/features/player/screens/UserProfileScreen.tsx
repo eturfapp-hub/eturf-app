@@ -13,13 +13,12 @@ import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { ListRow } from '../../../components/shared/ListRow';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useAuthStore } from '../../../store/authStore';
-import { currentUser } from '../../../services/mockData';
 
 type Props = PlayerProfileScreenProps<'Profile'>;
 
 export default function UserProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const { isLoggedIn, hasOwnerAccount, setRole, logout } = useAuthStore();
+  const { isLoggedIn, hasOwnerAccount, setRole, logout, user } = useAuthStore();
   const [showLogout, setShowLogout] = useState(false);
 
   if (!isLoggedIn) {
@@ -56,13 +55,13 @@ export default function UserProfileScreen({ navigation }: Props) {
         {/* Identity */}
         <View style={styles.identity}>
           <View>
-            <Avatar name={currentUser.name} size={92} ring />
+            <Avatar name={user?.name ?? ''} size={92} ring />
             <TouchableOpacity style={styles.editAvatar} onPress={() => navigation.navigate('EditProfile')}>
               <Icon name="pencil" size={13} color={Colors.white} />
             </TouchableOpacity>
           </View>
-          <Text style={styles.name}>{currentUser.name}</Text>
-          <Text style={styles.email}>{currentUser.email}</Text>
+          <Text style={styles.name}>{user?.name ?? ''}</Text>
+          <Text style={styles.email}>{(user as any)?.email ?? ''}</Text>
         </View>
 
         {/* Owner CTA */}

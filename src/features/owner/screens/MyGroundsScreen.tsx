@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -7,18 +7,14 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-import { venues } from '../../../services/mockData';
-
-const grounds = [
-  { venueId: venues[0]?.venueId ?? 'v-bashundhara', name: venues[0]?.name ?? 'Bashundhara Arena', address: 'Block D, Dhaka', active: true },
-  { venueId: venues[1]?.venueId ?? 'v-metro',       name: venues[1]?.name ?? 'Stadium North',     address: 'Sector 7, Uttara', active: true },
-  { venueId: 'old-town', name: 'Old Town Field', address: 'Puran Dhaka', active: false },
-  { venueId: venues[2]?.venueId ?? 'v-kickoff',     name: 'Green Valley',                         address: 'Gulshan 2, Circle', active: true },
-];
+import { DataService } from '../../../services/data.service';
+import type { Venue } from '../../../types/models';
 
 export default function MyGroundsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const [grounds, setGrounds] = useState<Venue[]>([]);
+  useEffect(() => { DataService.getOwnerVenues().then(setGrounds).catch(() => {}); }, []);
 
   return (
     <View style={styles.screen}>
@@ -41,14 +37,17 @@ export default function MyGroundsScreen() {
         </TouchableOpacity>
 
         {/* Grounds list */}
-        {grounds.map((g) => (
-          <View key={g.venueId} style={[styles.groundCard, !g.active && styles.groundCardInactive]}>
+        {grounds.map((g) => {
+          const active = g.status === 'active';
+          const gVenueId = g.venueId ?? (g as any)._id;
+          return (
+          <View key={gVenueId} style={[styles.groundCard, !active && styles.groundCardInactive]}>
             <View style={styles.groundLeft}>
               <View style={styles.groundIconBox}>
-                <Icon name="football" size={20} color={g.active ? Colors.primary : Colors.textTertiary} />
+                <Icon name="football" size={20} color={active ? Colors.primary : Colors.textTertiary} />
               </View>
               <View style={styles.groundInfo}>
-                <Text style={[styles.groundName, !g.active && styles.groundNameInactive]}>{g.name}</Text>
+                <Text style={[styles.groundName, !active && styles.groundNameInactive]}>{g.name}</Text>
                 <View style={styles.groundLocRow}>
                   <Icon name="location-outline" size={13} color={Colors.textTertiary} />
                   <Text style={styles.groundAddr}>{g.address}</Text>
@@ -56,22 +55,23 @@ export default function MyGroundsScreen() {
               </View>
             </View>
             <View style={styles.groundRight}>
-              <View style={[styles.statusPill, { backgroundColor: g.active ? '#E8F5EE' : '#EDF2F7' }]}>
-                <Text style={[styles.statusPillText, { color: g.active ? '#2D9B5A' : '#718096' }]}>
-                  {g.active ? 'ACTIVE' : 'INACTIVE'}
+              <View style={[styles.statusPill, { backgroundColor: active ? '#E8F5EE' : '#EDF2F7' }]}>
+                <Text style={[styles.statusPillText, { color: active ? '#2D9B5A' : '#718096' }]}>
+                  {active ? 'ACTIVE' : 'INACTIVE'}
                 </Text>
               </View>
               <TouchableOpacity
                 style={styles.editBtn}
                 activeOpacity={0.8}
-                onPress={() => navigation.navigate('EditGround', { venueId: g.venueId })}
+                onPress={() => navigation.navigate('EditGround', { venueId: gVenueId })}
               >
                 <Icon name="create-outline" size={14} color={Colors.primary} />
                 <Text style={styles.editBtnText}>Edit</Text>
               </TouchableOpacity>
             </View>
           </View>
-        ))}
+          );
+        })}
 
         {/* Expansion hint */}
         <View style={styles.hintCard}>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
@@ -6,7 +6,7 @@ import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
-import { ownerStats, venues } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerScreenProps<'OwnerDashboard'>;
 
@@ -24,6 +24,18 @@ const STATUS_STYLE: Record<string, { bg: string; text: string; label: string }> 
 
 export default function OwnerDashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [stats, setStats] = useState({ weekRevenue: 0, weekBookings: 0, occupancy: 0, activePitches: 0, todayRevenue: 0, todayBookings: 0 });
+  const [venueName, setVenueName] = useState('My Venue');
+  const [venueId, setVenueId] = useState('');
+
+  useEffect(() => {
+    DataService.getOwnerStats().then((d) => {
+      setStats({ weekRevenue: d.weekRevenue ?? 0, weekBookings: d.weekBookings ?? 0, occupancy: d.occupancy ?? 0, activePitches: d.activePitches ?? 0, todayRevenue: d.todayRevenue ?? 0, todayBookings: d.todayBookings ?? 0 });
+    }).catch(() => {});
+    DataService.getOwnerVenues().then((v) => {
+      if (v.length > 0) { setVenueName(v[0].name); setVenueId(v[0].venueId ?? v[0]._id ?? ''); }
+    }).catch(() => {});
+  }, []);
 
   return (
     <View style={styles.screen}>
@@ -34,7 +46,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.headerVenue}>{venues[0]?.name ?? 'My Venue'} · Today</Text>
+            <Text style={styles.headerVenue}>{venueName} · Today</Text>
             <Text style={styles.headerGreeting}>Welcome back, Rakib</Text>
           </View>
           <View style={styles.headerRight}>
@@ -54,7 +66,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         <View style={styles.liveRow}>
           <View style={styles.pulseDot} />
           <Text style={styles.liveText}>
-            {ownerStats.activePitches} Active Courts · {Math.round(ownerStats.occupancy * 100)}% Occupancy · Next: 20m
+            {stats.activePitches} Active Courts · {Math.round(stats.occupancy * 100)}% Occupancy · Next: 20m
           </Text>
         </View>
 
@@ -89,7 +101,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
             <View style={styles.statCardTop}>
               <View>
                 <Text style={styles.statCardLabel}>Today's Revenue</Text>
-                <Text style={styles.statCardRevenue}>৳{ownerStats.todayRevenue.toLocaleString()}</Text>
+                <Text style={styles.statCardRevenue}>৳{stats.todayRevenue.toLocaleString()}</Text>
               </View>
               <View style={styles.statIconPrimary}>
                 <Icon name="wallet" size={20} color="#fff" />
@@ -124,7 +136,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           <TouchableOpacity
             style={styles.actionBtn}
             activeOpacity={0.8}
-            onPress={() => navigation.navigate('SlotManagement', { venueId: venues[0]?.venueId ?? 'v-bashundhara' })}
+            onPress={() => navigation.navigate('SlotManagement', { venueId: venueId || 'default' })}
           >
             <Icon name="time" size={18} color={Colors.primary} />
             <Text style={styles.actionBtnText}>Manage Slots</Text>
