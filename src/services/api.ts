@@ -1,10 +1,7 @@
 import axios from 'axios';
 import { firebaseAuth } from './firebase';
 
-// Change to your Railway URL in production
-export const API_BASE_URL = __DEV__
-  ? 'http://localhost:4000'
-  : 'https://your-railway-app.up.railway.app';
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 const api = axios.create({ baseURL: `${API_BASE_URL}/api/v1` });
 
