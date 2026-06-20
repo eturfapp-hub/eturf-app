@@ -8,7 +8,13 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { supportTopics } from '../../../services/mockData';
+
+const supportTopics = [
+  { id: 's1', icon: 'calendar-outline',   title: 'Bookings & Payments', subtitle: 'Refunds, receipts, bKash issues' },
+  { id: 's2', icon: 'person-outline',     title: 'Account & Profile',   subtitle: 'Login, verification, settings' },
+  { id: 's3', icon: 'business-outline',   title: 'Venues & Owners',     subtitle: 'Listing a ground, payouts' },
+  { id: 's4', icon: 'shield-checkmark-outline', title: 'Safety & Trust', subtitle: 'Reporting, community rules' },
+] as const;
 
 const FAQ = [
   'How do I cancel a booking?',

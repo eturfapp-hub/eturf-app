@@ -9,7 +9,7 @@ import { Icon, IconName } from '../../../components/ui/Icon';
 import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-import { currentUser } from '../../../services/mockData';
+import { useAuthStore } from '../../../store/authStore';
 
 type Props = PlayerProfileScreenProps<'EditProfile'>;
 
@@ -41,9 +41,10 @@ function Field({
 
 export default function EditProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [name, setName] = useState(currentUser.name);
-  const [phone, setPhone] = useState(currentUser.phone);
-  const [city, setCity] = useState(currentUser.city ?? '');
+  const { user } = useAuthStore();
+  const [name, setName] = useState(user?.name ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [city, setCity] = useState(user?.city ?? '');
 
   return (
     <View style={styles.screen}>
@@ -54,14 +55,14 @@ export default function EditProfileScreen({ navigation }: Props) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
         <View style={styles.avatarWrap}>
           <View>
-            <Avatar name={currentUser.name} size={104} ring />
+            <Avatar name={user?.name ?? ''} size={104} ring />
             <View style={styles.camera}><Icon name="camera" size={16} color={Colors.white} /></View>
           </View>
           <TouchableOpacity><Text style={styles.changePhoto}>Change Profile Photo</Text></TouchableOpacity>
         </View>
 
         <Field label="Full Name" icon="person-outline" value={name} onChange={setName} />
-        <Field label="Email Address" icon="mail-outline" value={currentUser.email ?? ''} locked helper="Email cannot be changed after registration" />
+        <Field label="Email Address" icon="mail-outline" value={(user as any)?.email ?? ''} locked helper="Email cannot be changed after registration" />
         <Field label="Phone Number" icon="call-outline" value={phone} onChange={setPhone} keyboardType="phone-pad" />
         <Field label="City" icon="location-outline" value={city} onChange={setCity} />
       </ScrollView>

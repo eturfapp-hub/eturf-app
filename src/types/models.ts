@@ -43,6 +43,10 @@ export interface Venue {
   avgFacilityRating:     number;
   avgServiceRating:      number;
   totalReviews:  number;
+  gallery?:      string[];
+  distanceKm?:   number;
+  nextAvailable?: string;
+  badge?:        'popular' | 'open_now' | null;
   status:        VenueStatus;
   isApproved:    boolean;
   pitchCount:    number;
@@ -161,3 +165,26 @@ export type NotifType =
   | 'match_invite'
   | 'owner_approved'
   | 'review_reminder';
+
+export interface Friend {
+  uid: string;
+  name: string;
+  profilePhoto?: string;
+  status: 'online' | 'in_game' | 'offline';
+  lastSeen: string;
+}
+
+export interface Milestone {
+  tier: string;
+  threshold: number;
+  reward: string;
+  reached: boolean;
+}
+
+export interface Offer {
+  id: string;
+  title: string;
+  subtitle: string;
+  code: string;
+  color: string;
+}

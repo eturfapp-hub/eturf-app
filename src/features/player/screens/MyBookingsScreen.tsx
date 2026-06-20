@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -8,7 +8,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge } from '../../../components/ui/Badge';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-import { bookings, venues } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
 
@@ -28,9 +28,12 @@ export default function MyBookingsScreen() {
   const navigation = useNavigation<any>();
   const { isLoggedIn } = useAuthStore();
   const [tab, setTab] = useState<string>('Upcoming');
+  const [allBookings, setAllBookings] = useState<Booking[]>([]);
 
-  const upcoming = bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending_payment');
-  const past = bookings.filter((b) => b.status === 'completed' || b.status === 'cancelled');
+  useEffect(() => { DataService.getBookings().then(setAllBookings).catch(() => {}); }, []);
+
+  const upcoming = allBookings.filter((b) => b.status === 'confirmed' || b.status === 'pending_payment');
+  const past = allBookings.filter((b) => b.status === 'completed' || b.status === 'cancelled');
   const list = tab === 'Upcoming' ? upcoming : past;
 
   if (!isLoggedIn) {
@@ -92,7 +95,6 @@ export default function MyBookingsScreen() {
 }
 
 function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void }) {
-  const venue = venues.find((v) => v.venueId === booking.venueId);
   const isCancellable = booking.status === 'confirmed';
   const isPast = booking.status === 'completed';
 
@@ -105,7 +107,7 @@ function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void
       </View>
 
       <View style={styles.cardBody}>
-        <Image source={{ uri: venue?.coverImage }} style={styles.thumb} />
+        <Image source={{ uri: undefined }} style={styles.thumb} />
         <View style={{ flex: 1 }}>
           <Text style={styles.venueName}>{booking.venueName}</Text>
           <View style={styles.metaRow}><Icon name="calendar-outline" size={14} color={Colors.textSecondary} /><Text style={styles.meta}>{fmtDate(booking.date)}</Text></View>

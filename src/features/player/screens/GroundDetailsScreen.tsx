@@ -12,9 +12,9 @@ import { Button } from '../../../components/ui/Button';
 import { Avatar } from '../../../components/ui/Avatar';
 import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { venues, slotsForDate, reviews } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
-import type { SlotStatus } from '../../../types/models';
+import type { Venue, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
 import { AMENITY_LABELS } from '../../../constants';
 
 type Props = PlayerHomeScreenProps<'GroundDetails'>;
@@ -32,30 +32,48 @@ const DATES = [
 
 export default function GroundDetailsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const venue = venues.find((v) => v.venueId === route.params.venueId) ?? venues[0];
-  const slots = slotsForDate(venue.venueId, venue.venueId + '-a', '2026-06-14');
-
+  const [venue, setVenue] = useState<Venue | null>(null);
+  const [slots, setSlots] = useState<SlotModel[]>([]);
+  const [venueReviews, setVenueReviews] = useState<ReviewModel[]>([]);
   const [activeImg, setActiveImg] = useState(0);
   const [dateIdx, setDateIdx] = useState(0);
-  const [selectedSlot, setSelectedSlot] = useState<string | null>(slots[3]?.slotId ?? null);
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [fav, setFav] = useState(false);
   const [slotOverrides, setSlotOverrides] = useState<Record<string, SlotStatus>>({});
 
-  // Real-time slot availability via Socket.io
+  const today = new Date();
+  const dateStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
   useEffect(() => {
-    joinVenueRoom(venue.venueId);
+    DataService.getVenue(route.params.venueId)
+      .then(({ venue: v, pitches }) => {
+        setVenue(v);
+        const pitchId = pitches?.[0]?._id ?? pitches?.[0]?.pitchId ?? '';
+        if (pitchId) {
+          DataService.getSlots(v.venueId ?? v._id, pitchId, dateStr)
+            .then((s) => { setSlots(s); if (s.length > 0) setSelectedSlot(s[0].slotId); })
+            .catch(() => {});
+        }
+        DataService.getReviews(v.venueId ?? v._id).then(setVenueReviews).catch(() => {});
+      })
+      .catch(() => {});
+  }, [route.params.venueId]);
+
+  useEffect(() => {
+    if (!venue) return;
+    joinVenueRoom(venue.venueId ?? (venue as any)._id);
     const unsub = onSlotUpdate(({ slotId, status }) => {
       setSlotOverrides((prev) => ({ ...prev, [slotId]: status as SlotStatus }));
     });
     return () => {
-      leaveVenueRoom(venue.venueId);
+      leaveVenueRoom(venue.venueId ?? (venue as any)._id);
       unsub();
     };
-  }, [venue.venueId]);
+  }, [venue?.venueId ?? (venue as any)?._id]);
+
+  if (!venue) return <View style={styles.screen} />;
 
   const chosen = slots.find((s) => s.slotId === selectedSlot);
-
-  const venueReviews = reviews.filter((r) => r.venueId === venue.venueId);
 
   const onShare = () =>
     Share.share({
@@ -85,7 +103,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             horizontal pagingEnabled showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={(e) => setActiveImg(Math.round(e.nativeEvent.contentOffset.x / width))}
           >
-            {venue.gallery.map((uri, i) => (
+            {(venue.gallery ?? venue.images ?? []).map((uri, i) => (
               <Image key={i} source={{ uri }} style={styles.galleryImg} />
             ))}
           </ScrollView>
@@ -104,7 +122,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
 
           <View style={styles.counter}>
             <Icon name="camera-outline" size={13} color={Colors.white} />
-            <Text style={styles.counterText}>{activeImg + 1}/{venue.gallery.length}</Text>
+            <Text style={styles.counterText}>{activeImg + 1}/{(venue.gallery ?? venue.images ?? []).length}</Text>
           </View>
         </View>
 
@@ -251,10 +269,10 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
         <Button
           label="Book Now"
           onPress={() => navigation.navigate('BookingCheckout', {
-            venueId: venue.venueId,
-            pitchId: venue.venueId + '-a',
-            slotId: chosen?.slotId ?? slots[2].slotId,
-            date: '2026-06-14',
+            venueId: venue.venueId ?? (venue as any)._id,
+            pitchId: (chosen as any)?.pitchId ?? '',
+            slotId: chosen?.slotId ?? slots[0]?.slotId ?? '',
+            date: dateStr,
           })}
           fullWidth={false}
           size="lg"

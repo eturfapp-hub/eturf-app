@@ -10,7 +10,7 @@ import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
 import { Avatar } from '../../../components/ui/Avatar';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { currentUser } from '../../../services/mockData';
+import { useAuthStore } from '../../../store/authStore';
 import { BrandAssets } from '../../../theme/brand';
 
 type Props = PlayerExploreScreenProps<'Explore'>;
@@ -31,6 +31,7 @@ function SelectorRow({ label, value, icon }: { label: string; value: string; ico
 
 export default function ExploreScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const { user } = useAuthStore();
   const [type, setType] = useState<string>('All Types');
 
   return (
@@ -45,7 +46,7 @@ export default function ExploreScreen({ navigation }: Props) {
             <Image source={BrandAssets.mark} style={styles.brandMark} />
             <Text style={styles.brandText}>Eturf</Text>
           </View>
-          <Avatar name={currentUser.name} size={40} />
+          <Avatar name={user?.name ?? ''} size={40} />
         </View>
 
         {/* Hero */}

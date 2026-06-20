@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerProfileScreenProps } from '../../../types/navigation';
@@ -7,12 +7,15 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-import { offers } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
+import type { Offer } from '../../../types/models';
 
 type Props = PlayerProfileScreenProps<'Offers'>;
 
 export default function OffersScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [offers, setOffers] = useState<Offer[]>([]);
+  useEffect(() => { DataService.getOffers().then(setOffers).catch(() => {}); }, []);
 
   return (
     <View style={styles.screen}>

@@ -5,10 +5,10 @@ import { Typography } from '../../theme/typography';
 import { BorderRadius, Spacing } from '../../theme/spacing';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
-import type { MockVenue } from '../../services/mockData';
+import type { Venue } from '../../types/models';
 
 interface VenueCardProps {
-  venue:    MockVenue;
+  venue:    Venue;
   onPress:  () => void;
 }
 

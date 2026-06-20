@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -8,9 +8,10 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Avatar } from '../../../components/ui/Avatar';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-import { friends, type MockFriend } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
+import type { Friend } from '../../../types/models';
 
-const STATUS: Record<MockFriend['status'], { color: string; label: string }> = {
+const STATUS: Record<Friend['status'], { color: string; label: string }> = {
   online:  { color: Colors.success, label: 'Online' },
   in_game: { color: Colors.warning, label: 'In a game' },
   offline: { color: Colors.textTertiary, label: 'Offline' },
@@ -19,6 +20,9 @@ const STATUS: Record<MockFriend['status'], { color: string; label: string }> = {
 export default function FriendsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const [friends, setFriends] = useState<Friend[]>([]);
+
+  useEffect(() => { DataService.getFriends().then(setFriends).catch(() => {}); }, []);
 
   return (
     <View style={styles.screen}>
@@ -39,7 +43,7 @@ export default function FriendsScreen() {
 
         <View style={styles.list}>
           {friends.map((f) => (
-            <View key={f.uid} style={styles.row}>
+            <View key={f.uid ?? (f as any)._id} style={styles.row}>
               <View>
                 <Avatar name={f.name} size={48} />
                 <View style={[styles.statusDot, { backgroundColor: STATUS[f.status].color }]} />

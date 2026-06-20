@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
@@ -9,7 +9,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { venues, slotsForDate } from '../../../services/mockData';
+import { DataService } from '../../../services/data.service';
+import type { Venue, Slot as SlotModel } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
 
 type Props = PlayerHomeScreenProps<'BookingCheckout'>;
@@ -23,13 +24,21 @@ const METHODS = [
 export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { isLoggedIn } = useAuthStore();
-  const venue = venues.find((v) => v.venueId === route.params.venueId) ?? venues[0];
-  const slot = slotsForDate(venue.venueId, route.params.pitchId, route.params.date)
-    .find((s) => s.slotId === route.params.slotId);
+  const [venue, setVenue] = useState<Venue | null>(null);
+  const [slot, setSlot] = useState<SlotModel | null>(null);
+
+  useEffect(() => {
+    DataService.getVenue(route.params.venueId)
+      .then(({ venue: v }) => setVenue(v))
+      .catch(() => {});
+    DataService.getSlots(route.params.venueId, route.params.pitchId, route.params.date)
+      .then((slots: SlotModel[]) => setSlot(slots.find((s) => s.slotId === route.params.slotId) ?? slots[0] ?? null))
+      .catch(() => {});
+  }, []);
 
   const [method, setMethod] = useState('bkash');
 
-  const fee = slot?.price ?? venue.dayRate;
+  const fee = slot?.price ?? venue?.dayRate ?? 0;
   const serviceCharge = 100;
   const total = fee + serviceCharge;
 
@@ -84,10 +93,10 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
         {/* Venue card */}
         <View style={styles.venueCard}>
           <Icon name="football" size={120} color={Colors.primaryLight} style={styles.watermark} />
-          <Text style={styles.venueName}>{venue.name}</Text>
+          <Text style={styles.venueName}>{venue?.name ?? ''}</Text>
           <View style={styles.locRow}>
             <Icon name="location" size={14} color={Colors.textSecondary} />
-            <Text style={styles.venueAddr}>{venue.address}</Text>
+            <Text style={styles.venueAddr}>{venue?.address ?? ''}</Text>
           </View>
 
           <View style={styles.detailRow}>
