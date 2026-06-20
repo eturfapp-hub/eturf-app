@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions, Share, Linking, Platform,
 } from 'react-native';
@@ -13,6 +13,8 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { venues, slotsForDate, reviews } from '../../../services/mockData';
+import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
+import type { SlotStatus } from '../../../types/models';
 import { AMENITY_LABELS } from '../../../constants';
 
 type Props = PlayerHomeScreenProps<'GroundDetails'>;
@@ -37,6 +39,19 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const [dateIdx, setDateIdx] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(slots[3]?.slotId ?? null);
   const [fav, setFav] = useState(false);
+  const [slotOverrides, setSlotOverrides] = useState<Record<string, SlotStatus>>({});
+
+  // Real-time slot availability via Socket.io
+  useEffect(() => {
+    joinVenueRoom(venue.venueId);
+    const unsub = onSlotUpdate(({ slotId, status }) => {
+      setSlotOverrides((prev) => ({ ...prev, [slotId]: status as SlotStatus }));
+    });
+    return () => {
+      leaveVenueRoom(venue.venueId);
+      unsub();
+    };
+  }, [venue.venueId]);
 
   const chosen = slots.find((s) => s.slotId === selectedSlot);
 
@@ -150,7 +165,8 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
           <SectionLabel style={styles.section}>Available Slots</SectionLabel>
           <View style={styles.slotGrid}>
             {slots.map((s) => {
-              const booked = s.status === 'booked';
+              const liveStatus = slotOverrides[s.slotId] ?? s.status;
+              const booked = liveStatus === 'booked' || liveStatus === 'reserved';
               const sel = s.slotId === selectedSlot;
               const h = parseInt(s.startTime.split(':')[0], 10);
               const label = `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}`;

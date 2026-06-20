@@ -9,17 +9,18 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useAuthStore } from '../../../store/authStore';
-import { currentUser } from '../../../services/mockData';
 
 type Props = AuthScreenProps<'ProfileSetup'>;
 
 export default function ProfileSetupScreen({ navigation, route }: Props) {
   const { role } = route.params;
-  const setUser = useAuthStore((s) => s.setUser);
+  const { user, setUser } = useAuthStore();
   const [name, setName] = useState('');
   const [city, setCity] = useState('Dhaka');
 
-  const finish = () => setUser({ ...currentUser, name: name || currentUser.name, city, role });
+  const finish = () => {
+    if (user) setUser({ ...user, name: name || user.name, city, role });
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
