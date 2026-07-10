@@ -1,6 +1,8 @@
 import api from './api';
+import { MOCK_MODE } from '../config';
+import { MockDataService } from './mock.service';
 
-export const DataService = {
+const ApiDataService = {
   // ─── Profile ────────────────────────────────────────────────────────────────
   getCurrentUser: () => api.get('/profile').then((r) => r.data.user),
   updateProfile: (data: { name?: string; email?: string; city?: string }) =>
@@ -76,3 +78,7 @@ export const DataService = {
   getSecuritySettings: () => api.get('/owner/security').then((r) => r.data),
   getDevices: () => api.get('/owner/security/devices').then((r) => r.data.devices),
 };
+
+// One switch: MOCK_MODE serves static data from mockData.ts, otherwise the real API.
+export const DataService: typeof ApiDataService =
+  MOCK_MODE ? (MockDataService as unknown as typeof ApiDataService) : ApiDataService;
