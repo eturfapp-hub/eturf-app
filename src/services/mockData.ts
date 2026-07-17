@@ -193,6 +193,10 @@ export const reviews: Review[] = [
     authenticityRating: 5, visibilityRating: 5, hygieneRating: 4, facilityRating: 5, serviceRating: 5,
     overallRating: 4.8, comment: 'Top-tier pitch, lights were perfect for an evening game. Will book again!',
     highlightPhotos: [], createdAt: new Date('2026-05-31'),
+    ownerReply: {
+      message: 'Thanks for the kind words, Tanvir! See you on the pitch again soon.',
+      repliedAt: new Date('2026-06-01'),
+    },
   },
   {
     reviewId: 'r2', playerId: 'u3', playerName: 'Sakib Al', bookingId: 'b-y', venueId: 'v-bashundhara',
@@ -225,20 +229,21 @@ export const milestones: Milestone[] = [
 ];
 
 // ── Offers ────────────────────────────────────────────────────────────────────────
-export interface Offer { id: string; title: string; subtitle: string; code: string; color: string; }
+export interface Offer {
+  id: string;
+  title: string;
+  subtitle: string;
+  code: string;
+  color: string;
+  image?: string;   // banner background photo
+  brand?: string;   // sponsoring brand for partner deals
+}
 export const offers: Offer[] = [
-  { id: 'o1', title: '20% OFF Weekend Games', subtitle: 'Valid Fri–Sun, max BDT 300', code: 'WEEKEND20', color: '#1A6B3A' },
-  { id: 'o2', title: 'Refer & Earn BDT 20',   subtitle: 'For you and your friend',    code: 'PITCH-24JK-91', color: '#DD6B20' },
-  { id: 'o3', title: 'First Booking Free Slot',subtitle: 'New players only',           code: 'FIRSTKICK',  color: '#3182CE' },
-];
-
-// ── Support categories ──────────────────────────────────────────────────────────────
-export interface SupportTopic { id: string; icon: string; title: string; subtitle: string; }
-export const supportTopics: SupportTopic[] = [
-  { id: 's1', icon: 'calendar-outline',   title: 'Bookings & Payments', subtitle: 'Refunds, receipts, bKash issues' },
-  { id: 's2', icon: 'person-outline',     title: 'Account & Profile',   subtitle: 'Login, verification, settings' },
-  { id: 's3', icon: 'business-outline',   title: 'Venues & Owners',     subtitle: 'Listing a ground, payouts' },
-  { id: 's4', icon: 'shield-checkmark-outline', title: 'Safety & Trust', subtitle: 'Reporting, community rules' },
+  { id: 'o1', title: '20% OFF Weekend Games', subtitle: 'Valid Fri–Sun, max BDT 300', code: 'WEEKEND20', color: '#1A6B3A', image: IMG.turf1 },
+  { id: 'o2', title: '10% Cashback with bKash', subtitle: 'Pay via bKash, up to BDT 150', code: 'BKASH10', color: '#E2136E', brand: 'bKash', image: IMG.turf4 },
+  { id: 'o3', title: 'Refer & Earn BDT 20',   subtitle: 'For you and your friend',    code: 'PITCH-24JK-91', color: '#DD6B20' },
+  { id: 'o4', title: 'Free Energy Drinks',    subtitle: 'On 2-hour bookings, while stocks last', code: 'POWERPLAY', color: '#3182CE', brand: 'PowerAde', image: IMG.indoor },
+  { id: 'o5', title: 'First Booking Free Slot',subtitle: 'New players only',           code: 'FIRSTKICK',  color: '#0D3B20', image: IMG.turf3 },
 ];
 
 // ── Owner dashboard ───────────────────────────────────────────────────────────────────
@@ -291,6 +296,39 @@ export const notifications: MockNotification[] = [
     body: 'Your venue PlayMaker Arena has been approved and is live on the marketplace.',
     isRead: true, refId: 'v-playmaker', refType: 'venue',
     createdAt: new Date('2026-06-11T12:00:00'), timeLabel: '3 days ago',
+  },
+];
+
+export const ownerNotifications: MockNotification[] = [
+  {
+    notifId: 'on1', type: 'booking_confirmed', title: 'New Booking — Court A',
+    body: 'Rafiul Islam booked Court A for Fri, 20 Jun · 8:00 PM (BDT 2,500, bKash).',
+    isRead: false, refId: 'BK-90011', refType: 'booking',
+    createdAt: new Date('2026-06-14T09:10:00'), timeLabel: '15m ago',
+  },
+  {
+    notifId: 'on2', type: 'payment_expiry', title: 'Payment Pending',
+    body: 'Booking #BK-90012 (Court B, 9:00 PM) is awaiting bKash payment from Nabil Ahmed.',
+    isRead: false, refId: 'BK-90012', refType: 'booking',
+    createdAt: new Date('2026-06-14T08:40:00'), timeLabel: '45m ago',
+  },
+  {
+    notifId: 'on3', type: 'booking_cancelled', title: 'Booking Cancelled',
+    body: 'Imran Khan cancelled Court B for Sat, 21 Jun · 7:00 PM. The slot is open again.',
+    isRead: false, refType: 'booking',
+    createdAt: new Date('2026-06-14T07:00:00'), timeLabel: '2h ago',
+  },
+  {
+    notifId: 'on4', type: 'review_reminder', title: 'New Review Received',
+    body: 'Rafiul Islam rated PlayMaker Arena 4.8 — "Great turf, smooth booking."',
+    isRead: true, refId: 'v-playmaker', refType: 'venue',
+    createdAt: new Date('2026-06-13T20:00:00'), timeLabel: 'Yesterday',
+  },
+  {
+    notifId: 'on5', type: 'owner_approved', title: 'Payout Processed',
+    body: 'Your weekly payout of BDT 42,300 has been sent to your bKash merchant account.',
+    isRead: true,
+    createdAt: new Date('2026-06-12T10:00:00'), timeLabel: '2 days ago',
   },
 ];
 

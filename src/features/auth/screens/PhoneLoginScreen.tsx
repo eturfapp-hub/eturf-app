@@ -8,11 +8,13 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { normalizeBDPhone, isValidBDPhone, getBDPhoneError } from '../../../utils/phoneValidation';
 
 type Props = AuthScreenProps<'PhoneLogin'>;
 
 export default function PhoneLoginScreen({ navigation }: Props) {
   const [phone, setPhone] = useState('');
+  const phoneError = getBDPhoneError(phone);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -31,21 +33,28 @@ export default function PhoneLoginScreen({ navigation }: Props) {
             </View>
             <TextInput
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(text) => setPhone(normalizeBDPhone(text))}
               placeholder="1XXX XXXXXX"
               placeholderTextColor={Colors.textTertiary}
               keyboardType="phone-pad"
-              style={styles.input}
+              maxLength={10}
+              style={[styles.input, phoneError != null && styles.inputError]}
               autoFocus
             />
           </View>
+          {phoneError != null && (
+            <View style={styles.errorRow}>
+              <Icon name="alert-circle" size={14} color={Colors.error} />
+              <Text style={styles.errorText}>{phoneError}</Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.footer}>
           <Button
             label="Send OTP"
             size="lg"
-            disabled={phone.length < 6}
+            disabled={!isValidBDPhone(phone)}
             onPress={() => navigation.navigate('OTP', { phone: `+880${phone}` })}
             rightIcon={<Icon name="arrow-forward" size={18} color={Colors.white} />}
           />
@@ -68,6 +77,9 @@ const styles = StyleSheet.create({
   flag: { fontSize: 20 },
   code: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.md, color: Colors.textPrimary },
   input: { flex: 1, backgroundColor: Colors.card, borderRadius: BorderRadius.xl, paddingHorizontal: Spacing[4], height: 58, fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.md, color: Colors.textPrimary },
+  inputError: { borderWidth: 1.5, borderColor: Colors.error },
+  errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: Spacing[2] },
+  errorText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.error },
 
   footer: { paddingHorizontal: Spacing[5], paddingBottom: Spacing[4] },
 });

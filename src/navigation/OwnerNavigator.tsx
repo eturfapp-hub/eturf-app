@@ -5,7 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type {
   OwnerTabParamList,
   OwnerDashboardStackParamList,
-  OwnerBookingsStackParamList,
+  OwnerGroundsStackParamList,
   OwnerSettingsStackParamList,
 } from '../types/navigation';
 import { Colors } from '../theme/colors';
@@ -13,6 +13,7 @@ import { Typography } from '../theme/typography';
 import { Icon, IconName } from '../components/ui/Icon';
 
 import OwnerDashboardScreen      from '../features/owner/screens/OwnerDashboardScreen';
+import OwnerNotificationsScreen  from '../features/owner/screens/OwnerNotificationsScreen';
 import SlotManagementScreen      from '../features/owner/screens/SlotManagementScreen';
 import ManualBookingScreen       from '../features/owner/screens/ManualBookingScreen';
 import ManualBookingSuccessScreen from '../features/owner/screens/ManualBookingSuccessScreen';
@@ -28,32 +29,42 @@ import MFSGatewaysScreen         from '../features/owner/screens/MFSGatewaysScre
 import AddBankAccountScreen      from '../features/owner/screens/AddBankAccountScreen';
 import EditPayoutDetailsScreen   from '../features/owner/screens/EditPayoutDetailsScreen';
 import OwnerEditProfileScreen    from '../features/owner/screens/OwnerEditProfileScreen';
+import TaxDocumentsScreen        from '../features/owner/screens/TaxDocumentsScreen';
+import BusinessDetailsScreen     from '../features/owner/screens/BusinessDetailsScreen';
+import ContactSupportScreen      from '../features/owner/screens/ContactSupportScreen';
+import LegalScreen               from '../features/owner/screens/LegalScreen';
+import OwnerGroundDetailsScreen  from '../features/owner/screens/OwnerGroundDetailsScreen';
 
 const Tab         = createBottomTabNavigator<OwnerTabParamList>();
 const DashStack   = createNativeStackNavigator<OwnerDashboardStackParamList>();
-const BookStack   = createNativeStackNavigator<OwnerBookingsStackParamList>();
+const GroundStack = createNativeStackNavigator<OwnerGroundsStackParamList>();
 const SettStack   = createNativeStackNavigator<OwnerSettingsStackParamList>();
 
 function DashboardStackNavigator() {
   return (
     <DashStack.Navigator screenOptions={{ headerShown: false }}>
       <DashStack.Screen name="OwnerDashboard"       component={OwnerDashboardScreen} />
+      <DashStack.Screen name="OwnerNotifications"   component={OwnerNotificationsScreen} />
       <DashStack.Screen name="SlotManagement"       component={SlotManagementScreen} />
       <DashStack.Screen name="ManualBooking"        component={ManualBookingScreen} />
       <DashStack.Screen name="ManualBookingSuccess" component={ManualBookingSuccessScreen} />
       <DashStack.Screen name="MyGrounds"            component={MyGroundsScreen} />
       <DashStack.Screen name="AddGround"            component={AddGroundScreen} />
       <DashStack.Screen name="EditGround"           component={EditGroundScreen} />
+      <DashStack.Screen name="OwnerGroundDetails"   component={OwnerGroundDetailsScreen} />
       <DashStack.Screen name="BookingHistory"       component={BookingHistoryScreen} />
     </DashStack.Navigator>
   );
 }
 
-function BookingsStackNavigator() {
+function GroundsStackNavigator() {
   return (
-    <BookStack.Navigator screenOptions={{ headerShown: false }}>
-      <BookStack.Screen name="BookingHistory" component={BookingHistoryScreen} />
-    </BookStack.Navigator>
+    <GroundStack.Navigator screenOptions={{ headerShown: false }}>
+      <GroundStack.Screen name="MyGrounds"          component={MyGroundsScreen} />
+      <GroundStack.Screen name="OwnerGroundDetails" component={OwnerGroundDetailsScreen} />
+      <GroundStack.Screen name="AddGround"          component={AddGroundScreen} />
+      <GroundStack.Screen name="EditGround"         component={EditGroundScreen} />
+    </GroundStack.Navigator>
   );
 }
 
@@ -70,6 +81,11 @@ function SettingsStackNavigator() {
       <SettStack.Screen name="MyGrounds"         component={MyGroundsScreen} />
       <SettStack.Screen name="AddGround"         component={AddGroundScreen} />
       <SettStack.Screen name="EditGround"        component={EditGroundScreen} />
+      <SettStack.Screen name="OwnerGroundDetails" component={OwnerGroundDetailsScreen} />
+      <SettStack.Screen name="TaxDocuments"      component={TaxDocumentsScreen} />
+      <SettStack.Screen name="BusinessDetails"   component={BusinessDetailsScreen} />
+      <SettStack.Screen name="ContactSupport"    component={ContactSupportScreen} />
+      <SettStack.Screen name="Legal"             component={LegalScreen} />
     </SettStack.Navigator>
   );
 }
@@ -98,9 +114,9 @@ export default function OwnerNavigator() {
         options={{ title: 'Dashboard', tabBarIcon: tabIcon('grid', 'grid-outline') }}
       />
       <Tab.Screen
-        name="BookingsTab"
-        component={BookingsStackNavigator}
-        options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar', 'calendar-outline') }}
+        name="GroundsTab"
+        component={GroundsStackNavigator}
+        options={{ title: 'My Grounds', tabBarIcon: tabIcon('football', 'football-outline') }}
       />
       <Tab.Screen
         name="ReportsTab"

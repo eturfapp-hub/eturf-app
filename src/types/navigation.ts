@@ -16,19 +16,18 @@ export type AuthStackParamList = {
   Welcome:      undefined;
   PhoneLogin:   undefined;
   OTP:          { phone: string };
-  RoleSelect:   undefined;
-  ProfileSetup: { role: 'player' | 'owner' };
+  ProfileSetup: { phone: string } | undefined;
 };
 
 // ── Player Bottom Tabs ────────────────────────────────────────────────────────
 export type PlayerTabParamList = {
   HomeTab:     undefined;
-  ExploreTab:  undefined;
+  NearMeTab:   undefined;
   BookingsTab: undefined;
   ProfileTab:  undefined;
 };
 
-// ── Booking flow params (shared by Home & Explore stacks) ────────────────────
+// ── Booking flow params ──────────────────────────────────────────────────────
 export type BookingCheckoutParams = {
   venueId:   string;
   pitchId:   string;
@@ -46,11 +45,12 @@ export type PlayerHomeStackParamList = {
   RateMatch:      { bookingId: string };
 };
 
-export type PlayerExploreStackParamList = {
-  Explore:        undefined;
+export type PlayerNearMeStackParamList = {
+  NearMe:         undefined;
   GroundDetails:  { venueId: string };
   BookingCheckout:BookingCheckoutParams;
   BookingConfirm: { bookingId: string };
+  RateMatch:      { bookingId: string };
 };
 
 export type PlayerBookingsStackParamList = {
@@ -61,12 +61,16 @@ export type PlayerBookingsStackParamList = {
 export type PlayerProfileStackParamList = {
   Profile:        undefined;
   EditProfile:    undefined;
-  Friends:        undefined;
+  // Friends:        undefined;  // Friends feature on hold
   Points:         undefined;
   ReferralCode:   undefined;
   Offers:         undefined;
   Favorites:      undefined;
   Support:        undefined;
+  SupportTopic:   { topicId: string };
+  SupportArticle: { articleId: string };
+  LegalDocuments: undefined;
+  Legal:          { doc: 'privacy' | 'terms' };
   OwnerVerifyIdentity: undefined;
   OwnerGroundDetails:  undefined;
 };
@@ -74,19 +78,28 @@ export type PlayerProfileStackParamList = {
 // ── Owner Bottom Tabs ─────────────────────────────────────────────────────────
 export type OwnerTabParamList = {
   DashboardTab:  undefined;
-  BookingsTab:   undefined;
+  GroundsTab:    undefined;
   ReportsTab:    undefined;
   SettingsTab:   undefined;
 };
 
+export type OwnerGroundsStackParamList = {
+  MyGrounds:          undefined;
+  OwnerGroundDetails: { venueId: string };
+  AddGround:          undefined;
+  EditGround:         { venueId: string };
+};
+
 export type OwnerDashboardStackParamList = {
   OwnerDashboard:       undefined;
+  OwnerNotifications:   undefined;
   SlotManagement:       { venueId: string };
   ManualBooking:        { slotTime: string; date: string; pitchName: string };
   ManualBookingSuccess: { teamName: string; timeSlot: string; date: string; pitchName: string; paid: boolean };
   AddGround:            undefined;
   EditGround:           { venueId: string };
   MyGrounds:            undefined;
+  OwnerGroundDetails:   { venueId: string };
   BookingHistory:       undefined;
 };
 
@@ -105,6 +118,11 @@ export type OwnerSettingsStackParamList = {
   MyGrounds:          undefined;
   AddGround:          undefined;
   EditGround:         { venueId: string };
+  OwnerGroundDetails: { venueId: string };
+  TaxDocuments:       undefined;
+  BusinessDetails:    undefined;
+  ContactSupport:     undefined;
+  Legal:              { doc: 'privacy' | 'terms' };
 };
 
 // ── Screen prop helpers (use these in screen components) ──────────────────────
@@ -114,8 +132,8 @@ export type AuthScreenProps<T extends keyof AuthStackParamList> =
 export type PlayerHomeScreenProps<T extends keyof PlayerHomeStackParamList> =
   NativeStackScreenProps<PlayerHomeStackParamList, T>;
 
-export type PlayerExploreScreenProps<T extends keyof PlayerExploreStackParamList> =
-  NativeStackScreenProps<PlayerExploreStackParamList, T>;
+export type PlayerNearMeScreenProps<T extends keyof PlayerNearMeStackParamList> =
+  NativeStackScreenProps<PlayerNearMeStackParamList, T>;
 
 export type PlayerBookingsScreenProps<T extends keyof PlayerBookingsStackParamList> =
   NativeStackScreenProps<PlayerBookingsStackParamList, T>;
@@ -131,3 +149,6 @@ export type OwnerBookingsScreenProps<T extends keyof OwnerBookingsStackParamList
 
 export type OwnerSettingsScreenProps<T extends keyof OwnerSettingsStackParamList> =
   NativeStackScreenProps<OwnerSettingsStackParamList, T>;
+
+export type OwnerGroundsScreenProps<T extends keyof OwnerGroundsStackParamList> =
+  NativeStackScreenProps<OwnerGroundsStackParamList, T>;

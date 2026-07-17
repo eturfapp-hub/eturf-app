@@ -55,7 +55,7 @@ export default function UserProfileScreen({ navigation }: Props) {
         {/* Identity */}
         <View style={styles.identity}>
           <View>
-            <Avatar name={user?.name ?? ''} size={92} ring />
+            <Avatar uri={user?.profilePhoto} name={user?.name ?? ''} size={92} ring />
             <TouchableOpacity style={styles.editAvatar} onPress={() => navigation.navigate('EditProfile')}>
               <Icon name="pencil" size={13} color={Colors.white} />
             </TouchableOpacity>
@@ -87,7 +87,9 @@ export default function UserProfileScreen({ navigation }: Props) {
         <View style={styles.group}>
           <ListRow icon="person-outline" label="Edit Profile" onPress={() => navigation.navigate('EditProfile')} />
           <ListRow icon="ribbon-outline" label="Points & Milestones" onPress={() => navigation.navigate('Points')} />
-          <ListRow icon="people-outline" label="My Friends" onPress={() => navigation.navigate('Friends')} />
+          {/* My Friends — hidden for now, feature on hold. Restore this row (plus the
+              Friends route in PlayerNavigator + navigation.ts) to bring it back. */}
+          {/* <ListRow icon="people-outline" label="My Friends" onPress={() => navigation.navigate('Friends')} /> */}
         </View>
 
         {/* Promotions */}
@@ -102,7 +104,7 @@ export default function UserProfileScreen({ navigation }: Props) {
         <SectionLabel style={styles.sectionLabel}>More</SectionLabel>
         <View style={styles.group}>
           <ListRow icon="help-circle-outline" label="Support" onPress={() => navigation.navigate('Support')} />
-          <ListRow icon="document-text-outline" label="Legal & Documents" onPress={() => {}} />
+          <ListRow icon="document-text-outline" label="Legal & Documents" onPress={() => navigation.navigate('LegalDocuments')} />
           <ListRow icon="log-out-outline" label="Log out" danger onPress={() => setShowLogout(true)} trailing={<View />} />
         </View>
       </ScrollView>

@@ -3,8 +3,8 @@ import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type {
-  PlayerTabParamList, PlayerHomeStackParamList,
-  PlayerExploreStackParamList, PlayerBookingsStackParamList, PlayerProfileStackParamList,
+  PlayerTabParamList, PlayerHomeStackParamList, PlayerNearMeStackParamList,
+  PlayerBookingsStackParamList, PlayerProfileStackParamList,
 } from '../types/navigation';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
@@ -12,14 +12,14 @@ import { Icon, IconName } from '../components/ui/Icon';
 
 // Screens
 import HomeScreen            from '../features/player/screens/HomeScreen';
+import NearMeScreen          from '../features/player/screens/NearMeScreen';
 import NotificationsScreen   from '../features/player/screens/NotificationsScreen';
-import ExploreScreen         from '../features/player/screens/ExploreScreen';
 import GroundDetailsScreen   from '../features/player/screens/GroundDetailsScreen';
 import BookingCheckoutScreen from '../features/player/screens/BookingCheckoutScreen';
 import BookingConfirmScreen  from '../features/player/screens/BookingConfirmScreen';
 import RateMatchScreen       from '../features/player/screens/RateMatchScreen';
 import MyBookingsScreen      from '../features/player/screens/MyBookingsScreen';
-import FriendsScreen         from '../features/player/screens/FriendsScreen';
+// import FriendsScreen         from '../features/player/screens/FriendsScreen'; // Friends feature on hold
 import UserProfileScreen     from '../features/player/screens/UserProfileScreen';
 import EditProfileScreen     from '../features/player/screens/EditProfileScreen';
 import PointsScreen          from '../features/player/screens/PointsScreen';
@@ -27,12 +27,16 @@ import ReferralCodeScreen    from '../features/player/screens/ReferralCodeScreen
 import OffersScreen          from '../features/player/screens/OffersScreen';
 import FavoritesScreen       from '../features/player/screens/FavoritesScreen';
 import SupportScreen         from '../features/player/screens/SupportScreen';
+import LegalDocumentsScreen  from '../features/player/screens/LegalDocumentsScreen';
+import LegalScreen           from '../features/owner/screens/LegalScreen';
+import SupportTopicScreen    from '../features/player/screens/SupportTopicScreen';
+import SupportArticleScreen  from '../features/player/screens/SupportArticleScreen';
 import IdentityVerificationScreen from '../features/owner/screens/IdentityVerificationScreen';
 import GroundDetailsFormScreen    from '../features/owner/screens/GroundDetailsFormScreen';
 
 const Tab          = createBottomTabNavigator<PlayerTabParamList>();
 const HomeStack    = createNativeStackNavigator<PlayerHomeStackParamList>();
-const ExploreStack = createNativeStackNavigator<PlayerExploreStackParamList>();
+const NearMeStack  = createNativeStackNavigator<PlayerNearMeStackParamList>();
 const BookingsStack= createNativeStackNavigator<PlayerBookingsStackParamList>();
 const ProfileStack = createNativeStackNavigator<PlayerProfileStackParamList>();
 
@@ -51,14 +55,15 @@ function HomeStackNavigator() {
   );
 }
 
-function ExploreStackNavigator() {
+function NearMeStackNavigator() {
   return (
-    <ExploreStack.Navigator screenOptions={noHeader}>
-      <ExploreStack.Screen name="Explore"         component={ExploreScreen} />
-      <ExploreStack.Screen name="GroundDetails"   component={GroundDetailsScreen} />
-      <ExploreStack.Screen name="BookingCheckout" component={BookingCheckoutScreen} />
-      <ExploreStack.Screen name="BookingConfirm"  component={BookingConfirmScreen} />
-    </ExploreStack.Navigator>
+    <NearMeStack.Navigator screenOptions={noHeader}>
+      <NearMeStack.Screen name="NearMe"          component={NearMeScreen} />
+      <NearMeStack.Screen name="GroundDetails"   component={GroundDetailsScreen} />
+      <NearMeStack.Screen name="BookingCheckout" component={BookingCheckoutScreen} />
+      <NearMeStack.Screen name="BookingConfirm"  component={BookingConfirmScreen} />
+      <NearMeStack.Screen name="RateMatch"       component={RateMatchScreen} />
+    </NearMeStack.Navigator>
   );
 }
 
@@ -76,12 +81,16 @@ function ProfileStackNavigator() {
     <ProfileStack.Navigator screenOptions={noHeader}>
       <ProfileStack.Screen name="Profile"      component={UserProfileScreen} />
       <ProfileStack.Screen name="EditProfile"  component={EditProfileScreen} />
-      <ProfileStack.Screen name="Friends"      component={FriendsScreen} />
+      {/* <ProfileStack.Screen name="Friends"      component={FriendsScreen} /> */}
       <ProfileStack.Screen name="Points"       component={PointsScreen} />
       <ProfileStack.Screen name="ReferralCode" component={ReferralCodeScreen} />
       <ProfileStack.Screen name="Offers"       component={OffersScreen} />
       <ProfileStack.Screen name="Favorites"    component={FavoritesScreen} />
-      <ProfileStack.Screen name="Support"      component={SupportScreen} />
+      <ProfileStack.Screen name="Support"        component={SupportScreen} />
+      <ProfileStack.Screen name="SupportTopic"   component={SupportTopicScreen} />
+      <ProfileStack.Screen name="SupportArticle" component={SupportArticleScreen} />
+      <ProfileStack.Screen name="LegalDocuments" component={LegalDocumentsScreen} />
+      <ProfileStack.Screen name="Legal"          component={LegalScreen} />
       <ProfileStack.Screen name="OwnerVerifyIdentity" component={IdentityVerificationScreen} />
       <ProfileStack.Screen name="OwnerGroundDetails"  component={GroundDetailsFormScreen} />
     </ProfileStack.Navigator>
@@ -108,8 +117,8 @@ export default function PlayerNavigator() {
     >
       <Tab.Screen name="HomeTab"     component={HomeStackNavigator}
         options={{ title: 'Home',     tabBarIcon: tabIcon('home', 'home-outline') }} />
-      <Tab.Screen name="ExploreTab"  component={ExploreStackNavigator}
-        options={{ title: 'Explore',  tabBarIcon: tabIcon('search', 'search-outline') }} />
+      <Tab.Screen name="NearMeTab"   component={NearMeStackNavigator}
+        options={{ title: 'Near Me',  tabBarIcon: tabIcon('location', 'location-outline') }} />
       <Tab.Screen name="BookingsTab" component={BookingsStackNavigator}
         options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar', 'calendar-outline') }} />
       <Tab.Screen name="ProfileTab"  component={ProfileStackNavigator}

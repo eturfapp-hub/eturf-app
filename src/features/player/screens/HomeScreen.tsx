@@ -10,6 +10,8 @@ import { Chip } from '../../../components/ui/Chip';
 import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { VenueCard } from '../../../components/shared/VenueCard';
+import { ExploreSearchSheet } from '../components/ExploreSearchSheet';
+import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { DataService } from '../../../services/data.service';
 import type { Venue } from '../../../types/models';
 
@@ -23,6 +25,8 @@ export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState<string>('Near Me');
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => { DataService.getVenues().then(setVenues).catch(() => {}); }, []);
 
@@ -30,13 +34,23 @@ export default function HomeScreen({ navigation }: Props) {
   const [sort, setSort] = useState<string>('Recommended');
   const [size, setSize] = useState<string>('All');
 
+  const q = query.trim().toLowerCase();
+  const filteredVenues = q
+    ? venues.filter((v) =>
+        v.name.toLowerCase().includes(q) ||
+        v.address.toLowerCase().includes(q) ||
+        v.city.toLowerCase().includes(q)
+      )
+    : venues;
+
   return (
     <View style={styles.screen}>
       <FlatList
-        data={venues}
+        data={filteredVenues}
         keyExtractor={(v) => v.venueId}
         contentContainerStyle={{ paddingTop: insets.top + Spacing[2], paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View>
             {/* Location + notifications */}
@@ -55,14 +69,26 @@ export default function HomeScreen({ navigation }: Props) {
               </TouchableOpacity>
             </View>
 
-            {/* Search bar */}
-            <View style={styles.search}>
+            {/* Search bar — opens the explore search sheet */}
+            <TouchableOpacity style={styles.search} activeOpacity={0.8} onPress={() => setSearchOpen(true)}>
               <Icon name="search" size={20} color={Colors.textTertiary} />
-              <Text style={styles.searchPlaceholder}>Search ground or location</Text>
+              <Text style={q ? styles.searchQuery : styles.searchPlaceholder} numberOfLines={1}>
+                {q ? query.trim() : 'Search ground or location'}
+              </Text>
+              {q.length > 0 && (
+                <TouchableOpacity onPress={() => setQuery('')} hitSlop={hit}>
+                  <Icon name="close-circle" size={18} color={Colors.textTertiary} />
+                </TouchableOpacity>
+              )}
               <TouchableOpacity style={styles.filterBtn} activeOpacity={0.7} onPress={() => setFilterOpen(true)}>
                 <Icon name="options-outline" size={18} color={Colors.primary} />
               </TouchableOpacity>
-            </View>
+            </TouchableOpacity>
+
+            {/* Promotional banners */}
+            <PromoBannerSlider
+              onPressOffer={() => (navigation.getParent() as any)?.navigate('ProfileTab', { screen: 'Offers' })}
+            />
 
             {/* Filter chips */}
             <ScrollView
@@ -87,6 +113,22 @@ export default function HomeScreen({ navigation }: Props) {
         renderItem={({ item }) => (
           <VenueCard venue={item} onPress={() => navigation.navigate('GroundDetails', { venueId: item.venueId })} />
         )}
+        ListEmptyComponent={
+          q ? (
+            <View style={styles.empty}>
+              <Icon name="search" size={32} color={Colors.textTertiary} />
+              <Text style={styles.emptyText}>No grounds found for “{query.trim()}”</Text>
+            </View>
+          ) : null
+        }
+      />
+
+      {/* Explore search sheet */}
+      <ExploreSearchSheet
+        visible={searchOpen}
+        initialQuery={query}
+        onClose={() => setSearchOpen(false)}
+        onSearch={(value) => { setQuery(value); setSearchOpen(false); }}
       />
 
       {/* Filter sheet */}
@@ -151,7 +193,11 @@ const styles = StyleSheet.create({
     shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 12, elevation: 1,
   },
   searchPlaceholder: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
+  searchQuery: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   filterBtn: { width: 34, height: 34, borderRadius: BorderRadius.md, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+
+  empty: { alignItems: 'center', paddingTop: Spacing[6], gap: Spacing[3] },
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary, textAlign: 'center' },
 
   chips: { paddingBottom: Spacing[5], paddingRight: Spacing[4] },
 
