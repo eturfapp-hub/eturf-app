@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -7,6 +7,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { useProfilePhoto } from '../../../hooks/useProfilePhoto';
 
 type Props = OwnerSettingsScreenProps<'OwnerEditProfile'>;
 
@@ -16,6 +17,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
   const [email, setEmail]       = useState('rakib@eturf.app');
   const [phone, setPhone]       = useState('+880 171 000 0000');
   const [business, setBusiness] = useState('Dhaka Arena Complex');
+  const { photo, pickPhoto } = useProfilePhoto();
 
   return (
     <View style={styles.screen}>
@@ -27,10 +29,14 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
         {/* Avatar section */}
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrap}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>R</Text>
-            </View>
-            <TouchableOpacity style={styles.editAvatarBtn} activeOpacity={0.8}>
+            {photo ? (
+              <Image source={{ uri: photo }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{name.trim()[0]?.toUpperCase() ?? '?'}</Text>
+              </View>
+            )}
+            <TouchableOpacity style={styles.editAvatarBtn} activeOpacity={0.8} onPress={pickPhoto}>
               <Icon name="camera" size={14} color="#fff" />
             </TouchableOpacity>
           </View>
@@ -89,7 +95,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
         </View>
 
         {/* Save */}
-        <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85}>
+        <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85} onPress={() => navigation.goBack()}>
           <Icon name="checkmark-circle" size={20} color="#fff" />
           <Text style={styles.saveBtnText}>Save Changes</Text>
         </TouchableOpacity>

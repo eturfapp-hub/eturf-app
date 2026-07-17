@@ -13,6 +13,7 @@ import {
   milestones,
   offers,
   notifications,
+  ownerNotifications,
   favoriteVenueIds,
   ownerStats,
   currentUser,
@@ -109,9 +110,15 @@ export const MockDataService = {
   }) => delay({ ...reviews[0], ...data }),
 
   // ─── Owner ───────────────────────────────────────────────────────────────────
+  getOwnerNotifications: () => delay(ownerNotifications),
   getOwnerStats: () => delay(ownerStats),
   getOwnerRecentBookings: () => delay(ownerStats.recent),
   getOwnerVenues: () => delay(venues),
+  replyToReview: (reviewId: string, message: string) => {
+    const review = reviews.find((r) => r.reviewId === reviewId);
+    if (review) review.ownerReply = { message, repliedAt: new Date() };
+    return delay(review);
+  },
   getOwnerSlots: (venueId: string, date: string) =>
     delay(slotsForDate(venueId, `${venueId}-a`, date)),
   createManualBooking: (_data: object) => delay(bookings[0]),

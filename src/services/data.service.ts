@@ -59,9 +59,12 @@ const ApiDataService = {
   }) => api.post('/reviews', data).then((r) => r.data.review),
 
   // ─── Owner ───────────────────────────────────────────────────────────────────
+  getOwnerNotifications: () => api.get('/owner/notifications').then((r) => r.data.notifications),
   getOwnerStats: () => api.get('/owner/dashboard').then((r) => r.data),
   getOwnerRecentBookings: () => api.get('/owner/dashboard/recent-bookings').then((r) => r.data.bookings),
   getOwnerVenues: () => api.get('/owner/grounds').then((r) => r.data.venues),
+  replyToReview: (reviewId: string, message: string) =>
+    api.post(`/owner/reviews/${reviewId}/reply`, { message }).then((r) => r.data.review),
   getOwnerSlots: (venueId: string, date: string) =>
     api.get('/owner/slots', { params: { venueId, date } }).then((r) => r.data.slots),
   createManualBooking: (data: object) =>

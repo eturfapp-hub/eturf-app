@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
+import { printBookingInvoice } from '../../../utils/bookingInvoice';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
@@ -13,6 +14,20 @@ import { DataService } from '../../../services/data.service';
 import { useAuthStore } from '../../../store/authStore';
 
 type Props = PlayerHomeScreenProps<'BookingConfirm'>;
+
+function formatDate(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function formatTime(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (isNaN(h)) return hhmm;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(hour12).padStart(2, '0')}:${String(m ?? 0).padStart(2, '0')} ${period}`;
+}
 
 export default function BookingConfirmScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
@@ -28,6 +43,32 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
 
   const goHome = () =>
     navigation.dispatch(CommonActions.navigate({ name: 'Home' }));
+
+  const printReceipt = () => {
+    if (booking) printBookingInvoice(booking);
+  };
+
+  const shareViaWhatsApp = async () => {
+    if (!booking) return;
+    const message =
+      `🏟️ Booking Confirmed!\n\n` +
+      `${booking.venueName}\n` +
+      `📍 ${booking.venueAddress}\n` +
+      `📅 ${formatDate(booking.date)}\n` +
+      `⏰ ${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}\n` +
+      `💰 Total: BDT ${Number(booking.totalAmount ?? 0).toLocaleString()}\n\n` +
+      `Booking ID: ${booking.bookingId ?? booking._id ?? ''}`;
+    const encoded = encodeURIComponent(message);
+    try {
+      await Linking.openURL(`whatsapp://send?text=${encoded}`);
+    } catch {
+      try {
+        await Linking.openURL(`https://wa.me/?text=${encoded}`);
+      } catch {
+        Alert.alert('WhatsApp not available', 'Please install WhatsApp to share your receipt.');
+      }
+    }
+  };
 
   if (!booking) return <View style={styles.screen} />;
 
@@ -66,11 +107,11 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
             <View style={styles.dtRow}>
               <View style={styles.dtBox}>
                 <SectionLabel>Date</SectionLabel>
-                <View style={styles.dtVal}><Icon name="calendar-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>Fri, 12 Oct</Text></View>
+                <View style={styles.dtVal}><Icon name="calendar-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>{formatDate(booking.date)}</Text></View>
               </View>
               <View style={styles.dtBox}>
                 <SectionLabel>Time</SectionLabel>
-                <View style={styles.dtVal}><Icon name="time-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>08:00 PM</Text></View>
+                <View style={styles.dtVal}><Icon name="time-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>{formatTime(booking.startTime)}</Text></View>
               </View>
             </View>
 
@@ -87,6 +128,18 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
               <Text style={styles.totalPrice}>BDT {booking.totalAmount.toLocaleString()}</Text>
             </View>
           </View>
+        </View>
+
+        {/* Receipt actions */}
+        <View style={styles.actionRow}>
+          <TouchableOpacity style={styles.actionBtn} onPress={printReceipt} activeOpacity={0.7}>
+            <Icon name="print-outline" size={18} color={Colors.textPrimary} />
+            <Text style={styles.actionBtnText}>Print Receipt</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.actionBtn, styles.whatsappBtn]} onPress={shareViaWhatsApp} activeOpacity={0.7}>
+            <Icon name="logo-whatsapp" size={18} color={Colors.white} />
+            <Text style={[styles.actionBtnText, styles.whatsappBtnText]}>Share</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={{ flex: 1 }} />
@@ -139,6 +192,12 @@ const styles = StyleSheet.create({
   bkashText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 11, color: Colors.white },
   payRef: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
   totalPrice: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.primary },
+
+  actionRow: { flexDirection: 'row', gap: Spacing[3], marginTop: Spacing[4] },
+  actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: Spacing[3], borderRadius: BorderRadius.xl, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.borderLight },
+  actionBtnText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
+  whatsappBtn: { backgroundColor: '#25D366', borderColor: '#25D366' },
+  whatsappBtnText: { color: Colors.white },
 
   homeLink: { alignItems: 'center', paddingVertical: Spacing[4] },
   homeLinkText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textSecondary },

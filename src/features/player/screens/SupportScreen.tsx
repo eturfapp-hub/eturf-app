@@ -1,31 +1,29 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
-import { Icon, IconName } from '../../../components/ui/Icon';
+import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-
-const supportTopics = [
-  { id: 's1', icon: 'calendar-outline',   title: 'Bookings & Payments', subtitle: 'Refunds, receipts, bKash issues' },
-  { id: 's2', icon: 'person-outline',     title: 'Account & Profile',   subtitle: 'Login, verification, settings' },
-  { id: 's3', icon: 'business-outline',   title: 'Venues & Owners',     subtitle: 'Listing a ground, payouts' },
-  { id: 's4', icon: 'shield-checkmark-outline', title: 'Safety & Trust', subtitle: 'Reporting, community rules' },
-] as const;
-
-const FAQ = [
-  'How do I cancel a booking?',
-  'When will I get my refund?',
-  'How does the 15-minute payment window work?',
-  'How do I list my turf as an owner?',
-];
+import { SUPPORT_TOPICS, FEATURED_ARTICLES, SUPPORT_PHONE, SUPPORT_WHATSAPP, SUPPORT_HOURS } from '../../../constants/supportContent';
+import type { PlayerProfileStackParamList } from '../../../types/navigation';
 
 export default function SupportScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<PlayerProfileStackParamList>>();
+
+  const openChat = () =>
+    Linking.openURL(SUPPORT_WHATSAPP).catch(() =>
+      Alert.alert('Live Chat unavailable', `Please call us at ${SUPPORT_PHONE} instead.`),
+    );
+  const callSupport = () =>
+    Linking.openURL(`tel:${SUPPORT_PHONE}`).catch(() =>
+      Alert.alert('Call Support', `Reach us at ${SUPPORT_PHONE} (${SUPPORT_HOURS}).`),
+    );
 
   return (
     <View style={styles.screen}>
@@ -36,12 +34,12 @@ export default function SupportScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
         {/* Contact actions */}
         <View style={styles.contactRow}>
-          <TouchableOpacity style={styles.contactCard}>
+          <TouchableOpacity style={styles.contactCard} onPress={openChat}>
             <View style={styles.contactIcon}><Icon name="chatbubble-ellipses" size={22} color={Colors.primary} /></View>
             <Text style={styles.contactTitle}>Live Chat</Text>
             <Text style={styles.contactSub}>Avg. reply 2 min</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.contactCard}>
+          <TouchableOpacity style={styles.contactCard} onPress={callSupport}>
             <View style={styles.contactIcon}><Icon name="call" size={22} color={Colors.primary} /></View>
             <Text style={styles.contactTitle}>Call Support</Text>
             <Text style={styles.contactSub}>9am – 11pm</Text>
@@ -51,9 +49,13 @@ export default function SupportScreen() {
         {/* Topics */}
         <SectionLabel style={styles.section}>Browse Topics</SectionLabel>
         <View style={styles.group}>
-          {supportTopics.map((t, i) => (
-            <TouchableOpacity key={t.id} style={[styles.topic, i < supportTopics.length - 1 && styles.topicGap]}>
-              <View style={styles.topicIcon}><Icon name={t.icon as IconName} size={19} color={Colors.primary} /></View>
+          {SUPPORT_TOPICS.map((t, i) => (
+            <TouchableOpacity
+              key={t.id}
+              style={[styles.topic, i < SUPPORT_TOPICS.length - 1 && styles.topicGap]}
+              onPress={() => navigation.navigate('SupportTopic', { topicId: t.id })}
+            >
+              <View style={styles.topicIcon}><Icon name={t.icon} size={19} color={Colors.primary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.topicTitle}>{t.title}</Text>
                 <Text style={styles.topicSub}>{t.subtitle}</Text>
@@ -66,9 +68,13 @@ export default function SupportScreen() {
         {/* FAQ */}
         <SectionLabel style={styles.section}>Frequently Asked</SectionLabel>
         <View style={styles.group}>
-          {FAQ.map((q, i) => (
-            <TouchableOpacity key={q} style={[styles.faq, i < FAQ.length - 1 && styles.faqGap]}>
-              <Text style={styles.faqText}>{q}</Text>
+          {FEATURED_ARTICLES.map((a, i) => (
+            <TouchableOpacity
+              key={a.id}
+              style={[styles.faq, i < FEATURED_ARTICLES.length - 1 && styles.faqGap]}
+              onPress={() => navigation.navigate('SupportArticle', { articleId: a.id })}
+            >
+              <Text style={styles.faqText}>{a.question}</Text>
               <Icon name="chevron-forward" size={16} color={Colors.textTertiary} />
             </TouchableOpacity>
           ))}

@@ -11,6 +11,7 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
+import { printBookingInvoice, shareBookingInvoice } from '../../../utils/bookingInvoice';
 
 const TABS = ['Upcoming', 'Past'] as const;
 
@@ -97,6 +98,7 @@ export default function MyBookingsScreen() {
 function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void }) {
   const isCancellable = booking.status === 'confirmed';
   const isPast = booking.status === 'completed';
+  const hasInvoice = booking.paymentStatus !== 'unpaid';
 
   return (
     <View style={styles.card}>
@@ -121,6 +123,19 @@ function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void
         {isCancellable && <TouchableOpacity><Text style={styles.cancel}>Cancel Booking</Text></TouchableOpacity>}
         {isPast && !booking.hasReview && <TouchableOpacity onPress={onRate}><Text style={styles.rate}>Rate Your Match</Text></TouchableOpacity>}
       </View>
+
+      {hasInvoice && (
+        <View style={styles.invoiceRow}>
+          <TouchableOpacity style={styles.invoiceBtn} activeOpacity={0.7} onPress={() => printBookingInvoice(booking)}>
+            <Icon name="print-outline" size={16} color={Colors.textPrimary} />
+            <Text style={styles.invoiceBtnText}>Print Invoice</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.invoiceBtn} activeOpacity={0.7} onPress={() => shareBookingInvoice(booking)}>
+            <Icon name="share-social-outline" size={16} color={Colors.primary} />
+            <Text style={[styles.invoiceBtnText, { color: Colors.primary }]}>Share</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 }
@@ -149,6 +164,10 @@ const styles = StyleSheet.create({
   bookingId: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textTertiary },
   cancel: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.error },
   rate: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
+
+  invoiceRow: { flexDirection: 'row', gap: Spacing[3], marginTop: Spacing[3] },
+  invoiceBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: Spacing[2], borderRadius: BorderRadius.lg, backgroundColor: Colors.sectionBg },
+  invoiceBtnText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
 
   empty: { alignItems: 'center', paddingTop: Spacing[16], gap: Spacing[3] },
   emptyText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textTertiary },

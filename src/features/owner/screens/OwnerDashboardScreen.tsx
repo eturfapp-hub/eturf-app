@@ -50,13 +50,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
             <Text style={styles.headerGreeting}>Welcome back, Rakib</Text>
           </View>
           <View style={styles.headerRight}>
-            <View style={styles.avatarWrap}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>R</Text>
-              </View>
-              <View style={styles.avatarDot} />
-            </View>
-            <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7}>
+            <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7} onPress={() => navigation.navigate('OwnerNotifications')}>
               <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
             </TouchableOpacity>
           </View>
@@ -73,7 +67,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         {/* Stat cards row */}
         <View style={styles.statsRow}>
           {/* Bookings Today */}
-          <View style={[styles.statCard, { flex: 1.45 }]}>
+          <View style={styles.statCard}>
             <View style={styles.statCardTop}>
               <View>
                 <Text style={styles.statCardLabel}>Bookings Today</Text>
@@ -97,7 +91,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           </View>
 
           {/* Today Revenue */}
-          <View style={[styles.statCard, { flex: 1 }]}>
+          <View style={styles.statCard}>
             <View style={styles.statCardTop}>
               <View>
                 <Text style={styles.statCardLabel}>Today's Revenue</Text>
@@ -189,17 +183,13 @@ const styles = StyleSheet.create({
   headerVenue: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginBottom: 2 },
   headerGreeting: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], marginLeft: Spacing[3] },
-  avatarWrap: { position: 'relative' },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: '#fff' },
-  avatarDot: { position: 'absolute', bottom: 2, right: 2, width: 10, height: 10, borderRadius: 5, backgroundColor: '#2ECC71', borderWidth: 2, borderColor: Colors.pageBg },
   bellBtn: { width: 44, height: 44, borderRadius: BorderRadius.lg, backgroundColor: Colors.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
 
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], marginHorizontal: Spacing[5], marginBottom: Spacing[4], backgroundColor: Colors.primaryLight, borderRadius: BorderRadius.xl, paddingHorizontal: Spacing[4], paddingVertical: Spacing[2] },
   pulseDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary },
   liveText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary, flex: 1 },
 
-  statsRow: { flexDirection: 'row', gap: Spacing[3], paddingHorizontal: Spacing[5], marginBottom: Spacing[3] },
+  statsRow: { gap: Spacing[3], paddingHorizontal: Spacing[5], marginBottom: Spacing[3] },
   statCard: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3 },
   statCardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: Spacing[3] },
   statCardLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textSecondary, letterSpacing: 0.4, marginBottom: 4 },

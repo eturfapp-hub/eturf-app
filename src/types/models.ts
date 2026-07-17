@@ -136,6 +136,7 @@ export interface Review {
   comment:             string;
   highlightPhotos:     string[];
   createdAt:           Date;
+  ownerReply?:         { message: string; repliedAt: Date };
 }
 
 export interface Friendship {

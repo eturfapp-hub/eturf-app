@@ -10,6 +10,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useAuthStore } from '../../../store/authStore';
+import { useProfilePhoto } from '../../../hooks/useProfilePhoto';
 
 type Props = PlayerProfileScreenProps<'EditProfile'>;
 
@@ -41,10 +42,24 @@ function Field({
 
 export default function EditProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const { user } = useAuthStore();
+  const { user, setUser } = useAuthStore();
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [city, setCity] = useState(user?.city ?? '');
+  const { photo, pickPhoto } = useProfilePhoto(user?.profilePhoto);
+
+  const save = () => {
+    if (user) {
+      setUser({
+        ...user,
+        name: name.trim() || user.name,
+        phone,
+        city,
+        profilePhoto: photo ?? undefined,
+      });
+    }
+    navigation.goBack();
+  };
 
   return (
     <View style={styles.screen}>
@@ -55,10 +70,12 @@ export default function EditProfileScreen({ navigation }: Props) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
         <View style={styles.avatarWrap}>
           <View>
-            <Avatar name={user?.name ?? ''} size={104} ring />
-            <View style={styles.camera}><Icon name="camera" size={16} color={Colors.white} /></View>
+            <Avatar uri={photo ?? undefined} name={user?.name ?? ''} size={104} ring />
+            <TouchableOpacity style={styles.camera} activeOpacity={0.8} onPress={pickPhoto}>
+              <Icon name="camera" size={16} color={Colors.white} />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity><Text style={styles.changePhoto}>Change Profile Photo</Text></TouchableOpacity>
+          <TouchableOpacity onPress={pickPhoto}><Text style={styles.changePhoto}>Change Profile Photo</Text></TouchableOpacity>
         </View>
 
         <Field label="Full Name" icon="person-outline" value={name} onChange={setName} />
@@ -72,7 +89,7 @@ export default function EditProfileScreen({ navigation }: Props) {
           label="Save Changes"
           size="lg"
           leftIcon={<Icon name="checkmark-circle" size={20} color={Colors.white} />}
-          onPress={() => navigation.goBack()}
+          onPress={save}
         />
       </View>
     </View>

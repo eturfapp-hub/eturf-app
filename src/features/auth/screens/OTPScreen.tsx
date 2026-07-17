@@ -67,7 +67,7 @@ export default function OTPScreen({ navigation, route }: Props) {
           label="Verify"
           size="lg"
           disabled={!complete}
-          onPress={() => navigation.navigate('RoleSelect')}
+          onPress={() => navigation.navigate('ProfileSetup', { phone: route.params.phone })}
         />
       </View>
     </SafeAreaView>

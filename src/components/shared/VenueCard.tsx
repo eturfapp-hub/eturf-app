@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet, FlatList, Pressable } from 'react-native';
 import { Colors } from '../../theme/colors';
 import { Typography } from '../../theme/typography';
 import { BorderRadius, Spacing } from '../../theme/spacing';
@@ -16,20 +16,42 @@ const badgeText: Record<string, string> = { popular: 'POPULAR', open_now: 'OPEN 
 
 export function VenueCard({ venue, onPress }: VenueCardProps) {
   const [fav, setFav] = useState(false);
+  const [imageWidth, setImageWidth] = useState(0);
+  const [activeImage, setActiveImage] = useState(0);
+
+  const images = venue.images?.length ? venue.images : [venue.coverImage];
 
   return (
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={styles.card}>
       {/* ── Image header ── */}
-      <View style={styles.imageWrap}>
-        <Image source={{ uri: venue.coverImage }} style={styles.image} />
+      <View style={styles.imageWrap} onLayout={(e) => setImageWidth(e.nativeEvent.layout.width)}>
+        {imageWidth > 0 && (
+          <FlatList
+            data={images}
+            keyExtractor={(uri, i) => `${i}-${uri}`}
+            horizontal
+            pagingEnabled
+            bounces={false}
+            showsHorizontalScrollIndicator={false}
+            getItemLayout={(_, index) => ({ length: imageWidth, offset: imageWidth * index, index })}
+            onMomentumScrollEnd={(e) => {
+              setActiveImage(Math.round(e.nativeEvent.contentOffset.x / imageWidth));
+            }}
+            renderItem={({ item }) => (
+              <Pressable onPress={onPress}>
+                <Image source={{ uri: item }} style={[styles.image, { width: imageWidth }]} />
+              </Pressable>
+            )}
+          />
+        )}
 
         {venue.badge && (
-          <View style={styles.badge}>
+          <View style={styles.badge} pointerEvents="none">
             <Text style={styles.badgeText}>{badgeText[venue.badge]}</Text>
           </View>
         )}
 
-        <View style={styles.ratingPill}>
+        <View style={styles.ratingPill} pointerEvents="none">
           <Icon name="star" size={12} color="#F5A623" />
           <Text style={styles.ratingText}>{venue.avgRating.toFixed(1)}</Text>
         </View>
@@ -38,11 +60,13 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
           <Icon name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? Colors.error : Colors.white} />
         </TouchableOpacity>
 
-        <View style={styles.dots}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={[styles.dot, i === 0 && styles.dotActive]} />
-          ))}
-        </View>
+        {images.length > 1 && (
+          <View style={styles.dots} pointerEvents="none">
+            {images.map((_, i) => (
+              <View key={i} style={[styles.dot, i === activeImage && styles.dotActive]} />
+            ))}
+          </View>
+        )}
       </View>
 
       {/* ── Body ── */}
@@ -90,7 +114,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   imageWrap: { height: 180, backgroundColor: Colors.interactive },
-  image:     { width: '100%', height: '100%' },
+  image:     { height: '100%' },
 
   badge: {
     position: 'absolute', top: Spacing[3], left: Spacing[3],

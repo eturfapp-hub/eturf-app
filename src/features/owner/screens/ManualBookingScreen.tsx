@@ -22,6 +22,7 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
   const [rate, setRate]             = useState('1500');
 
   const totalAmount = parseInt(rate || '0', 10);
+  const isMaintenance = category === 'maintenance';
 
   return (
     <View style={styles.screen}>
@@ -74,7 +75,20 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
           </View>
         </View>
 
+        {/* Maintenance note */}
+        {isMaintenance && (
+          <View style={styles.section}>
+            <View style={styles.maintenanceNote}>
+              <Icon name="information-circle" size={20} color={Colors.primary} />
+              <Text style={styles.maintenanceNoteText}>
+                This slot will be blocked for maintenance or private use. No client details or payment needed.
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* Client Details */}
+        {!isMaintenance && (
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>CLIENT DETAILS</Text>
           <View style={styles.field}>
@@ -106,8 +120,10 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
             </View>
           </View>
         </View>
+        )}
 
         {/* Payment Status */}
+        {!isMaintenance && (
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>PAYMENT STATUS</Text>
           <View style={styles.paymentRow}>
@@ -127,8 +143,10 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
             </TouchableOpacity>
           </View>
         </View>
+        )}
 
         {/* Pricing Summary */}
+        {!isMaintenance && (
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>PRICING SUMMARY</Text>
           <View style={styles.pricingCard}>
@@ -155,6 +173,7 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
             </View>
           </View>
         </View>
+        )}
       </ScrollView>
 
       {/* Footer actions */}
@@ -166,14 +185,14 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
           style={styles.confirmBtn}
           activeOpacity={0.85}
           onPress={() => navigation.navigate('ManualBookingSuccess', {
-            teamName: teamName || 'Walk-in',
+            teamName: isMaintenance ? 'Maintenance / Private' : (teamName || 'Walk-in'),
             timeSlot: slotTime,
             date,
             pitchName,
-            paid: paymentStatus === 'paid',
+            paid: isMaintenance ? true : paymentStatus === 'paid',
           })}
         >
-          <Text style={styles.confirmBtnText}>Confirm Booking →</Text>
+          <Text style={styles.confirmBtnText}>{isMaintenance ? 'Block Slot →' : 'Confirm Booking →'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -203,6 +222,9 @@ const styles = StyleSheet.create({
   categoryCardActive: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
   categoryLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, textAlign: 'center' },
   categoryLabelActive: { color: Colors.primary, fontFamily: Typography.Fonts.bodySemiBold },
+
+  maintenanceNote: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], backgroundColor: Colors.primaryLight, borderRadius: BorderRadius.xl, padding: Spacing[4], borderWidth: 1, borderColor: Colors.primary },
+  maintenanceNoteText: { flex: 1, fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
 
   field: { marginBottom: Spacing[3] },
   fieldLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginBottom: Spacing[2] },

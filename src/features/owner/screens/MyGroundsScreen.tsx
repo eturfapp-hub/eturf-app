@@ -19,7 +19,7 @@ export default function MyGroundsScreen() {
   return (
     <View style={styles.screen}>
       <View style={{ paddingTop: insets.top }}>
-        <ScreenHeader title="My Grounds" onBack={() => navigation.goBack()} />
+        <ScreenHeader title="My Grounds" onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: insets.bottom + Spacing[10] }}>
@@ -41,7 +41,12 @@ export default function MyGroundsScreen() {
           const active = g.status === 'active';
           const gVenueId = g.venueId ?? (g as any)._id;
           return (
-          <View key={gVenueId} style={[styles.groundCard, !active && styles.groundCardInactive]}>
+          <TouchableOpacity
+            key={gVenueId}
+            style={[styles.groundCard, !active && styles.groundCardInactive]}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('OwnerGroundDetails', { venueId: gVenueId })}
+          >
             <View style={styles.groundLeft}>
               <View style={styles.groundIconBox}>
                 <Icon name="football" size={20} color={active ? Colors.primary : Colors.textTertiary} />
@@ -69,7 +74,7 @@ export default function MyGroundsScreen() {
                 <Text style={styles.editBtnText}>Edit</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </TouchableOpacity>
           );
         })}
 

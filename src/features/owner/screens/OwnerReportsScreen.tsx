@@ -34,9 +34,6 @@ export default function OwnerReportsScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + Spacing[3], paddingBottom: insets.bottom + Spacing[8] }}>
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.menuBtn} activeOpacity={0.7}>
-            <Icon name="menu" size={24} color={Colors.textPrimary} />
-          </TouchableOpacity>
           <Text style={styles.headerTitle}>Reports</Text>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>R</Text>
@@ -155,7 +152,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
 
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[5], marginBottom: Spacing[5] },
-  menuBtn: { width: 44, height: 44, borderRadius: BorderRadius.lg, backgroundColor: Colors.card, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#fff' },

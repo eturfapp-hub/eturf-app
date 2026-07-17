@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
@@ -47,6 +48,7 @@ function SectionHeader({ icon, title }: { icon: IconName; title: string }) {
 export default function OwnerSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const logout = useAuthStore((s) => s.logout);
+  const setRole = useAuthStore((s) => s.setRole);
 
   const handleLogout = () => {
     Alert.alert('Log Out', 'Are you sure you want to log out?', [
@@ -83,15 +85,22 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
           </View>
           <Text style={styles.profileName}>Rakib Ahmed</Text>
           <Text style={styles.profileSub}>Premier Turf Owner · Dhaka, Bangladesh</Text>
-          <TouchableOpacity
-            style={styles.myGroundsBtn}
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate('MyGrounds')}
-          >
-            <Icon name="football" size={16} color="#fff" />
-            <Text style={styles.myGroundsBtnText}>MY GROUNDS</Text>
-          </TouchableOpacity>
         </View>
+
+        {/* Switch to player mode */}
+        <TouchableOpacity activeOpacity={0.9} style={styles.playerCtaWrap} onPress={() => setRole('player')}>
+          <LinearGradient
+            colors={[Colors.gradientStart, Colors.gradientEnd]}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={styles.playerCta}
+          >
+            <View style={styles.playerCtaIcon}>
+              <Icon name="football" size={22} color={Colors.white} />
+            </View>
+            <Text style={styles.playerCtaText}>Switch to Player Mode</Text>
+            <Icon name="chevron-forward" size={20} color={Colors.white} />
+          </LinearGradient>
+        </TouchableOpacity>
 
         {/* ACCOUNT */}
         <SectionHeader icon="person-outline" title="ACCOUNT" />
@@ -111,21 +120,19 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
             badge="Bank Account Verified"
           />
           <View style={styles.rowDivider} />
-          <SettingsRow icon="document-text-outline" label="Tax Documents" />
+          <SettingsRow icon="document-text-outline" label="Tax Documents" onPress={() => navigation.navigate('TaxDocuments')} />
           <View style={styles.rowDivider} />
-          <SettingsRow icon="business-outline" label="Business Details" />
+          <SettingsRow icon="business-outline" label="Business Details" onPress={() => navigation.navigate('BusinessDetails')} />
         </View>
 
         {/* SUPPORT & LEGAL */}
         <SectionHeader icon="hammer-outline" title="SUPPORT & LEGAL" />
         <View style={styles.section}>
-          <SettingsRow icon="help-circle-outline" label="Help Center" right={<Icon name="open-outline" size={16} color={Colors.textTertiary} />} />
+          <SettingsRow icon="mail-outline" label="Contact Support" onPress={() => navigation.navigate('ContactSupport')} />
           <View style={styles.rowDivider} />
-          <SettingsRow icon="mail-outline" label="Contact Support" />
+          <SettingsRow icon="eye-outline" label="Privacy Policy" onPress={() => navigation.navigate('Legal', { doc: 'privacy' })} />
           <View style={styles.rowDivider} />
-          <SettingsRow icon="eye-outline" label="Privacy Policy" />
-          <View style={styles.rowDivider} />
-          <SettingsRow icon="document-outline" label="Terms of Service" />
+          <SettingsRow icon="document-outline" label="Terms of Service" onPress={() => navigation.navigate('Legal', { doc: 'terms' })} />
         </View>
 
         {/* Log out */}
@@ -156,8 +163,11 @@ const styles = StyleSheet.create({
   verifiedBadge: { position: 'absolute', bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: '#2ECC71', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.card },
   profileName: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, letterSpacing: -0.3, marginBottom: 4 },
   profileSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginBottom: Spacing[4] },
-  myGroundsBtn: { backgroundColor: Colors.primary, borderRadius: BorderRadius['2xl'], height: 44, paddingHorizontal: Spacing[8], flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
-  myGroundsBtnText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: '#fff', letterSpacing: 0.8 },
+
+  playerCtaWrap: { marginHorizontal: Spacing[5], marginBottom: Spacing[2] },
+  playerCta: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], borderRadius: BorderRadius['2xl'], padding: Spacing[4] },
+  playerCtaIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  playerCtaText: { flex: 1, fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.white },
 
   sectionLabel: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], paddingHorizontal: Spacing[5], marginTop: Spacing[4], marginBottom: Spacing[2] },
   sectionLabelText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 11, color: Colors.primary, letterSpacing: 1.2 },
