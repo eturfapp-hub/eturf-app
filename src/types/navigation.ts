@@ -15,8 +15,8 @@ export type RootStackParamList = {
 export type AuthStackParamList = {
   Welcome:      undefined;
   PhoneLogin:   undefined;
-  OTP:          { phone: string };
-  ProfileSetup: { phone: string } | undefined;
+  OTP:          { contact: string };
+  ProfileSetup: { contact: string } | undefined;
 };
 
 // ── Player Bottom Tabs ────────────────────────────────────────────────────────

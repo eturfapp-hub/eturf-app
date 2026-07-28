@@ -1,41 +1,54 @@
-import {
-  signInWithPhoneNumber,
-  ConfirmationResult,
-  signOut,
-  ApplicationVerifier,
-} from 'firebase/auth';
-import { firebaseAuth } from './firebase';
 import api from './api';
 import { MOCK_MODE } from '../config';
 import { currentUser } from './mockData';
+import { useAuthStore, type AuthUser } from '../store/authStore';
 
-let _confirmation: ConfirmationResult | null = null;
+/** Maps a backend Mongo user document to the shape authStore expects. */
+export function mapBackendUser(u: any): AuthUser {
+  return {
+    _id: u._id,
+    uid: u._id,
+    phone: u.phone ?? '',
+    name: u.name ?? '',
+    profilePhoto: u.profilePhoto,
+    role: u.role,
+    city: u.city,
+    referralCode: u.referralCode ?? '',
+    totalPoints: u.totalPoints ?? 0,
+    totalBookings: u.totalBookings ?? 0,
+    hasOwnerAccount: u.hasOwnerAccount ?? false,
+  };
+}
 
 export const AuthService = {
-  async sendOTP(phone: string, recaptchaVerifier: ApplicationVerifier): Promise<void> {
+  async sendEmailOTP(email: string): Promise<void> {
     if (MOCK_MODE) return;
-    _confirmation = await signInWithPhoneNumber(firebaseAuth, phone, recaptchaVerifier);
+    await api.post('/auth/send-otp', { email });
   },
 
-  async verifyOTP(code: string): Promise<{ user: any; role: string }> {
+  async verifyEmailOTP(email: string, otp: string): Promise<{ user: AuthUser; role: string; isNewUser: boolean }> {
     if (MOCK_MODE) {
-      return { user: { ...currentUser, _id: 'mock-user-id', hasOwnerAccount: true }, role: currentUser.role };
+      return {
+        user: { ...currentUser, _id: 'mock-user-id', hasOwnerAccount: true },
+        role: currentUser.role,
+        isNewUser: false,
+      };
     }
-    if (!_confirmation) throw new Error('No pending OTP — call sendOTP first');
-    await _confirmation.confirm(code);
-    _confirmation = null;
-
-    // Firebase ID token is now available — POST to our backend to upsert the user in MongoDB
-    const res = await api.post('/auth/verify-otp');
-    return res.data; // { user, role }
+    const res = await api.post('/auth/verify-otp', { email, otp });
+    const { user, role, token, isNewUser } = res.data;
+    useAuthStore.getState().setToken(token);
+    return { user: mapBackendUser(user), role, isNewUser };
   },
 
   async signOut(): Promise<void> {
-    if (MOCK_MODE) return;
-    try {
-      await api.post('/auth/logout');
-    } catch { /* non-fatal */ }
-    await signOut(firebaseAuth);
+    if (!MOCK_MODE) {
+      try {
+        await api.post('/auth/logout');
+      } catch {
+        /* non-fatal */
+      }
+    }
+    useAuthStore.getState().logout();
   },
 
   async updateFcmToken(fcmToken: string, deviceName?: string, deviceType?: 'ios' | 'android' | 'web'): Promise<void> {
