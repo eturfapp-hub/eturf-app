@@ -8,6 +8,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { useAuthStore } from '../../../store/authStore';
+import { AuthService } from '../../../services/auth.service';
 
 type Props = OwnerSettingsScreenProps<'OwnerSettings'>;
 
@@ -47,7 +48,6 @@ function SectionHeader({ icon, title }: { icon: IconName; title: string }) {
 
 export default function OwnerSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const logout = useAuthStore((s) => s.logout);
   const setRole = useAuthStore((s) => s.setRole);
 
   const handleLogout = () => {
@@ -56,7 +56,7 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
       {
         text: 'Log Out',
         style: 'destructive',
-        onPress: () => logout(),
+        onPress: () => { AuthService.signOut(); },
       },
     ]);
   };

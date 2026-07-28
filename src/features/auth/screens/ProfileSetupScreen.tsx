@@ -11,6 +11,8 @@ import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useAuthStore } from '../../../store/authStore';
 import { useProfilePhoto } from '../../../hooks/useProfilePhoto';
+import { DataService } from '../../../services/data.service';
+import { mapBackendUser } from '../../../services/auth.service';
 
 type Props = AuthScreenProps<'ProfileSetup'>;
 
@@ -53,32 +55,33 @@ export default function ProfileSetupScreen({ navigation, route }: Props) {
   const { user, setUser } = useAuthStore();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(route.params?.contact ?? '');
   const [street, setStreet] = useState('');
   const [area, setArea] = useState('');
   const [city, setCity] = useState('Dhaka');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { photo, pickPhoto } = useProfilePhoto();
 
-  const finish = () => {
-    // No user yet in the store during signup — build one from the form.
-    const base = user ?? {
-      _id: 'local-user',
-      uid: 'local-user',
-      phone: route.params?.phone ?? '',
-      name: '',
-      role: 'player' as const,
-      referralCode: '',
-      totalPoints: 0,
-      totalBookings: 0,
-      hasOwnerAccount: false,
-    };
-    setUser({
-      ...base,
-      name: name || base.name,
-      city,
-      role: 'player',
-      profilePhoto: photo ?? base.profilePhoto,
-    });
+  const finish = async () => {
+    if (!name || submitting) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const updated = await DataService.updateProfile({
+        name,
+        city,
+        ...(email.trim() ? { email: email.trim() } : {}),
+      });
+      // Merge onto the existing store user first so fields the backend doesn't
+      // return yet (e.g. this signup's chosen photo) aren't dropped.
+      setUser(mapBackendUser({ ...user, ...updated, profilePhoto: photo ?? updated.profilePhoto }));
+    } catch (err: any) {
+      setError(err?.message ?? 'Failed to save profile. Please try again.');
+      setSubmitting(false);
+      return;
+    }
+    setSubmitting(false);
   };
 
   return (
@@ -114,13 +117,19 @@ export default function ProfileSetupScreen({ navigation, route }: Props) {
           <Field label="Building/Street Name" icon="home-outline" value={street} onChangeText={setStreet} placeholder="e.g. 123 Sports Avenue" />
           <Field label="Area/Sub-district" icon="location-outline" value={area} onChangeText={setArea} placeholder="e.g. Gulshan" />
           <Field label="City" icon="business-outline" value={city} onChangeText={setCity} placeholder="e.g. Dhaka" />
+          {error != null && (
+            <View style={styles.errorRow}>
+              <Icon name="alert-circle" size={14} color={Colors.error} />
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          )}
         </ScrollView>
 
         <View style={styles.footer}>
           <Button
-            label="Continue"
+            label={submitting ? 'Saving...' : 'Continue'}
             size="lg"
-            disabled={!name}
+            disabled={!name || submitting}
             onPress={finish}
             rightIcon={<Icon name="arrow-forward" size={20} color={Colors.white} />}
           />
@@ -157,6 +166,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[4], height: 56,
   },
   inputText: { flex: 1, fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+
+  errorRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: Spacing[2] },
+  errorText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.error },
 
   footer: { paddingHorizontal: Spacing[5], paddingTop: Spacing[3], paddingBottom: Spacing[4], borderTopWidth: 1, borderTopColor: Colors.borderLight, backgroundColor: Colors.pageBg },
 });

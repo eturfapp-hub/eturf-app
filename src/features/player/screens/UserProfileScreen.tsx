@@ -13,12 +13,13 @@ import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { ListRow } from '../../../components/shared/ListRow';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useAuthStore } from '../../../store/authStore';
+import { AuthService } from '../../../services/auth.service';
 
 type Props = PlayerProfileScreenProps<'Profile'>;
 
 export default function UserProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const { isLoggedIn, hasOwnerAccount, setRole, logout, user } = useAuthStore();
+  const { isLoggedIn, hasOwnerAccount, setRole, user } = useAuthStore();
   const [showLogout, setShowLogout] = useState(false);
 
   if (!isLoggedIn) {
@@ -121,7 +122,7 @@ export default function UserProfileScreen({ navigation }: Props) {
             <Text style={styles.modalBody}>
               Are you sure you want to log out of your account? You will need to enter your credentials to access your profile and saved gear again.
             </Text>
-            <Button label="Logout" size="lg" onPress={() => { setShowLogout(false); logout(); }} style={{ marginBottom: Spacing[3] }} />
+            <Button label="Logout" size="lg" onPress={() => { setShowLogout(false); AuthService.signOut(); }} style={{ marginBottom: Spacing[3] }} />
             <Button label="Cancel" size="lg" variant="secondary" onPress={() => setShowLogout(false)} />
           </View>
         </View>
