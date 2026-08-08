@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { Colors } from '../../theme/colors';
+import { Typography } from '../../theme/typography';
 import { Icon, IconName } from './Icon';
 
 interface TabBarIconProps {
@@ -13,44 +14,51 @@ interface TabBarIconProps {
   inactive: IconName;
   focused:  boolean;
   color:    string;
+  label:    string;
 }
 
 /**
- * Animated pill background that fades/scales in behind the icon when its tab
- * becomes active, so the current tab reads clearly at a glance.
+ * Animated background that fades in behind the icon + label together when
+ * its tab becomes active, so the current tab reads clearly at a glance.
  */
-export function TabBarIcon({ active, inactive, focused, color }: TabBarIconProps) {
+export function TabBarIcon({ active, inactive, focused, color, label }: TabBarIconProps) {
   const progress = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
     progress.value = withTiming(focused ? 1 : 0, { duration: 200 });
   }, [focused, progress]);
 
-  const pillStyle = useAnimatedStyle(() => ({
+  const bgStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
-    transform: [{ scale: 0.6 + progress.value * 0.4 }],
   }));
 
   return (
     <Animated.View style={styles.wrapper}>
-      <Animated.View style={[styles.pill, pillStyle]} />
-      <Icon name={focused ? active : inactive} size={22} color={color} />
+      <Animated.View style={[styles.bg, bgStyle]} />
+      <Icon name={focused ? active : inactive} size={20} color={color} />
+      <Text style={[styles.label, { color }]}>{label}</Text>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   wrapper: {
-    width: 44,
-    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    gap: 2,
   },
-  pill: {
+  bg: {
     position: 'absolute',
-    width: 44,
-    height: 32,
-    borderRadius: 16,
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
     backgroundColor: Colors.primaryLight,
+  },
+  label: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.xs,
   },
 });

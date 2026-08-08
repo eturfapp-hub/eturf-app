@@ -9,6 +9,5 @@ web-build/
 *.key
 *.mobileprovision
 *.pem
-.env
-.env.*
 !.env.example
+config.bat

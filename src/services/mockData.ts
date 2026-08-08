@@ -42,7 +42,7 @@ export const currentUser: User = {
 export interface MockVenue extends Venue {
   gallery:       string[];
   distanceKm:    number;
-  nextAvailable: string;     // e.g. "Today, 8:00 PM"
+  nextAvailable: string;     // e.g. "Aug 8, 8:00 PM"
   badge?:        'popular' | 'open_now' | null;
 }
 
@@ -63,7 +63,7 @@ export const venues: MockVenue[] = [
     amenities: ['parking', 'washroom', 'floodlights', 'water', 'changing_room'] as AmenityType[],
     dayRate: 2000, nightRate: 2500, avgRating: 4.8, totalReviews: 124,
     ...baseRatings, status: 'active', isApproved: true, pitchCount: 3,
-    occupancyRate: 0.82, distanceKm: 2.5, nextAvailable: 'Today, 8:00 PM',
+    occupancyRate: 0.82, distanceKm: 2.5, nextAvailable: 'Aug 8, 8:00 PM',
     badge: 'popular', createdAt: new Date('2025-10-01'),
   },
   {
@@ -77,7 +77,7 @@ export const venues: MockVenue[] = [
     amenities: ['washroom', 'floodlights', 'water'] as AmenityType[],
     dayRate: 1500, nightRate: 1800, totalReviews: 86,
     ...baseRatings, avgRating: 4.5, status: 'active', isApproved: true, pitchCount: 2,
-    occupancyRate: 0.7, distanceKm: 5.1, nextAvailable: 'Tomorrow, 6:00 PM',
+    occupancyRate: 0.7, distanceKm: 5.1, nextAvailable: 'Aug 9, 6:00 PM',
     badge: null, createdAt: new Date('2025-11-05'),
   },
   {
@@ -91,7 +91,7 @@ export const venues: MockVenue[] = [
     amenities: ['parking', 'washroom', 'floodlights', 'water'] as AmenityType[],
     dayRate: 1800, nightRate: 2200, totalReviews: 53,
     ...baseRatings, avgRating: 4.2, status: 'active', isApproved: true, pitchCount: 2,
-    occupancyRate: 0.64, distanceKm: 8.3, nextAvailable: 'Today, 5:30 PM',
+    occupancyRate: 0.64, distanceKm: 8.3, nextAvailable: 'Aug 8, 5:30 PM',
     badge: 'open_now', createdAt: new Date('2026-01-12'),
   },
   {
@@ -105,7 +105,7 @@ export const venues: MockVenue[] = [
     amenities: ['parking', 'washroom', 'floodlights', 'water', 'changing_room'] as AmenityType[],
     dayRate: 1400, nightRate: 1500, totalReviews: 41,
     ...baseRatings, avgRating: 4.6, status: 'active', isApproved: true, pitchCount: 1,
-    occupancyRate: 0.58, distanceKm: 3.0, nextAvailable: 'Today, 9:00 PM',
+    occupancyRate: 0.58, distanceKm: 3.0, nextAvailable: 'Aug 8, 9:00 PM',
     badge: null, createdAt: new Date('2026-03-02'),
   },
 ];

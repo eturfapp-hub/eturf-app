@@ -4,6 +4,16 @@ import { MockDataService } from './mock.service';
 import type { Venue, Pitch, Slot, Review, Booking } from '../types/models';
 import type { Offer } from './mockData';
 
+/** "2026-08-10" + "20:00" → "Aug 10, 8:00 PM". */
+function formatNextAvailable(date: string, startTime: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = startTime.split(':').map(Number);
+  const d = new Date(year, month - 1, day, hour, minute);
+  const monthDay = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${monthDay}, ${time}`;
+}
+
 /** Maps a backend Mongo venue document (GeoJSON location, `_id`) to the shape the app expects. */
 function mapBackendVenue(v: any): Venue {
   const [longitude, latitude] = v.location?.coordinates ?? [0, 0];
@@ -13,7 +23,7 @@ function mapBackendVenue(v: any): Venue {
     location: { latitude, longitude },
     gallery: v.gallery ?? v.images,
     nextAvailable: v.nextAvailableSlot
-      ? `${v.nextAvailableSlot.date} ${v.nextAvailableSlot.startTime}`
+      ? formatNextAvailable(v.nextAvailableSlot.date, v.nextAvailableSlot.startTime)
       : undefined,
   };
 }

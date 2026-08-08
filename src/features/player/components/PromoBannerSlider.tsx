@@ -121,7 +121,10 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: Spacing[4] },
-  card: { height: CARD_HEIGHT, borderRadius: BorderRadius['2xl'], overflow: 'hidden' },
+  card: {
+    height: CARD_HEIGHT, borderRadius: BorderRadius['2xl'], overflow: 'hidden',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
+  },
   watermark: { position: 'absolute', top: -30, right: -26 },
   cardBody: { flex: 1, padding: Spacing[4], justifyContent: 'space-between' },
   brandPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: Spacing[2.5], paddingVertical: 4 },
