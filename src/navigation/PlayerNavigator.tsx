@@ -8,7 +8,8 @@ import type {
 } from '../types/navigation';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
-import { Icon, IconName } from '../components/ui/Icon';
+import { IconName } from '../components/ui/Icon';
+import { TabBarIcon } from '../components/ui/TabBarIcon';
 
 // Screens
 import HomeScreen            from '../features/player/screens/HomeScreen';
@@ -99,7 +100,7 @@ function ProfileStackNavigator() {
 
 function tabIcon(active: IconName, inactive: IconName) {
   return ({ focused, color }: { focused: boolean; color: string }) => (
-    <Icon name={focused ? active : inactive} size={24} color={color} />
+    <TabBarIcon active={active} inactive={inactive} focused={focused} color={color} />
   );
 }
 
@@ -122,7 +123,17 @@ export default function PlayerNavigator() {
       <Tab.Screen name="BookingsTab" component={BookingsStackNavigator}
         options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar', 'calendar-outline') }} />
       <Tab.Screen name="ProfileTab"  component={ProfileStackNavigator}
-        options={{ title: 'Profile',  tabBarIcon: tabIcon('person', 'person-outline') }} />
+        options={{ title: 'Profile',  tabBarIcon: tabIcon('person', 'person-outline') }}
+        listeners={({ navigation }) => ({
+          // Cross-tab jumps (e.g. a Home promo banner pushing "Offers" into this tab's stack)
+          // otherwise leave that screen stuck as this tab's state — tapping the Profile icon
+          // should always land on Profile itself. preventDefault stops the default tabPress
+          // action from also firing and racing with this reset.
+          tabPress: (e: any) => {
+            e.preventDefault();
+            (navigation as any).navigate('ProfileTab', { screen: 'Profile' });
+          },
+        })} />
     </Tab.Navigator>
   );
 }

@@ -46,6 +46,7 @@ export interface Venue {
   gallery?:      string[];
   distanceKm?:   number;
   nextAvailable?: string;
+  isFavorited?:  boolean;
   badge?:        'popular' | 'open_now' | null;
   status:        VenueStatus;
   isApproved:    boolean;
@@ -56,7 +57,8 @@ export interface Venue {
 
 export type VenueStatus = 'pending' | 'active' | 'suspended' | 'rejected';
 
-export type AmenityType = 'parking' | 'washroom' | 'floodlights' | 'water' | 'changing_room';
+// Backend accepts any string (z.array(z.string())) — not a closed enum.
+export type AmenityType = string;
 
 export interface Pitch {
   pitchId:          string;
@@ -93,12 +95,14 @@ export type PaymentMethod = 'bkash' | 'nagad' | 'card' | 'cash';
 
 export interface Booking {
   bookingId:     string;
+  bookingRef?:   string;
   playerId:      string;
   venueId:       string;
   pitchId:       string;
   slotId:        string;
   venueName:     string;
   venueAddress:  string;
+  venueCoverImage?: string;
   pitchName:     string;
   date:          string;
   startTime:     string;
@@ -177,9 +181,17 @@ export interface Friend {
 
 export interface Milestone {
   tier: string;
-  threshold: number;
-  reward: string;
-  reached: boolean;
+  minBookings: number;
+  minPoints: number;
+  badge: string;
+}
+
+export interface MilestonesResponse {
+  points: number;
+  totalBookings: number;
+  currentTier: Milestone;
+  nextTier: Milestone | null;
+  tiers: Milestone[];
 }
 
 export interface Offer {

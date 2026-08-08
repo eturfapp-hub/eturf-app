@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
@@ -30,12 +30,37 @@ export default function MyBookingsScreen() {
   const { isLoggedIn } = useAuthStore();
   const [tab, setTab] = useState<string>('Upcoming');
   const [allBookings, setAllBookings] = useState<Booking[]>([]);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-  useEffect(() => { DataService.getBookings().then(setAllBookings).catch(() => {}); }, []);
+  const refresh = () => DataService.getBookings().then(setAllBookings).catch(() => {});
+  // Refetch on focus (not just mount) so a review submitted on RateMatch or a cancellation
+  // is reflected here on return, instead of showing stale hasReview/status.
+  useFocusEffect(useCallback(() => { refresh(); }, []));
 
   const upcoming = allBookings.filter((b) => b.status === 'confirmed' || b.status === 'pending_payment');
   const past = allBookings.filter((b) => b.status === 'completed' || b.status === 'cancelled');
   const list = tab === 'Upcoming' ? upcoming : past;
+
+  const confirmCancel = (booking: Booking) => {
+    Alert.alert(
+      'Cancel Booking',
+      `Are you sure you want to cancel your booking at ${booking.venueName}?`,
+      [
+        { text: 'No', style: 'cancel' },
+        {
+          text: 'Yes, Cancel',
+          style: 'destructive',
+          onPress: () => {
+            setCancellingId(booking.bookingId);
+            DataService.cancelBooking(booking.bookingId)
+              .then(refresh)
+              .catch(() => Alert.alert('Could not cancel', 'Please try again.'))
+              .finally(() => setCancellingId(null));
+          },
+        },
+      ],
+    );
+  };
 
   if (!isLoggedIn) {
     return (
@@ -81,7 +106,9 @@ export default function MyBookingsScreen() {
           <BookingCard
             key={b.bookingId}
             booking={b}
+            cancelling={cancellingId === b.bookingId}
             onRate={() => navigation.navigate('RateMatch', { bookingId: b.bookingId })}
+            onCancel={() => confirmCancel(b)}
           />
         ))}
         {list.length === 0 && (
@@ -95,7 +122,7 @@ export default function MyBookingsScreen() {
   );
 }
 
-function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void }) {
+function BookingCard({ booking, onRate, onCancel, cancelling }: { booking: Booking; onRate: () => void; onCancel: () => void; cancelling: boolean }) {
   const isCancellable = booking.status === 'confirmed';
   const isPast = booking.status === 'completed';
   const hasInvoice = booking.paymentStatus !== 'unpaid';
@@ -109,7 +136,13 @@ function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void
       </View>
 
       <View style={styles.cardBody}>
-        <Image source={{ uri: undefined }} style={styles.thumb} />
+        {booking.venueCoverImage ? (
+          <Image source={{ uri: booking.venueCoverImage }} style={styles.thumb} />
+        ) : (
+          <View style={[styles.thumb, styles.thumbPlaceholder]}>
+            <Icon name="image-outline" size={22} color={Colors.textTertiary} />
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           <Text style={styles.venueName}>{booking.venueName}</Text>
           <View style={styles.metaRow}><Icon name="calendar-outline" size={14} color={Colors.textSecondary} /><Text style={styles.meta}>{fmtDate(booking.date)}</Text></View>
@@ -119,8 +152,12 @@ function BookingCard({ booking, onRate }: { booking: Booking; onRate: () => void
 
       <View style={styles.divider} />
       <View style={styles.cardFoot}>
-        <Text style={styles.bookingId}>ID: #{booking.bookingId}</Text>
-        {isCancellable && <TouchableOpacity><Text style={styles.cancel}>Cancel Booking</Text></TouchableOpacity>}
+        <Text style={styles.bookingId}>ID: #{booking.bookingRef ?? booking.bookingId}</Text>
+        {isCancellable && (
+          <TouchableOpacity onPress={onCancel} disabled={cancelling}>
+            <Text style={styles.cancel}>{cancelling ? 'Cancelling…' : 'Cancel Booking'}</Text>
+          </TouchableOpacity>
+        )}
         {isPast && !booking.hasReview && <TouchableOpacity onPress={onRate}><Text style={styles.rate}>Rate Your Match</Text></TouchableOpacity>}
       </View>
 
@@ -155,6 +192,7 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing[3] },
   cardBody: { flexDirection: 'row', gap: Spacing[3] },
   thumb: { width: 64, height: 64, borderRadius: BorderRadius.lg, backgroundColor: Colors.interactive },
+  thumbPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   venueName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary, marginBottom: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   meta: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },

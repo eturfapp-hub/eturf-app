@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
@@ -10,6 +9,16 @@ import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { MAX_REVIEW_PHOTOS } from '../../../constants';
+import { DataService } from '../../../services/data.service';
+import type { PlayerBookingsScreenProps } from '../../../types/navigation';
+import type { Booking } from '../../../types/models';
+
+type Props = PlayerBookingsScreenProps<'RateMatch'>;
+
+const fmtDate = (iso: string) => {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+};
 
 const CATEGORIES: { key: string; label: string; dimension: string; icon: IconName }[] = [
   { key: 'authenticityRating', label: 'Pitch Quality',  dimension: 'AUTHENTICITY', icon: 'football-outline' },
@@ -31,13 +40,42 @@ function StarRow({ value, onChange }: { value: number; onChange: (n: number) => 
   );
 }
 
-export default function RateMatchScreen() {
+export default function RateMatchScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
+  const [booking, setBooking] = useState<Booking | null>(null);
   const [ratings, setRatings] = useState<Record<string, number>>(
     Object.fromEntries(CATEGORIES.map((c) => [c.key, 0])),
   );
   const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    DataService.getBookings()
+      .then((list: Booking[]) => setBooking(list.find((b) => b.bookingId === route.params.bookingId) ?? null))
+      .catch(() => {});
+  }, [route.params.bookingId]);
+
+  const submit = () => {
+    if (Object.values(ratings).some((v) => v === 0)) {
+      Alert.alert('Almost done', 'Please rate every category before submitting.');
+      return;
+    }
+    setSubmitting(true);
+    DataService.submitReview({
+      bookingId: route.params.bookingId,
+      authenticityRating: ratings.authenticityRating,
+      visibilityRating: ratings.visibilityRating,
+      hygieneRating: ratings.hygieneRating,
+      facilityRating: ratings.facilityRating,
+      serviceRating: ratings.serviceRating,
+      comment,
+    })
+      .then(() => navigation.goBack())
+      .catch(() => Alert.alert('Could not submit review', 'Please try again.'))
+      .finally(() => setSubmitting(false));
+  };
+
+  if (!booking) return <View style={styles.screen} />;
 
   return (
     <View style={styles.screen}>
@@ -49,8 +87,8 @@ export default function RateMatchScreen() {
         {/* Match summary */}
         <View style={styles.summary}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.venueName}>Bashundhara Turf Arena</Text>
-            <Text style={styles.matchMeta}>5v5 Match · Fri, 12 Oct</Text>
+            <Text style={styles.venueName}>{booking.venueName}</Text>
+            <Text style={styles.matchMeta}>{booking.pitchName} · {fmtDate(booking.date)}</Text>
           </View>
           <View style={styles.verified}>
             <Icon name="shield-checkmark" size={13} color={Colors.success} />
@@ -97,7 +135,7 @@ export default function RateMatchScreen() {
       </ScrollView>
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing[3] }]}>
-        <Button label="Submit Review" size="lg" onPress={() => navigation.goBack()} />
+        <Button label="Submit Review" size="lg" onPress={submit} loading={submitting} />
       </View>
     </View>
   );

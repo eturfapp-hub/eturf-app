@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions, Share, Linking, Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Location from 'expo-location';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
@@ -14,7 +15,7 @@ import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { DataService } from '../../../services/data.service';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
-import type { Venue, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
+import type { Venue, Pitch, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
 import { AMENITY_LABELS } from '../../../constants';
 
 type Props = PlayerHomeScreenProps<'GroundDetails'>;
@@ -23,62 +24,152 @@ const { width } = Dimensions.get('window');
 const AMENITY_ICONS: Record<string, IconName> = {
   parking: 'car-outline', washroom: 'man-outline', floodlights: 'bulb-outline',
   water: 'water-outline', changing_room: 'shirt-outline',
+  canteen: 'restaurant-outline', wifi: 'wifi-outline', rooftop_view: 'eye-outline',
 };
+const amenityLabel = (a: string) => AMENITY_LABELS[a] ?? a.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-const DATES = [
-  { day: 'Wed', date: 14 }, { day: 'Thu', date: 15 }, { day: 'Fri', date: 16 },
-  { day: 'Sat', date: 17 }, { day: 'Sun', date: 18 }, { day: 'Mon', date: 19 },
-];
+function haversineKm(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
+  const rad = Math.PI / 180;
+  const dLat = (b.latitude - a.latitude) * rad;
+  const dLon = (b.longitude - a.longitude) * rad;
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(s));
+}
+
+// Rough ETA from straight-line distance — no Directions API wired up, so this assumes
+// a ~20km/h average city driving speed (Dhaka traffic) rather than showing a fake fixed value.
+function estimateTravelEta(distanceKm: number) {
+  const minutes = Math.max(1, Math.round((distanceKm / 20) * 60));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const remMin = minutes % 60;
+  return remMin > 0 ? `${hours}h ${remMin}m` : `${hours}h`;
+}
+
+const REVIEWS_PAGE_SIZE = 4;
+
+function next7Days() {
+  const now = new Date();
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    return {
+      day: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      date: d.getDate(),
+      iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+    };
+  });
+}
 
 export default function GroundDetailsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const [venue, setVenue] = useState<Venue | null>(null);
+  const [pitches, setPitches] = useState<Pitch[]>([]);
+  const [selectedPitchId, setSelectedPitchId] = useState<string | null>(null);
   const [slots, setSlots] = useState<SlotModel[]>([]);
   const [venueReviews, setVenueReviews] = useState<ReviewModel[]>([]);
+  const [reviewPage, setReviewPage] = useState(1);
+  const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
   const [activeImg, setActiveImg] = useState(0);
   const [dateIdx, setDateIdx] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [fav, setFav] = useState(false);
   const [slotOverrides, setSlotOverrides] = useState<Record<string, SlotStatus>>({});
+  const [distanceKm, setDistanceKm] = useState<number | null>(null);
 
-  const today = new Date();
-  const dateStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const dates = useMemo(next7Days, []);
+  const dateStr = dates[dateIdx]?.iso ?? dates[0].iso;
 
   useEffect(() => {
     DataService.getVenue(route.params.venueId)
-      .then(({ venue: v, pitches }) => {
+      .then(({ venue: v, pitches: p }) => {
         setVenue(v);
-        const pitchId = pitches?.[0]?._id ?? pitches?.[0]?.pitchId ?? '';
-        if (pitchId) {
-          DataService.getSlots(v.venueId ?? v._id, pitchId, dateStr)
-            .then((s) => { setSlots(s); if (s.length > 0) setSelectedSlot(s[0].slotId); })
-            .catch(() => {});
-        }
-        DataService.getReviews(v.venueId ?? v._id).then(setVenueReviews).catch(() => {});
+        setPitches(p);
+        setSelectedPitchId(p[0]?.pitchId ?? null);
+        setFav(!!v.isFavorited);
       })
       .catch(() => {});
+    setReviewPage(1);
+    DataService.getReviews(route.params.venueId, 1, REVIEWS_PAGE_SIZE).then(setVenueReviews).catch(() => {});
   }, [route.params.venueId]);
+
+  const loadMoreReviews = () => {
+    if (loadingMoreReviews) return;
+    setLoadingMoreReviews(true);
+    const nextPage = reviewPage + 1;
+    DataService.getReviews(route.params.venueId, nextPage, REVIEWS_PAGE_SIZE)
+      .then((more: ReviewModel[]) => {
+        setVenueReviews((prev) => {
+          const seen = new Set(prev.map((r) => r.reviewId));
+          return [...prev, ...more.filter((r) => !seen.has(r.reviewId))];
+        });
+        setReviewPage(nextPage);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingMoreReviews(false));
+  };
+
+  // Re-fetch slots whenever the player switches pitch (each pitch has its own slot grid/pricing) or date.
+  useEffect(() => {
+    if (!venue || !selectedPitchId) return;
+    DataService.getSlots(venue.venueId, selectedPitchId, dateStr)
+      .then((s) => setSlots(s))
+      .catch(() => {});
+  }, [venue?.venueId, selectedPitchId, dateStr]);
+
+  useEffect(() => {
+    setSelectedSlot(slots.find((s) => s.status === 'available')?.slotId ?? slots[0]?.slotId ?? null);
+  }, [slots]);
 
   useEffect(() => {
     if (!venue) return;
-    joinVenueRoom(venue.venueId ?? (venue as any)._id);
+    joinVenueRoom(venue.venueId);
     const unsub = onSlotUpdate(({ slotId, status }) => {
       setSlotOverrides((prev) => ({ ...prev, [slotId]: status as SlotStatus }));
     });
     return () => {
-      leaveVenueRoom(venue.venueId ?? (venue as any)._id);
+      leaveVenueRoom(venue.venueId);
       unsub();
     };
-  }, [venue?.venueId ?? (venue as any)?._id]);
+  }, [venue?.venueId]);
+
+  // Distance uses the device's current location — the backend only computes distanceKm
+  // when lat/lng query params are sent, which this screen doesn't have a reason to plumb through.
+  useEffect(() => {
+    if (!venue) return;
+    (async () => {
+      try {
+        let { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          ({ status } = await Location.requestForegroundPermissionsAsync());
+        }
+        if (status !== 'granted') return;
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        setDistanceKm(haversineKm({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }, venue.location));
+      } catch {
+        // Simulator / GPS unavailable — just hide the distance row below.
+      }
+    })();
+  }, [venue?.venueId]);
 
   if (!venue) return <View style={styles.screen} />;
 
+  const selectedPitch = pitches.find((p) => p.pitchId === selectedPitchId);
   const chosen = slots.find((s) => s.slotId === selectedSlot);
 
   const onShare = () =>
     Share.share({
       message: `Check out ${venue.name} on Eturf — ${venue.address}. Book your slot now! ⚽`,
     }).catch(() => {});
+
+  const toggleFavorite = () => {
+    const next = !fav;
+    setFav(next);
+    (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
+      setFav(!next),
+    );
+  };
 
   const { latitude, longitude } = venue.location;
   const openMaps = () => {
@@ -114,7 +205,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             </TouchableOpacity>
             <View style={styles.galleryActions}>
               <TouchableOpacity style={styles.circleBtn} onPress={onShare}><Icon name="share-social-outline" size={20} color={Colors.white} /></TouchableOpacity>
-              <TouchableOpacity style={styles.circleBtn} onPress={() => setFav((f) => !f)}>
+              <TouchableOpacity style={styles.circleBtn} onPress={toggleFavorite}>
                 <Icon name={fav ? 'heart' : 'heart-outline'} size={20} color={fav ? Colors.error : Colors.white} />
               </TouchableOpacity>
             </View>
@@ -143,7 +234,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             <Icon name="location-outline" size={16} color={Colors.primary} />
             <Text style={styles.locLink}>{venue.address}</Text>
           </View>
-          <Text style={styles.distance}>{venue.distanceKm} km away</Text>
+          {distanceKm !== null && <Text style={styles.distance}>{distanceKm.toFixed(1)} km away</Text>}
 
           {/* Amenities */}
           <SectionLabel style={styles.section}>Amenities</SectionLabel>
@@ -153,21 +244,39 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                 <View style={styles.amenityIcon}>
                   <Icon name={AMENITY_ICONS[a] ?? 'ellipse-outline'} size={20} color={Colors.primary} />
                 </View>
-                <Text style={styles.amenityLabel}>{AMENITY_LABELS[a]}</Text>
+                <Text style={styles.amenityLabel} numberOfLines={2}>{amenityLabel(a)}</Text>
               </View>
             ))}
           </View>
 
+          {/* Pitch picker */}
+          <SectionLabel style={styles.section}>Select Pitch</SectionLabel>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pitchRow}>
+            {pitches.map((p) => {
+              const sel = p.pitchId === selectedPitchId;
+              return (
+                <TouchableOpacity
+                  key={p.pitchId}
+                  onPress={() => setSelectedPitchId(p.pitchId)}
+                  style={[styles.pitchCard, sel && styles.pitchCardSel]}
+                >
+                  <Text style={[styles.pitchName, sel && styles.dateTextSel]}>{p.name}</Text>
+                  <Text style={[styles.pitchType, sel && styles.dateTextSel]}>{p.type} · {p.surface}</Text>
+                  <Text style={[styles.pitchPrice, sel && styles.dateTextSel]}>৳{p.defaultDayRate.toLocaleString()}/hr</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
           {/* Date picker */}
           <View style={styles.sectionHeaderRow}>
             <SectionLabel>Select Date</SectionLabel>
-            <TouchableOpacity style={styles.monthBtn}>
-              <Text style={styles.monthText}>Jun 2026</Text>
-              <Icon name="chevron-down" size={14} color={Colors.textSecondary} />
-            </TouchableOpacity>
+            <View style={styles.monthBtn}>
+              <Text style={styles.monthText}>{new Date(dateStr).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</Text>
+            </View>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateRow}>
-            {DATES.map((d, i) => {
+            {dates.map((d, i) => {
               const sel = i === dateIdx;
               return (
                 <TouchableOpacity key={i} onPress={() => setDateIdx(i)} style={[styles.dateCard, sel && styles.dateCardSel]}>
@@ -220,10 +329,14 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             </View>
           </TouchableOpacity>
           <View style={styles.dirRow}>
-            <View style={styles.dirLeft}>
-              <Icon name="walk-outline" size={15} color={Colors.textSecondary} />
-              <Text style={styles.dirText}>15 min from current location</Text>
-            </View>
+            {distanceKm !== null ? (
+              <View style={styles.dirLeft}>
+                <Icon name="car-outline" size={15} color={Colors.textSecondary} />
+                <Text style={styles.dirText}>~{estimateTravelEta(distanceKm)} from current location</Text>
+              </View>
+            ) : (
+              <View />
+            )}
             <TouchableOpacity onPress={openDirections} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Text style={styles.dirLink}>Get Directions</Text>
             </TouchableOpacity>
@@ -257,6 +370,16 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
               </View>
             ))
           )}
+          {venueReviews.length < venue.totalReviews && (
+            <Button
+              label={loadingMoreReviews ? 'Loading…' : 'See More Reviews'}
+              onPress={loadMoreReviews}
+              loading={loadingMoreReviews}
+              variant="secondary"
+              size="sm"
+              style={styles.seeMoreBtn}
+            />
+          )}
         </View>
       </ScrollView>
 
@@ -264,13 +387,13 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
       <View style={[styles.bookBar, { paddingBottom: Math.max(insets.bottom - Spacing[4], Spacing[3]) }]}>
         <View>
           <Text style={styles.totalLabel}>Total Price</Text>
-          <Text style={styles.totalPrice}>৳{(chosen?.price ?? venue.dayRate).toLocaleString()}<Text style={styles.totalUnit}> /1 hour</Text></Text>
+          <Text style={styles.totalPrice}>৳{(chosen?.price ?? selectedPitch?.defaultDayRate ?? venue.dayRate).toLocaleString()}<Text style={styles.totalUnit}> /1 hour</Text></Text>
         </View>
         <Button
           label="Book Now"
           onPress={() => navigation.navigate('BookingCheckout', {
-            venueId: venue.venueId ?? (venue as any)._id,
-            pitchId: (chosen as any)?.pitchId ?? '',
+            venueId: venue.venueId,
+            pitchId: selectedPitchId ?? '',
             slotId: chosen?.slotId ?? slots[0]?.slotId ?? '',
             date: dateStr,
           })}
@@ -293,6 +416,7 @@ function Legend({ color, label, filled }: { color: string; label: string; filled
 }
 
 const SLOT_W = (width - Spacing[5] * 2 - Spacing[3] * 2) / 3;
+const AMENITY_W = (width - Spacing[5] * 2 - Spacing[4] * 3) / 4;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
@@ -323,10 +447,17 @@ const styles = StyleSheet.create({
   monthBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   monthText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
 
-  amenities: { flexDirection: 'row', justifyContent: 'space-between' },
-  amenity: { alignItems: 'center', flex: 1 },
+  amenities: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing[4] },
+  amenity: { alignItems: 'center', width: AMENITY_W },
   amenityIcon: { width: 56, height: 56, borderRadius: BorderRadius.full, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[2] },
-  amenityLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textSecondary },
+  amenityLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textSecondary, textAlign: 'center' },
+
+  pitchRow: { gap: Spacing[3], paddingRight: Spacing[4] },
+  pitchCard: { minWidth: 130, paddingVertical: Spacing[3], paddingHorizontal: Spacing[4], borderRadius: BorderRadius.lg, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.borderLight },
+  pitchCardSel: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  pitchName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
+  pitchType: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 2, textTransform: 'capitalize' },
+  pitchPrice: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary, marginTop: Spacing[2] },
 
   dateRow: { gap: Spacing[2], paddingRight: Spacing[4] },
   dateCard: { width: 64, paddingVertical: Spacing[3], borderRadius: BorderRadius.lg, backgroundColor: Colors.card, alignItems: 'center', borderWidth: 1, borderColor: Colors.borderLight },
@@ -369,6 +500,7 @@ const styles = StyleSheet.create({
   reviewName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   reviewMeta: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 1 },
   reviewComment: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
+  seeMoreBtn: { marginTop: Spacing[2] },
 
   bookBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,

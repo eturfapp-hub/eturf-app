@@ -15,6 +15,10 @@ import { useAuthStore } from '../../../store/authStore';
 
 type Props = PlayerHomeScreenProps<'BookingConfirm'>;
 
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  bkash: 'bKash', nagad: 'Nagad', card: 'Card', cash: 'Cash',
+};
+
 function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   if (isNaN(d.getTime())) return iso;
@@ -119,8 +123,8 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
             <View style={styles.payRow}>
               <Text style={styles.payLabel}>Payment Method</Text>
               <View style={styles.payVal}>
-                <View style={styles.bkashTag}><Text style={styles.bkashText}>bKash</Text></View>
-                <Text style={styles.payRef}>{booking.paymentRef ?? '********8392'}</Text>
+                <View style={styles.bkashTag}><Text style={styles.bkashText}>{PAYMENT_METHOD_LABELS[booking.paymentMethod] ?? booking.paymentMethod}</Text></View>
+                <Text style={styles.payRef}>{booking.paymentRef ?? '—'}</Text>
               </View>
             </View>
             <View style={styles.payRow}>

@@ -39,9 +39,10 @@ export const MockDataService = {
   getCurrentUser: () => delay(currentUser),
   updateProfile: (data: { name?: string; email?: string; city?: string }) =>
     delay({ ...currentUser, ...data }),
+  uploadAvatar: (localUri: string) => delay({ ...currentUser, avatar: { url: localUri, publicId: '' } }),
 
   // ─── Venues ─────────────────────────────────────────────────────────────────
-  getVenues: (_params?: { city?: string; minRating?: number; sort?: string }) =>
+  getVenues: (_params?: { city?: string; minRating?: number; sort?: string; format?: string; date?: string; time?: string }) =>
     delay(venues),
   getVenue: (venueId: string) => {
     const venue = venues.find((v) => v.venueId === venueId) ?? venues[0];
@@ -53,8 +54,10 @@ export const MockDataService = {
   },
   getSlots: (venueId: string, pitchId: string, date: string) =>
     delay(slotsForDate(venueId, pitchId, date)),
-  getReviews: (venueId: string, _page = 1) =>
-    delay(reviews.filter((r) => r.venueId === venueId)),
+  getReviews: (venueId: string, page = 1, limit = 10) => {
+    const all = reviews.filter((r) => r.venueId === venueId);
+    return delay(all.slice((page - 1) * limit, page * limit));
+  },
 
   // ─── Bookings ────────────────────────────────────────────────────────────────
   getBookings: (status?: 'upcoming' | 'past') => {
@@ -85,9 +88,16 @@ export const MockDataService = {
     favorites = favorites.filter((id) => id !== venueId);
     return delay(undefined);
   },
-  getMilestones: () => delay({ milestones, totalPoints: currentUser.totalPoints }),
+  getMilestones: () => {
+    const points = currentUser.totalPoints;
+    const totalBookings = currentUser.totalBookings;
+    const reversed = [...milestones].reverse();
+    const currentTier = reversed.find((t) => totalBookings >= t.minBookings && points >= t.minPoints) ?? milestones[0];
+    const nextTier = milestones[milestones.indexOf(currentTier) + 1] ?? null;
+    return delay({ points, totalBookings, currentTier, nextTier, tiers: milestones });
+  },
   getOffers: () => delay(offers),
-  getReferral: () => delay({ code: currentUser.referralCode, invited: 3, earned: 60 }),
+  getReferral: () => delay({ referralCode: currentUser.referralCode, totalReferrals: 3, rewardedReferrals: 3, pendingReferrals: 0 }),
   getNotifications: () => delay(notifications),
   getUnreadCount: () => delay(notifications.filter((n) => !n.isRead).length),
   markNotificationsRead: () => delay(undefined),
