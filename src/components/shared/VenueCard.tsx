@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, FlatList, Pressable } from 'react-native';
 import { Colors } from '../../theme/colors';
 import { Typography } from '../../theme/typography';
 import { BorderRadius, Spacing } from '../../theme/spacing';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
+import { DataService } from '../../services/data.service';
 import type { Venue } from '../../types/models';
 
 interface VenueCardProps {
@@ -15,9 +16,19 @@ interface VenueCardProps {
 const badgeText: Record<string, string> = { popular: 'POPULAR', open_now: 'OPEN NOW' };
 
 export function VenueCard({ venue, onPress }: VenueCardProps) {
-  const [fav, setFav] = useState(false);
+  const [fav, setFav] = useState(!!venue.isFavorited);
   const [imageWidth, setImageWidth] = useState(0);
   const [activeImage, setActiveImage] = useState(0);
+
+  useEffect(() => setFav(!!venue.isFavorited), [venue.venueId, venue.isFavorited]);
+
+  const toggleFavorite = () => {
+    const next = !fav;
+    setFav(next);
+    (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
+      setFav(!next),
+    );
+  };
 
   const images = venue.images?.length ? venue.images : [venue.coverImage];
 
@@ -56,7 +67,7 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
           <Text style={styles.ratingText}>{venue.avgRating.toFixed(1)}</Text>
         </View>
 
-        <TouchableOpacity style={styles.heart} onPress={() => setFav((f) => !f)} hitSlop={hit}>
+        <TouchableOpacity style={styles.heart} onPress={toggleFavorite} hitSlop={hit}>
           <Icon name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? Colors.error : Colors.white} />
         </TouchableOpacity>
 

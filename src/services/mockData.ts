@@ -220,12 +220,14 @@ export const friends: MockFriend[] = [
 ];
 
 // ── Points & Milestones ──────────────────────────────────────────────────────────
-export interface Milestone { tier: string; threshold: number; reward: string; reached: boolean; }
+// Mirrors the backend's MILESTONE_TIERS (profile.controller.ts) so mock mode matches production shape.
+export interface Milestone { tier: string; minBookings: number; minPoints: number; badge: string; }
 export const milestones: Milestone[] = [
-  { tier: 'Rookie',    threshold: 0,    reward: 'Welcome bonus',        reached: true },
-  { tier: 'Striker',   threshold: 500,  reward: 'BDT 50 off next game', reached: true },
-  { tier: 'Pro',       threshold: 1000, reward: 'Free 1-hour booking',  reached: true },
-  { tier: 'Legend',    threshold: 2000, reward: 'VIP support + perks',  reached: false },
+  { tier: 'Bronze',   minBookings: 0,  minPoints: 0,    badge: '🥉' },
+  { tier: 'Silver',   minBookings: 5,  minPoints: 100,  badge: '🥈' },
+  { tier: 'Gold',     minBookings: 15, minPoints: 300,  badge: '🥇' },
+  { tier: 'Platinum', minBookings: 30, minPoints: 600,  badge: '💎' },
+  { tier: 'Legend',   minBookings: 50, minPoints: 1000, badge: '🏆' },
 ];
 
 // ── Offers ────────────────────────────────────────────────────────────────────────

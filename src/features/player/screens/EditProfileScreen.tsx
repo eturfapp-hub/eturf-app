@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerProfileScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -11,6 +11,8 @@ import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useAuthStore } from '../../../store/authStore';
 import { useProfilePhoto } from '../../../hooks/useProfilePhoto';
+import { DataService } from '../../../services/data.service';
+import { mapBackendUser } from '../../../services/auth.service';
 
 type Props = PlayerProfileScreenProps<'EditProfile'>;
 
@@ -44,21 +46,25 @@ export default function EditProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { user, setUser } = useAuthStore();
   const [name, setName] = useState(user?.name ?? '');
-  const [phone, setPhone] = useState(user?.phone ?? '');
   const [city, setCity] = useState(user?.city ?? '');
+  const [saving, setSaving] = useState(false);
   const { photo, pickPhoto } = useProfilePhoto(user?.profilePhoto);
 
-  const save = () => {
-    if (user) {
-      setUser({
-        ...user,
-        name: name.trim() || user.name,
-        phone,
-        city,
-        profilePhoto: photo ?? undefined,
-      });
+  const save = async () => {
+    if (!user) { navigation.goBack(); return; }
+    setSaving(true);
+    try {
+      if (photo && photo !== user.profilePhoto) {
+        await DataService.uploadAvatar(photo);
+      }
+      const updated = await DataService.updateProfile({ name: name.trim() || user.name, city });
+      setUser(mapBackendUser(updated));
+      navigation.goBack();
+    } catch {
+      Alert.alert('Could not save changes', 'Please try again.');
+    } finally {
+      setSaving(false);
     }
-    navigation.goBack();
   };
 
   return (
@@ -80,7 +86,7 @@ export default function EditProfileScreen({ navigation }: Props) {
 
         <Field label="Full Name" icon="person-outline" value={name} onChange={setName} />
         <Field label="Email Address" icon="mail-outline" value={(user as any)?.email ?? ''} locked helper="Email cannot be changed after registration" />
-        <Field label="Phone Number" icon="call-outline" value={phone} onChange={setPhone} keyboardType="phone-pad" />
+        <Field label="Phone Number" icon="call-outline" value={user?.phone ?? ''} locked helper="Phone number changes require verification — not available here yet" />
         <Field label="City" icon="location-outline" value={city} onChange={setCity} />
       </ScrollView>
 
@@ -90,6 +96,7 @@ export default function EditProfileScreen({ navigation }: Props) {
           size="lg"
           leftIcon={<Icon name="checkmark-circle" size={20} color={Colors.white} />}
           onPress={save}
+          loading={saving}
         />
       </View>
     </View>

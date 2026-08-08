@@ -10,13 +10,14 @@ export function mapBackendUser(u: any): AuthUser {
     uid: u._id,
     phone: u.phone ?? '',
     name: u.name ?? '',
-    profilePhoto: u.profilePhoto,
+    profilePhoto: u.avatar?.url,
     role: u.role,
     city: u.city,
     referralCode: u.referralCode ?? '',
     totalPoints: u.totalPoints ?? 0,
     totalBookings: u.totalBookings ?? 0,
-    hasOwnerAccount: u.hasOwnerAccount ?? false,
+    // Backend removed the standalone hasOwnerAccount field — owner status is role === 'owner' now.
+    hasOwnerAccount: u.role === 'owner',
   };
 }
 

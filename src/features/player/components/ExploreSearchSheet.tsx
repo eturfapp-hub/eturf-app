@@ -12,24 +12,45 @@ import { useAuthStore } from '../../../store/authStore';
 import { BrandAssets } from '../../../theme/brand';
 
 const SIZES = ['5v5', '7v7', '11v11'] as const;
+const FORMAT_BY_SIZE: Record<string, string> = { '5v5': '5-a-side', '7v7': '7-a-side', '11v11': '11-a-side' };
 
-function SelectorRow({ label, value, icon }: { label: string; value: string; icon: IconName }) {
+const TIME_PRESETS = [
+  { label: 'Any time', value: undefined as string | undefined },
+  { label: 'Morning', value: '08:00' },
+  { label: 'Afternoon', value: '14:00' },
+  { label: 'Evening', value: '19:00' },
+];
+
+function next7Days() {
+  const now = new Date();
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    return {
+      label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }),
+      iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+    };
+  });
+}
+
+function SelectorRow({ label, value, icon, onPress, expanded }: { label: string; value: string; icon: IconName; onPress?: () => void; expanded?: boolean }) {
   return (
-    <TouchableOpacity activeOpacity={0.7} style={styles.selector}>
+    <TouchableOpacity activeOpacity={onPress ? 0.7 : 1} style={styles.selector} onPress={onPress} disabled={!onPress}>
       <View style={{ flex: 1 }}>
         <SectionLabel>{label}</SectionLabel>
         <Text style={styles.selectorValue}>{value}</Text>
       </View>
-      <Icon name={icon} size={20} color={Colors.textSecondary} />
+      <Icon name={expanded ? 'chevron-up' : icon} size={20} color={Colors.textSecondary} />
     </TouchableOpacity>
   );
 }
+
+export type ExploreSearchFilters = { format?: string; date?: string; time?: string };
 
 type Props = {
   visible: boolean;
   initialQuery: string;
   onClose: () => void;
-  onSearch: (query: string) => void;
+  onSearch: (query: string, filters: ExploreSearchFilters) => void;
 };
 
 export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }: Props) {
@@ -38,10 +59,23 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
   const [type, setType] = useState<string>('All Types');
   const [typeOpen, setTypeOpen] = useState(false);
   const [query, setQuery] = useState(initialQuery);
+  const [dateOpen, setDateOpen] = useState(false);
+  const [dateIdx, setDateIdx] = useState(0);
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [timeIdx, setTimeIdx] = useState(0);
+  const dates = React.useMemo(next7Days, []);
 
   const selectType = (t: string) => {
     setType(t);
     setTypeOpen(false);
+  };
+
+  const runSearch = () => {
+    onSearch(query, {
+      format: FORMAT_BY_SIZE[type],
+      date: dates[dateIdx]?.iso,
+      time: TIME_PRESETS[timeIdx]?.value,
+    });
   };
 
   useEffect(() => { if (visible) setQuery(initialQuery); }, [visible, initialQuery]);
@@ -85,7 +119,7 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
                 returnKeyType="search"
                 autoCorrect={false}
                 autoFocus
-                onSubmitEditing={() => onSearch(query)}
+                onSubmitEditing={runSearch}
               />
               {query.length > 0 && (
                 <TouchableOpacity onPress={() => setQuery('')} hitSlop={hit}>
@@ -93,13 +127,56 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
                 </TouchableOpacity>
               )}
             </View>
-            <SelectorRow label="Location" value="Select Area" icon="location-outline" />
-            <SelectorRow label="Date"     value="Today"       icon="calendar-outline" />
-            <SelectorRow label="Time"     value="Any time"    icon="time-outline" />
+
+            {/* Only Sylhet is live for now — nothing to pick, so this is an honest label, not a fake selector. */}
+            <SelectorRow label="Location" value="Sylhet, Bangladesh" icon="location-outline" />
+
+            <View style={styles.typeBox}>
+              <SelectorRow
+                label="Date"
+                value={dates[dateIdx]?.label ?? 'Today'}
+                icon="calendar-outline"
+                expanded={dateOpen}
+                onPress={() => { setDateOpen((o) => !o); setTimeOpen(false); setTypeOpen(false); }}
+              />
+              {dateOpen && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dropdown} contentContainerStyle={styles.chipRow}>
+                  {dates.map((d, i) => (
+                    <TouchableOpacity
+                      key={d.iso}
+                      style={[styles.dateChip, i === dateIdx && styles.dateChipActive]}
+                      onPress={() => { setDateIdx(i); setDateOpen(false); }}
+                    >
+                      <Text style={[styles.dateChipText, i === dateIdx && styles.dateChipTextActive]}>{d.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+
+            <View style={styles.typeBox}>
+              <SelectorRow
+                label="Time"
+                value={TIME_PRESETS[timeIdx]?.label ?? 'Any time'}
+                icon="time-outline"
+                expanded={timeOpen}
+                onPress={() => { setTimeOpen((o) => !o); setDateOpen(false); setTypeOpen(false); }}
+              />
+              {timeOpen && (
+                <View style={styles.dropdown}>
+                  {TIME_PRESETS.map((t, i) => (
+                    <TouchableOpacity key={t.label} style={styles.dropdownRow} activeOpacity={0.7} onPress={() => { setTimeIdx(i); setTimeOpen(false); }}>
+                      <Text style={[styles.dropdownText, i === timeIdx && styles.dropdownTextActive]}>{t.label}</Text>
+                      {i === timeIdx && <Icon name="checkmark" size={18} color={Colors.primary} />}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </View>
 
             {/* Pitch type dropdown */}
             <View style={styles.typeBox}>
-              <TouchableOpacity activeOpacity={0.7} style={styles.typeField} onPress={() => setTypeOpen((o) => !o)}>
+              <TouchableOpacity activeOpacity={0.7} style={styles.typeField} onPress={() => { setTypeOpen((o) => !o); setDateOpen(false); setTimeOpen(false); }}>
                 <View style={{ flex: 1 }}>
                   <SectionLabel>Pitch Type</SectionLabel>
                   <Text style={styles.selectorValue}>{type}</Text>
@@ -124,7 +201,7 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
 
             <Button
               label="Search Grounds"
-              onPress={() => onSearch(query)}
+              onPress={runSearch}
               size="lg"
               rightIcon={<Icon name="arrow-forward" size={20} color={Colors.white} />}
               style={{ marginTop: Spacing[2] }}
@@ -180,4 +257,10 @@ const styles = StyleSheet.create({
   },
   dropdownText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textSecondary },
   dropdownTextActive: { fontFamily: Typography.Fonts.bodySemiBold, color: Colors.textPrimary },
+
+  chipRow: { gap: Spacing[2], paddingHorizontal: Spacing[4], paddingVertical: Spacing[3] },
+  dateChip: { paddingHorizontal: Spacing[4], paddingVertical: Spacing[2], borderRadius: BorderRadius.full, backgroundColor: Colors.sectionBg },
+  dateChipActive: { backgroundColor: Colors.primary },
+  dateChipText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+  dateChipTextActive: { fontFamily: Typography.Fonts.bodySemiBold, color: Colors.white },
 });

@@ -10,7 +10,8 @@ import type {
 } from '../types/navigation';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
-import { Icon, IconName } from '../components/ui/Icon';
+import { IconName } from '../components/ui/Icon';
+import { TabBarIcon } from '../components/ui/TabBarIcon';
 
 import OwnerDashboardScreen      from '../features/owner/screens/OwnerDashboardScreen';
 import OwnerNotificationsScreen  from '../features/owner/screens/OwnerNotificationsScreen';
@@ -92,7 +93,7 @@ function SettingsStackNavigator() {
 
 function tabIcon(active: IconName, inactive: IconName) {
   return ({ focused, color }: { focused: boolean; color: string }) => (
-    <Icon name={focused ? active : inactive} size={24} color={color} />
+    <TabBarIcon active={active} inactive={inactive} focused={focused} color={color} />
   );
 }
 
