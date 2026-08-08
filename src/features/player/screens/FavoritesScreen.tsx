@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import type { PlayerProfileScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
@@ -16,7 +17,11 @@ type Props = PlayerProfileScreenProps<'Favorites'>;
 export default function FavoritesScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [favorites, setFavorites] = useState<Venue[]>([]);
-  useEffect(() => { DataService.getFavorites().then(setFavorites).catch(() => {}); }, []);
+  useFocusEffect(
+    useCallback(() => {
+      DataService.getFavorites().then(setFavorites).catch(() => {});
+    }, []),
+  );
 
   // Jump to the Home tab's Ground Details (GroundDetails isn't in the Profile stack).
   const openVenue = (venueId: string) =>

@@ -19,7 +19,9 @@ export default function ReferralCodeScreen() {
   const [copied, setCopied] = useState(false);
   const [stats, setStats] = useState<{ invited: number; earned: number }>({ invited: 0, earned: 0 });
   useEffect(() => {
-    DataService.getReferral().then((d) => setStats({ invited: d.invited ?? 0, earned: d.earned ?? 0 })).catch(() => {});
+    DataService.getReferral()
+      .then((d) => setStats({ invited: d.totalReferrals ?? 0, earned: (d.rewardedReferrals ?? 0) * 20 }))
+      .catch(() => {});
   }, []);
 
   const copyCode = async () => {

@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
+import React, { useState, useCallback, useEffect } from 'react';
+import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, Modal, TextInput, ActivityIndicator } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Location from 'expo-location';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
-import { Icon } from '../../../components/ui/Icon';
 import { Chip } from '../../../components/ui/Chip';
 import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { VenueCard } from '../../../components/shared/VenueCard';
-import { ExploreSearchSheet } from '../components/ExploreSearchSheet';
+import { ExploreSearchSheet, type ExploreSearchFilters } from '../components/ExploreSearchSheet';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { DataService } from '../../../services/data.service';
 import type { Venue } from '../../../types/models';
@@ -20,6 +21,31 @@ type Props = PlayerHomeScreenProps<'Home'>;
 const FILTERS = ['Near Me', 'Price', 'Size (5v5)', 'Rating'] as const;
 const SORTS = ['Recommended', 'Nearest', 'Price: Low to High', 'Top Rated'] as const;
 const SIZES = ['All', '5v5', '7v7', '11v11'] as const;
+// TEMP: only Sylhet is live for now — add Dhaka/Chattogram back once they launch.
+const QUICK_CITIES = [{ label: 'Sylhet', query: 'Sylhet, Bangladesh' }];
+
+type IconName =
+  | 'location'
+  | 'chevron-down'
+  | 'notifications-outline'
+  | 'search'
+  | 'close-circle'
+  | 'options-outline'
+  | 'close';
+
+const ICON_MAP: Record<IconName, string> = {
+  location: '📍',
+  'chevron-down': '⌄',
+  'notifications-outline': '🔔',
+  search: '🔍',
+  'close-circle': '✕',
+  'options-outline': '⋮',
+  close: '✕',
+};
+
+function Icon({ name, size = 18, color = Colors.textPrimary, style }: { name: IconName; size?: number; color?: string; style?: any }) {
+  return <Text style={[{ fontSize: size, color }, style]}>{ICON_MAP[name] ?? '◯'}</Text>;
+}
 
 export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -27,12 +53,84 @@ export default function HomeScreen({ navigation }: Props) {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [locationLabel, setLocationLabel] = useState('Sylhet, Bangladesh');
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [locationQuery, setLocationQuery] = useState('');
+  const [locatingGPS, setLocatingGPS] = useState(false);
+  const [searchingLocation, setSearchingLocation] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
 
-  useEffect(() => { DataService.getVenues().then(setVenues).catch(() => {}); }, []);
+  // Refetch on focus (not just mount) so favoriting a venue on GroundDetails is reflected here on return.
+  useFocusEffect(
+    useCallback(() => {
+      DataService.getVenues().then(setVenues).catch(() => {});
+    }, []),
+  );
+
+  const applyCoords = async (latitude: number, longitude: number) => {
+    const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
+    const label = [place?.city ?? place?.subregion, place?.country].filter(Boolean).join(', ');
+    if (label) setLocationLabel(label);
+  };
+
+  const useCurrentLocation = async () => {
+    setLocatingGPS(true);
+    setLocationError(null);
+    try {
+      let { status } = await Location.getForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        ({ status } = await Location.requestForegroundPermissionsAsync());
+      }
+      if (status !== 'granted') {
+        setLocationError('Location permission denied');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      await applyCoords(pos.coords.latitude, pos.coords.longitude);
+      setLocationPickerOpen(false);
+      setLocationQuery('');
+    } catch {
+      setLocationError('Could not detect your location');
+    } finally {
+      setLocatingGPS(false);
+    }
+  };
+
+  const searchLocation = async (text?: string) => {
+    const q = (text ?? locationQuery).trim();
+    if (!q) return;
+    setSearchingLocation(true);
+    setLocationError(null);
+    try {
+      const results = await Location.geocodeAsync(q);
+      if (results.length === 0) {
+        setLocationError(`Couldn't find "${q}"`);
+        return;
+      }
+      await applyCoords(results[0].latitude, results[0].longitude);
+      setLocationPickerOpen(false);
+      setLocationQuery('');
+    } catch {
+      setLocationError('Search failed — try again');
+    } finally {
+      setSearchingLocation(false);
+    }
+  };
+
+  // Detect location on first mount only — after that, the player is in control via the picker.
+  useEffect(() => {
+    useCurrentLocation();
+  }, []);
 
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<string>('Recommended');
   const [size, setSize] = useState<string>('All');
+
+  const handleExploreSearch = (value: string, filters: ExploreSearchFilters) => {
+    setQuery(value);
+    setSearchOpen(false);
+    DataService.getVenues(filters).then(setVenues).catch(() => {});
+  };
 
   const q = query.trim().toLowerCase();
   const filteredVenues = q
@@ -57,9 +155,9 @@ export default function HomeScreen({ navigation }: Props) {
             <View style={styles.topRow}>
               <View>
                 <SectionLabel>Location</SectionLabel>
-                <TouchableOpacity style={styles.locRow} activeOpacity={0.7}>
+                <TouchableOpacity style={styles.locRow} activeOpacity={0.7} onPress={() => setLocationPickerOpen(true)}>
                   <Icon name="location" size={18} color={Colors.primary} />
-                  <Text style={styles.locText}>Dhaka, Bangladesh</Text>
+                  <Text style={styles.locText}>{locationLabel}</Text>
                   <Icon name="chevron-down" size={16} color={Colors.textSecondary} />
                 </TouchableOpacity>
               </View>
@@ -128,7 +226,7 @@ export default function HomeScreen({ navigation }: Props) {
         visible={searchOpen}
         initialQuery={query}
         onClose={() => setSearchOpen(false)}
-        onSearch={(value) => { setQuery(value); setSearchOpen(false); }}
+        onSearch={handleExploreSearch}
       />
 
       {/* Filter sheet */}
@@ -163,6 +261,52 @@ export default function HomeScreen({ navigation }: Props) {
               <View style={styles.applyBtn}>
                 <Button label="Apply" onPress={() => setFilterOpen(false)} />
               </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Location picker sheet */}
+      <Modal transparent visible={locationPickerOpen} animationType="slide" onRequestClose={() => setLocationPickerOpen(false)}>
+        <View style={styles.backdrop}>
+          <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setLocationPickerOpen(false)} />
+          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing[5]) }]}>
+            <View style={styles.sheetGrabber} />
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>Change Location</Text>
+              <TouchableOpacity onPress={() => setLocationPickerOpen(false)} hitSlop={hit}><Icon name="close" size={22} color={Colors.textPrimary} /></TouchableOpacity>
+            </View>
+
+            <View style={styles.locSearchRow}>
+              <Icon name="search" size={18} color={Colors.textTertiary} />
+              <TextInput
+                style={styles.locSearchInput}
+                placeholder="Search for a city or area"
+                placeholderTextColor={Colors.textTertiary}
+                value={locationQuery}
+                onChangeText={(t) => { setLocationQuery(t); setLocationError(null); }}
+                onSubmitEditing={() => searchLocation()}
+                returnKeyType="search"
+                autoFocus
+              />
+              {searchingLocation && <ActivityIndicator size="small" color={Colors.primary} />}
+            </View>
+            {locationError && <Text style={styles.locError}>{locationError}</Text>}
+
+            <TouchableOpacity style={styles.currentLocBtn} onPress={useCurrentLocation} disabled={locatingGPS}>
+              {locatingGPS ? (
+                <ActivityIndicator size="small" color={Colors.primary} />
+              ) : (
+                <Icon name="location" size={16} color={Colors.primary} />
+              )}
+              <Text style={styles.currentLocText}>Use my current location</Text>
+            </TouchableOpacity>
+
+            <SectionLabel style={styles.groupLabel}>Popular cities</SectionLabel>
+            <View style={styles.optionWrap}>
+              {QUICK_CITIES.map((c) => (
+                <Chip key={c.label} label={c.label} onPress={() => searchLocation(c.query)} style={styles.option} />
+              ))}
             </View>
           </View>
         </View>
@@ -214,4 +358,15 @@ const styles = StyleSheet.create({
   sheetActions: { flexDirection: 'row', gap: Spacing[3], marginTop: Spacing[5] },
   resetBtn: { flex: 1 },
   applyBtn: { flex: 2 },
+
+  // Location picker sheet
+  locSearchRow: {
+    flexDirection: 'row', alignItems: 'center', gap: Spacing[2],
+    backgroundColor: Colors.sectionBg, borderRadius: BorderRadius.xl,
+    paddingHorizontal: Spacing[4], height: 50,
+  },
+  locSearchInput: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  locError: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.error, marginTop: Spacing[2] },
+  currentLocBtn: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], marginTop: Spacing[4], paddingVertical: Spacing[2] },
+  currentLocText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
 });

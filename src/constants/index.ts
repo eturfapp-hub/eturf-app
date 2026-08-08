@@ -16,6 +16,9 @@ export const AMENITY_LABELS: Record<string, string> = {
   floodlights:   'Floodlights',
   water:         'Drinking Water',
   changing_room: 'Changing Room',
+  canteen:       'Canteen',
+  wifi:          'WiFi',
+  rooftop_view:  'Rooftop View',
 };
 
 export const REVIEW_CATEGORIES = [
