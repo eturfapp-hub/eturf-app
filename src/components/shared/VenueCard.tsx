@@ -89,10 +89,10 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
           <Text style={styles.location} numberOfLines={1}>{venue.address}</Text>
         </View>
 
-        <View style={[styles.availPill, venue.badge === 'open_now' ? styles.availOpen : styles.availSoon]}>
-          <View style={[styles.availDot, { backgroundColor: venue.badge === 'open_now' ? Colors.success : Colors.warning }]} />
-          <Text style={[styles.availText, { color: venue.badge === 'open_now' ? Colors.success : Colors.warning }]}>
-            Next available: {venue.nextAvailable}
+        <View style={styles.availRow}>
+          <View style={[styles.availDot, { backgroundColor: venue.badge === 'open_now' ? Colors.success : Colors.textTertiary }]} />
+          <Text style={styles.availText} numberOfLines={1}>
+            Next available: <Text style={{ color: venue.badge === 'open_now' ? Colors.success : Colors.textPrimary }}>{venue.nextAvailable}</Text>
           </Text>
         </View>
 
@@ -160,15 +160,9 @@ const styles = StyleSheet.create({
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: Spacing[3] },
   location:    { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, flex: 1 },
 
-  availPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
-    paddingHorizontal: Spacing[3], paddingVertical: Spacing[1.5],
-    borderRadius: BorderRadius.md, marginBottom: Spacing[4],
-  },
-  availSoon: { backgroundColor: Colors.warningLight },
-  availOpen: { backgroundColor: Colors.successLight },
-  availDot:  { width: 7, height: 7, borderRadius: 4 },
-  availText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm },
+  availRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing[3] },
+  availDot:  { width: 6, height: 6, borderRadius: 3 },
+  availText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
 
   footer: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   startingLabel: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: Colors.textTertiary, letterSpacing: 1, marginBottom: 2 },
