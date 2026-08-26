@@ -119,20 +119,43 @@ export const MockDataService = {
     comment: string;
   }) => delay({ ...reviews[0], ...data }),
 
-  // ─── Owner ───────────────────────────────────────────────────────────────────
+  // ─── Owner — Dashboard ────────────────────────────────────────────────────────
   getOwnerNotifications: () => delay(ownerNotifications),
+  markOwnerNotificationsRead: () => delay(undefined),
   getOwnerStats: () => delay(ownerStats),
   getOwnerRecentBookings: () => delay(ownerStats.recent),
+
+  // ─── Owner — Grounds / Pitches ────────────────────────────────────────────────
   getOwnerVenues: () => delay(venues),
-  replyToReview: (reviewId: string, message: string) => {
+  createVenue: (_data: object) => delay({ ...venues[0], _id: venues[0].venueId }),
+  updateVenue: (_venueId: string, _data: object) => delay(venues[0]),
+  uploadVenuePhotos: (_venueId: string, _localUris: string[]) => delay(venues[0]),
+  createPitch: (_venueId: string, _data: object) => delay(pitches[0]),
+  updatePitch: (_venueId: string, _pitchId: string, _data: object) => delay(pitches[0]),
+  deletePitch: (_venueId: string, _pitchId: string) => delay(undefined),
+
+  // ─── Owner — Slots ────────────────────────────────────────────────────────────
+  getOwnerSlots: (venueId: string, date: string, _pitchId?: string) =>
+    delay(slotsForDate(venueId, `${venueId}-a`, date)),
+  createSlot: (_data: object) => delay(null),
+  createBulkSlots: (_data: object) => delay({ created: 0 }),
+  updateSlot: (_slotId: string, _data: { price?: number; status?: string }) => delay(null),
+  deleteSlot: (_slotId: string) => delay(undefined),
+
+  // ─── Owner — Bookings ─────────────────────────────────────────────────────────
+  createManualBooking: (_data: object) => delay(bookings[0]),
+  getOwnerBookings: (_params?: { status?: string; search?: string; page?: number; limit?: number }) => delay(bookings),
+  getBookingReceipt: (_bookingId: string) => delay(bookings[0]),
+  notifyPlayer: (_bookingId: string, _data?: { title?: string; message?: string }) => delay(undefined),
+
+  // ─── Owner — Reviews ──────────────────────────────────────────────────────────
+  replyToReview: (_venueId: string, reviewId: string, comment: string) => {
     const review = reviews.find((r) => r.reviewId === reviewId);
-    if (review) review.ownerReply = { message, repliedAt: new Date() };
+    if (review) review.ownerReply = { message: comment, repliedAt: new Date() };
     return delay(review);
   },
-  getOwnerSlots: (venueId: string, date: string) =>
-    delay(slotsForDate(venueId, `${venueId}-a`, date)),
-  createManualBooking: (_data: object) => delay(bookings[0]),
-  getOwnerBookings: (_params?: { status?: string; search?: string }) => delay(bookings),
+
+  // ─── Owner — Reports ──────────────────────────────────────────────────────────
   getReportSummary: (_period: 'week' | 'month') =>
     delay({ revenue: ownerStats.weekRevenue, bookings: ownerStats.weekBookings, trendPct: 12 }),
   getWeeklyChart: () =>
@@ -141,7 +164,30 @@ export const MockDataService = {
     delay(venues.slice(0, 3).map((v) => ({ venueId: v.venueId, name: v.name, bookings: 42, revenue: 84500 }))),
   getTransactions: (_page = 1) =>
     delay({ transactions: ownerStats.recent, total: ownerStats.recent.length }),
+
+  // ─── Owner — Payouts ──────────────────────────────────────────────────────────
   getPayoutMethods: () => delay([]),
+  addBankAccount: (_data: object) => delay(null),
+  updateBankAccount: (_id: string, _data: object) => delay(null),
+  deleteBankAccount: (_id: string) => delay(undefined),
+  addMfsGateway: (_data: object) => delay(null),
+  updateMfsGateway: (_id: string, _data: object) => delay(null),
+  deleteMfsGateway: (_id: string) => delay(undefined),
+  setDefaultPayoutMethod: (_id: string) => delay(null),
+  getPayoutSchedule: () => delay({ cycle: 'Weekly', description: 'Every Sunday at 11:59 PM', minimumAmount: 500, etaDays: '1-3 business days' }),
+
+  // ─── Owner — Security ─────────────────────────────────────────────────────────
   getSecuritySettings: () => delay({ twoFaEnabled: false, biometricEnabled: true }),
+  toggle2FA: (_enabled: boolean) => delay(undefined),
+  toggleBiometric: (_enabled: boolean) => delay(undefined),
   getDevices: () => delay([]),
+  revokeDevice: (_deviceId: string) => delay(undefined),
+  revokeAllDevices: () => delay(undefined),
+
+  // ─── Owner — Onboarding ───────────────────────────────────────────────────────
+  getMyApplication: () => delay({ application: null }),
+  submitIdentity: (_nidName: string, _nidNumber: string, _photoUris: string[]) => delay(null),
+  submitGround: (_data: object) => delay(null),
+  submitBusinessDetails: (_data: object) => delay(null),
+  uploadTaxDocuments: (_docUris: string[]) => delay({ application: { taxDocuments: [] as string[] } }),
 };

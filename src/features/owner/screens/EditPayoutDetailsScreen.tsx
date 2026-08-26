@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -7,15 +7,40 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerSettingsScreenProps<'EditPayoutDetails'>;
 
-export default function EditPayoutDetailsScreen({ navigation }: Props) {
+export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const [holder, setHolder] = useState('RAKIB AHMED');
-  const [bankName, setBankName] = useState('STANDARD CHARTERED BANK');
-  const [accountNum, setAccountNum] = useState('8829 1104 2231');
-  const [branch, setBranch] = useState('DHAKA MAIN');
+  const { methodId } = route.params;
+  const [holder, setHolder] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [accountNum, setAccountNum] = useState('');
+  const [branch, setBranch] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    DataService.getPayoutMethods().then((methods: { _id: string; accountHolderName?: string; bankName?: string; accountNumber?: string; branchName?: string }[]) => {
+      const m = methods.find((x) => x._id === methodId);
+      if (m) {
+        setHolder(m.accountHolderName ?? '');
+        setBankName(m.bankName ?? '');
+        setAccountNum(m.accountNumber ?? '');
+        setBranch(m.branchName ?? '');
+      }
+    }).catch(() => {});
+  }, [methodId]);
+
+  const save = () => {
+    setSaving(true);
+    DataService.updateBankAccount(methodId, {
+      accountHolderName: holder, bankName, accountNumber: accountNum, branchName: branch,
+    })
+      .then(() => navigation.goBack())
+      .catch(() => Alert.alert('Could not save changes', 'Please try again.'))
+      .finally(() => setSaving(false));
+  };
 
   return (
     <View style={styles.screen}>
@@ -103,9 +128,9 @@ export default function EditPayoutDetailsScreen({ navigation }: Props) {
         </View>
 
         {/* Actions */}
-        <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85}>
+        <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} activeOpacity={0.85} onPress={save} disabled={saving}>
           <Icon name="checkmark-circle" size={20} color="#fff" />
-          <Text style={styles.saveBtnText}>Save Changes</Text>
+          <Text style={styles.saveBtnText}>{saving ? 'Saving…' : 'Save Changes'}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.goBack()} activeOpacity={0.7} style={styles.discardWrap}>
           <Text style={styles.discardLink}>Discard</Text>

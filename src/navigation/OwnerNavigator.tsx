@@ -10,8 +10,10 @@ import type {
 } from '../types/navigation';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
+import { Spacing } from '../theme/spacing';
 import { IconName } from '../components/ui/Icon';
 import { TabBarIcon } from '../components/ui/TabBarIcon';
+import { TabBarButton } from '../components/ui/TabBarButton';
 
 import OwnerDashboardScreen      from '../features/owner/screens/OwnerDashboardScreen';
 import OwnerNotificationsScreen  from '../features/owner/screens/OwnerNotificationsScreen';
@@ -97,6 +99,8 @@ function tabIcon(active: IconName, inactive: IconName) {
   );
 }
 
+const tabBarButton = (props: any) => <TabBarButton {...props} />;
+
 export default function OwnerNavigator() {
   return (
     <Tab.Navigator
@@ -107,6 +111,7 @@ export default function OwnerNavigator() {
         tabBarInactiveTintColor: Colors.textTertiary,
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: { paddingTop: 6 },
+        tabBarButton,
       }}
     >
       <Tab.Screen
@@ -141,6 +146,7 @@ const styles = StyleSheet.create({
     height: 84,
     paddingBottom: 24,
     paddingTop: 6,
+    paddingHorizontal: Spacing[4],
   },
   tabLabel: {
     fontFamily: Typography.Fonts.bodySemiBold,

@@ -1,23 +1,34 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerScreenProps<'ManualBookingSuccess'>;
 
 const ACTIONS = [
-  { icon: 'chatbubble-outline',  label: 'Message Player',   sub: 'Send booking confirmation via SMS' },
+  { icon: 'chatbubble-outline',  label: 'Message Player',   sub: 'Send booking confirmation via notification' },
   { icon: 'receipt-outline',     label: 'Print Receipt',    sub: 'Print or save as PDF' },
   { icon: 'share-social-outline',label: 'Share via WhatsApp', sub: 'Send details to player' },
-];
+] as const;
 
 export default function ManualBookingSuccessScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const { teamName, timeSlot, date, pitchName, paid } = route.params;
+  const { bookingId, teamName, timeSlot, date, pitchName, paid } = route.params;
+  const [notifying, setNotifying] = useState(false);
+
+  const runAction = (label: string) => {
+    if (label !== 'Message Player') return; // Print/Share aren't wired yet — no fabricated action.
+    setNotifying(true);
+    DataService.notifyPlayer(bookingId, { title: 'Booking Confirmed', message: `Your booking at ${pitchName} for ${timeSlot} is confirmed.` })
+      .then(() => Alert.alert('Notified', 'The player has been notified.'))
+      .catch(() => Alert.alert('Could not notify', 'Please try again.'))
+      .finally(() => setNotifying(false));
+  };
 
   return (
     <View style={styles.screen}>
@@ -43,7 +54,7 @@ export default function ManualBookingSuccessScreen({ navigation, route }: Props)
 
         <Text style={styles.successTitle}>Booking Successful!</Text>
         <Text style={styles.successSub}>
-          The slot has been reserved and the player has been notified.
+          The slot has been reserved.{route.params.bookingRef ? ` Ref: ${route.params.bookingRef}` : ''}
         </Text>
 
         {/* Booking Summary */}
@@ -75,7 +86,7 @@ export default function ManualBookingSuccessScreen({ navigation, route }: Props)
               <Text style={styles.infoLabel}>DATE</Text>
               <View style={styles.infoValueRow}>
                 <Icon name="calendar-outline" size={14} color={Colors.primary} />
-                <Text style={styles.infoValue}>{date === 'Today' ? 'Fri, Jun 14' : date}</Text>
+                <Text style={styles.infoValue}>{new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</Text>
               </View>
             </View>
           </View>
@@ -84,14 +95,20 @@ export default function ManualBookingSuccessScreen({ navigation, route }: Props)
             <Text style={styles.infoLabel}>SELECTED FACILITY</Text>
             <View style={styles.infoValueRow}>
               <Icon name="football" size={14} color={Colors.primary} />
-              <Text style={styles.infoValue}>{pitchName} · Arena Complex</Text>
+              <Text style={styles.infoValue}>{pitchName}</Text>
             </View>
           </View>
         </View>
 
         {/* Action buttons */}
         {ACTIONS.map((action, i) => (
-          <TouchableOpacity key={i} style={styles.actionRow} activeOpacity={0.8}>
+          <TouchableOpacity
+            key={i}
+            style={[styles.actionRow, action.label === 'Message Player' && notifying && { opacity: 0.6 }]}
+            activeOpacity={0.8}
+            onPress={() => runAction(action.label)}
+            disabled={action.label === 'Message Player' && notifying}
+          >
             <View style={styles.actionIcon}>
               <Icon name={action.icon as any} size={20} color={Colors.textSecondary} />
             </View>

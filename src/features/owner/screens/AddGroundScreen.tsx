@@ -1,37 +1,94 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Image, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-
-type LocationMode = 'map' | 'manual';
+import { DataService } from '../../../services/data.service';
 
 const AMENITIES = [
-  { key: 'parking',      icon: 'car-outline',    label: 'Parking',        sub: 'On-site parking available' },
-  { key: 'washroom',     icon: 'water-outline',  label: 'Washroom',       sub: 'Clean restroom facilities' },
-  { key: 'changingRoom', icon: 'shirt-outline',  label: 'Changing Room',  sub: 'Locker & changing facilities' },
-  { key: 'water',        icon: 'cafe-outline',   label: 'Drinking Water', sub: 'Purified water available' },
+  { key: 'parking',       icon: 'car-outline',   label: 'Parking',        sub: 'On-site parking available' },
+  { key: 'washroom',      icon: 'water-outline', label: 'Washroom',       sub: 'Clean restroom facilities' },
+  { key: 'changing_room', icon: 'shirt-outline', label: 'Changing Room',  sub: 'Locker & changing facilities' },
+  { key: 'water',         icon: 'cafe-outline',  label: 'Drinking Water', sub: 'Purified water available' },
 ];
 
 export default function AddGroundScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const [photo, setPhoto]               = useState<string | undefined>();
   const [name, setName]                 = useState('');
-  const [locationMode, setLocationMode] = useState<LocationMode>('map');
   const [street, setStreet]             = useState('');
   const [area, setArea]                 = useState('');
   const [city, setCity]                 = useState('');
+  const [coords, setCoords]             = useState<{ lat: number; lng: number } | undefined>();
+  const [locating, setLocating]         = useState(false);
   const [dayRate, setDayRate]           = useState('');
   const [nightRate, setNightRate]       = useState('');
   const [amenities, setAmenities]       = useState<Record<string, boolean>>({
-    parking: false, washroom: false, changingRoom: false, water: false,
+    parking: false, washroom: false, changing_room: false, water: false,
   });
+  const [saving, setSaving] = useState(false);
 
   const toggle = (key: string) => setAmenities((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const pickPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo access in Settings to add a ground photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8 });
+    if (result.canceled) return;
+    setPhoto(result.assets[0].uri);
+  };
+
+  const useCurrentLocation = async () => {
+    setLocating(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Allow location access in Settings to set your ground\'s coordinates.');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    } catch {
+      Alert.alert('Could not get location', 'Please try again.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const canSubmit = name.trim().length >= 2 && street.trim().length > 0 && city.trim().length >= 2
+    && Number(dayRate) > 0 && Number(nightRate) > 0 && !!coords;
+
+  const submit = () => {
+    if (!canSubmit || !coords) return;
+    setSaving(true);
+    DataService.createVenue({
+      name: name.trim(),
+      address: [street, area, city].filter(Boolean).join(', '),
+      addressDetails: { street: street.trim(), area: area.trim(), city: city.trim() },
+      city: city.trim(),
+      dayRate: Number(dayRate),
+      nightRate: Number(nightRate),
+      amenities: AMENITIES.filter((a) => amenities[a.key]).map((a) => a.key),
+      lat: coords.lat,
+      lng: coords.lng,
+    })
+      .then((venue: { _id: string }) => {
+        if (photo) return DataService.uploadVenuePhotos(venue._id, [photo]).catch(() => {});
+      })
+      .then(() => navigation.goBack())
+      .catch(() => Alert.alert('Could not save ground', 'Please check your details and try again.'))
+      .finally(() => setSaving(false));
+  };
 
   return (
     <View style={styles.screen}>
@@ -40,11 +97,17 @@ export default function AddGroundScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
-        {/* Photo upload placeholder */}
-        <View style={styles.photoBox}>
-          <Icon name="camera-outline" size={32} color={Colors.textTertiary} />
-          <Text style={styles.photoText}>Tap to add ground photo</Text>
-        </View>
+        {/* Photo upload */}
+        <TouchableOpacity style={styles.photoBox} activeOpacity={0.85} onPress={pickPhoto}>
+          {photo ? (
+            <Image source={{ uri: photo }} style={StyleSheet.absoluteFillObject} />
+          ) : (
+            <>
+              <Icon name="camera-outline" size={32} color={Colors.textTertiary} />
+              <Text style={styles.photoText}>Tap to add ground photo</Text>
+            </>
+          )}
+        </TouchableOpacity>
 
         <View style={styles.form}>
           {/* Ground name */}
@@ -64,55 +127,30 @@ export default function AddGroundScreen() {
 
           {/* Location */}
           <Text style={styles.sectionTitle}>Location</Text>
-          <View style={styles.segmented}>
-            <TouchableOpacity
-              style={[styles.segBtn, locationMode === 'map' && styles.segBtnActive]}
-              onPress={() => setLocationMode('map')}
-              activeOpacity={0.8}
-            >
-              <Icon name="map-outline" size={15} color={locationMode === 'map' ? '#fff' : Colors.textSecondary} />
-              <Text style={[styles.segText, locationMode === 'map' && styles.segTextActive]}>Map</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.segBtn, locationMode === 'manual' && styles.segBtnActive]}
-              onPress={() => setLocationMode('manual')}
-              activeOpacity={0.8}
-            >
-              <Icon name="create-outline" size={15} color={locationMode === 'manual' ? '#fff' : Colors.textSecondary} />
-              <Text style={[styles.segText, locationMode === 'manual' && styles.segTextActive]}>Manual</Text>
-            </TouchableOpacity>
-          </View>
-
-          {locationMode === 'map' ? (
-            <View style={styles.mapBox}>
-              <Icon name="location" size={28} color={Colors.primary} />
-              <Text style={styles.mapText}>Tap to pin location on map</Text>
-              <TouchableOpacity style={styles.confirmLocBtn} activeOpacity={0.8}>
-                <Text style={styles.confirmLocText}>Confirm Location</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <>
-              {(['Street Name', 'Area / Neighbourhood', 'City'] as const).map((lbl, i) => {
-                const vals = [street, area, city];
-                const setters = [setStreet, setArea, setCity];
-                return (
-                  <View key={lbl} style={styles.field}>
-                    <Text style={styles.fieldLabel}>{lbl}</Text>
-                    <View style={styles.fieldRow}>
-                      <TextInput
-                        style={[styles.fieldInput, { flex: 1 }]}
-                        value={vals[i]}
-                        onChangeText={setters[i]}
-                        placeholder={lbl}
-                        placeholderTextColor={Colors.textTertiary}
-                      />
-                    </View>
-                  </View>
-                );
-              })}
-            </>
-          )}
+          {(['Street Name', 'Area / Neighbourhood', 'City'] as const).map((lbl, i) => {
+            const vals = [street, area, city];
+            const setters = [setStreet, setArea, setCity];
+            return (
+              <View key={lbl} style={styles.field}>
+                <Text style={styles.fieldLabel}>{lbl}</Text>
+                <View style={styles.fieldRow}>
+                  <TextInput
+                    style={[styles.fieldInput, { flex: 1 }]}
+                    value={vals[i]}
+                    onChangeText={setters[i]}
+                    placeholder={lbl}
+                    placeholderTextColor={Colors.textTertiary}
+                  />
+                </View>
+              </View>
+            );
+          })}
+          <TouchableOpacity style={styles.locationBtn} activeOpacity={0.8} onPress={useCurrentLocation} disabled={locating}>
+            <Icon name={coords ? 'checkmark-circle' : 'location'} size={18} color={coords ? Colors.primary : Colors.textSecondary} />
+            <Text style={styles.locationBtnText}>
+              {locating ? 'Getting location…' : coords ? 'Location captured' : 'Use Current Location'}
+            </Text>
+          </TouchableOpacity>
 
           {/* Pricing */}
           <Text style={styles.sectionTitle}>Pricing</Text>
@@ -156,9 +194,9 @@ export default function AddGroundScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing[4] }]}>
-        <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85}>
+        <TouchableOpacity style={[styles.saveBtn, (!canSubmit || saving) && { opacity: 0.6 }]} activeOpacity={0.85} onPress={submit} disabled={!canSubmit || saving}>
           <Icon name="football" size={18} color="#fff" />
-          <Text style={styles.saveBtnText}>Save Ground</Text>
+          <Text style={styles.saveBtnText}>{saving ? 'Saving…' : 'Save Ground'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -168,7 +206,7 @@ export default function AddGroundScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
 
-  photoBox: { marginHorizontal: Spacing[5], marginTop: Spacing[3], marginBottom: Spacing[4], height: 160, backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], borderWidth: 1.5, borderColor: Colors.border, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: Spacing[2] },
+  photoBox: { marginHorizontal: Spacing[5], marginTop: Spacing[3], marginBottom: Spacing[4], height: 160, backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], borderWidth: 1.5, borderColor: Colors.border, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], overflow: 'hidden' },
   photoText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textTertiary },
 
   form: { paddingHorizontal: Spacing[5] },
@@ -179,16 +217,8 @@ const styles = StyleSheet.create({
 
   sectionTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary, marginBottom: Spacing[3], marginTop: Spacing[2] },
 
-  segmented: { flexDirection: 'row', backgroundColor: Colors.card, borderRadius: BorderRadius.xl, padding: 4, marginBottom: Spacing[3], borderWidth: 1, borderColor: Colors.borderLight },
-  segBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[1], borderRadius: BorderRadius.lg, paddingVertical: Spacing[2] },
-  segBtnActive: { backgroundColor: Colors.primary },
-  segText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
-  segTextActive: { color: '#fff' },
-
-  mapBox: { height: 180, backgroundColor: '#E8F5EE', borderRadius: BorderRadius.xl, alignItems: 'center', justifyContent: 'center', gap: Spacing[2], marginBottom: Spacing[3] },
-  mapText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
-  confirmLocBtn: { backgroundColor: Colors.primary, borderRadius: BorderRadius.xl, paddingHorizontal: Spacing[5], paddingVertical: Spacing[2], marginTop: Spacing[2] },
-  confirmLocText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: '#fff' },
+  locationBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], backgroundColor: Colors.card, borderRadius: BorderRadius.xl, borderWidth: 1, borderColor: Colors.borderLight, height: 48, marginBottom: Spacing[3] },
+  locationBtnText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
 
   rateRow: { flexDirection: 'row' },
 

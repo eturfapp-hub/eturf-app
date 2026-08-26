@@ -1,46 +1,88 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Image, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import type { OwnerScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { DataService } from '../../../services/data.service';
+import type { Venue } from '../../../types/models';
 
 type Props = OwnerScreenProps<'EditGround'>;
-type LocationMode = 'map' | 'manual';
 
 const AMENITIES = [
-  { key: 'parking',      icon: 'car-outline',   label: 'Parking',        sub: 'On-site parking available' },
-  { key: 'washroom',     icon: 'water-outline', label: 'Washroom',       sub: 'Clean restroom facilities' },
-  { key: 'changingRoom', icon: 'shirt-outline', label: 'Changing Room',  sub: 'Locker & changing facilities' },
-  { key: 'water',        icon: 'cafe-outline',  label: 'Drinking Water', sub: 'Purified water available' },
+  { key: 'parking',       icon: 'car-outline',   label: 'Parking',        sub: 'On-site parking available' },
+  { key: 'washroom',      icon: 'water-outline', label: 'Washroom',       sub: 'Clean restroom facilities' },
+  { key: 'changing_room', icon: 'shirt-outline', label: 'Changing Room',  sub: 'Locker & changing facilities' },
+  { key: 'water',         icon: 'cafe-outline',  label: 'Drinking Water', sub: 'Purified water available' },
 ];
 
 export default function EditGroundScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const [venue, setVenue] = useState<{ name?: string } | null>(null);
+  const [venue, setVenue] = useState<Venue | null>(null);
+  const [coverImage, setCoverImage] = useState<string | undefined>(undefined);
+
   useEffect(() => {
     DataService.getVenue(route.params.venueId)
       .then(({ venue: v }) => setVenue(v))
       .catch(() => {});
   }, [route.params.venueId]);
 
-  const [name, setName]                 = useState('');
-  const [locationMode, setLocationMode] = useState<LocationMode>('map');
-  const [street, setStreet]             = useState('Block D, Sector 11');
-  const [area, setArea]                 = useState('Bashundhara R/A');
-  const [city, setCity]                 = useState('Dhaka');
-  const [dayRate, setDayRate]           = useState('2000');
-  const [nightRate, setNightRate]       = useState('2500');
-  const [amenities, setAmenities]       = useState<Record<string, boolean>>({
-    parking: true, washroom: false, changingRoom: false, water: true,
-  });
+  const [name, setName]           = useState('');
+  const [street, setStreet]       = useState('');
+  const [area, setArea]           = useState('');
+  const [city, setCity]           = useState('');
+  const [dayRate, setDayRate]     = useState('');
+  const [nightRate, setNightRate] = useState('');
+  const [amenities, setAmenities] = useState<Record<string, boolean>>({});
+  const [saving, setSaving]       = useState(false);
 
-  useEffect(() => { if (venue?.name) setName(venue.name); }, [venue?.name]);
+  useEffect(() => {
+    if (!venue) return;
+    setName(venue.name);
+    setStreet(venue.addressDetails?.street ?? '');
+    setArea(venue.addressDetails?.area ?? '');
+    setCity(venue.addressDetails?.city ?? venue.city ?? '');
+    setDayRate(String(venue.dayRate));
+    setNightRate(String(venue.nightRate));
+    setCoverImage(venue.coverImage);
+    setAmenities(Object.fromEntries(AMENITIES.map((a) => [a.key, venue.amenities?.includes(a.key)])));
+  }, [venue]);
 
   const toggle = (key: string) => setAmenities((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const pickPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo access in Settings to change the cover photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8 });
+    if (result.canceled) return;
+    const uri = result.assets[0].uri;
+    setCoverImage(uri);
+    DataService.uploadVenuePhotos(route.params.venueId, [uri]).catch(() =>
+      Alert.alert('Could not upload photo', 'Please try again.'),
+    );
+  };
+
+  const save = () => {
+    setSaving(true);
+    DataService.updateVenue(route.params.venueId, {
+      name,
+      city,
+      address: [street, area, city].filter(Boolean).join(', '),
+      addressDetails: { street, area, city },
+      dayRate: parseInt(dayRate || '0', 10),
+      nightRate: parseInt(nightRate || '0', 10),
+      amenities: AMENITIES.filter((a) => amenities[a.key]).map((a) => a.key),
+    })
+      .then(() => navigation.goBack())
+      .catch(() => Alert.alert('Could not save changes', 'Please try again.'))
+      .finally(() => setSaving(false));
+  };
 
   return (
     <View style={styles.screen}>
@@ -57,15 +99,16 @@ export default function EditGroundScreen({ navigation, route }: Props) {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
         {/* Photo hero */}
-        <View style={styles.photoHero}>
+        <TouchableOpacity style={styles.photoHero} activeOpacity={0.85} onPress={pickPhoto}>
+          {coverImage && <Image source={{ uri: coverImage }} style={StyleSheet.absoluteFillObject} />}
           <View style={styles.photoOverlay}>
             <View style={styles.photoEditBtn}>
               <Icon name="camera" size={16} color={Colors.primary} />
               <Text style={styles.photoEditText}>Change Photo</Text>
             </View>
           </View>
-          <Icon name="football" size={40} color="rgba(255,255,255,0.4)" />
-        </View>
+          {!coverImage && <Icon name="football" size={40} color="rgba(255,255,255,0.4)" />}
+        </TouchableOpacity>
 
         <View style={styles.form}>
           {/* Ground name */}
@@ -79,49 +122,18 @@ export default function EditGroundScreen({ navigation, route }: Props) {
 
           {/* Location section */}
           <Text style={styles.sectionTitle}>Location</Text>
-          <View style={styles.segmented}>
-            <TouchableOpacity
-              style={[styles.segBtn, locationMode === 'map' && styles.segBtnActive]}
-              onPress={() => setLocationMode('map')}
-              activeOpacity={0.8}
-            >
-              <Icon name="map-outline" size={15} color={locationMode === 'map' ? '#fff' : Colors.textSecondary} />
-              <Text style={[styles.segText, locationMode === 'map' && styles.segTextActive]}>Map</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.segBtn, locationMode === 'manual' && styles.segBtnActive]}
-              onPress={() => setLocationMode('manual')}
-              activeOpacity={0.8}
-            >
-              <Icon name="create-outline" size={15} color={locationMode === 'manual' ? '#fff' : Colors.textSecondary} />
-              <Text style={[styles.segText, locationMode === 'manual' && styles.segTextActive]}>Manual</Text>
-            </TouchableOpacity>
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>Street Name</Text>
+            <View style={styles.fieldRow}><TextInput style={[styles.fieldInput, { flex: 1 }]} value={street} onChangeText={setStreet} /></View>
           </View>
-
-          {locationMode === 'map' ? (
-            <View style={styles.mapBox}>
-              <Icon name="location" size={28} color={Colors.primary} />
-              <Text style={styles.mapText}>Drag to adjust location pin</Text>
-              <TouchableOpacity style={styles.confirmLocBtn} activeOpacity={0.8}>
-                <Text style={styles.confirmLocText}>Confirm Location</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <>
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Street Name</Text>
-                <View style={styles.fieldRow}><TextInput style={[styles.fieldInput, { flex: 1 }]} value={street} onChangeText={setStreet} /></View>
-              </View>
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Area</Text>
-                <View style={styles.fieldRow}><TextInput style={[styles.fieldInput, { flex: 1 }]} value={area} onChangeText={setArea} /></View>
-              </View>
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>City</Text>
-                <View style={styles.fieldRow}><TextInput style={[styles.fieldInput, { flex: 1 }]} value={city} onChangeText={setCity} /></View>
-              </View>
-            </>
-          )}
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>Area</Text>
+            <View style={styles.fieldRow}><TextInput style={[styles.fieldInput, { flex: 1 }]} value={area} onChangeText={setArea} /></View>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.fieldLabel}>City</Text>
+            <View style={styles.fieldRow}><TextInput style={[styles.fieldInput, { flex: 1 }]} value={city} onChangeText={setCity} /></View>
+          </View>
 
           {/* Pricing */}
           <Text style={styles.sectionTitle}>Pricing</Text>
@@ -137,12 +149,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
           </View>
 
           {/* Amenities */}
-          <View style={styles.amenitiesHeader}>
-            <Text style={styles.sectionTitle}>Amenities</Text>
-            <TouchableOpacity style={styles.addAmenityBtn} activeOpacity={0.8}>
-              <Icon name="add" size={16} color={Colors.primary} />
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.sectionTitle}>Amenities</Text>
           <View style={styles.amenitiesCard}>
             {AMENITIES.map((a, i) => (
               <View key={a.key}>
@@ -166,9 +173,9 @@ export default function EditGroundScreen({ navigation, route }: Props) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing[4] }]}>
-        <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85}>
+        <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} activeOpacity={0.85} onPress={save} disabled={saving}>
           <Icon name="checkmark-circle" size={20} color="#fff" />
-          <Text style={styles.saveBtnText}>Save Changes</Text>
+          <Text style={styles.saveBtnText}>{saving ? 'Saving…' : 'Save Changes'}</Text>
         </TouchableOpacity>
       </View>
     </View>

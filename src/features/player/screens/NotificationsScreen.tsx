@@ -30,6 +30,7 @@ const META: Record<NotifType, { icon: IconName; color: string; bg: string }> = {
   match_invite:      { icon: 'football',         color: Colors.primary, bg: Colors.primaryLight },
   owner_approved:    { icon: 'shield-checkmark', color: Colors.success, bg: Colors.successLight },
   review_reminder:   { icon: 'star',             color: Colors.warning, bg: Colors.warningLight },
+  broadcast:         { icon: 'megaphone',        color: Colors.primary, bg: Colors.primaryLight },
 };
 
 export default function NotificationsScreen({ navigation }: Props) {

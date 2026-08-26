@@ -37,11 +37,21 @@ function mapBackendSlot(s: any): Slot {
 }
 
 function mapBackendReview(r: any): Review {
-  return { ...r, reviewId: r._id };
+  return {
+    ...r,
+    reviewId: r._id,
+    ownerReply: r.ownerResponse
+      ? { message: r.ownerResponse.comment, repliedAt: r.ownerResponse.respondedAt }
+      : undefined,
+  };
 }
 
 function mapBackendBooking(b: any): Booking {
   return { ...b, bookingId: b._id };
+}
+
+function mapBackendNotification(n: any) {
+  return { ...n, notifId: n._id };
 }
 
 // The Promotion model has no color/image/brand — the banner card needs a solid
@@ -84,12 +94,14 @@ const ApiDataService = {
     api.get('/bookings', { params: { status } }).then((r) => r.data.bookings.map(mapBackendBooking)),
   getUpcomingBookings: () => DataService.getBookings('upcoming'),
   getPastBookings: () => DataService.getBookings('past'),
-  createBooking: (slotId: string, paymentMethod: string) =>
-    api.post('/bookings', { slotId, paymentMethod }).then((r) => mapBackendBooking(r.data.booking)),
+  createBooking: (slotId: string, paymentMethod: string, couponCode?: string) =>
+    api.post('/bookings', { slotId, paymentMethod, couponCode }).then((r) => mapBackendBooking(r.data.booking)),
   payBooking: (bookingId: string, paymentRef?: string) =>
     api.post(`/bookings/${bookingId}/pay`, { paymentRef }).then((r) => mapBackendBooking(r.data.booking)),
   cancelBooking: (bookingId: string, reason?: string) =>
     api.put(`/bookings/${bookingId}/cancel`, { reason }).then((r) => mapBackendBooking(r.data.booking)),
+  validateCoupon: (slotId: string, code: string) =>
+    api.post('/bookings/validate-coupon', { slotId, code }).then((r) => r.data),
 
   // ─── Profile extras ──────────────────────────────────────────────────────────
   getFavorites: () => api.get('/profile/favorites').then((r) => r.data.venues.map(mapBackendVenue)),
@@ -98,7 +110,7 @@ const ApiDataService = {
   getMilestones: () => api.get('/profile/milestones').then((r) => r.data),
   getOffers: () => api.get('/profile/offers').then((r) => r.data.offers.map(mapBackendOffer)),
   getReferral: () => api.get('/profile/referral').then((r) => r.data),
-  getNotifications: () => api.get('/profile/notifications').then((r) => r.data.notifications),
+  getNotifications: () => api.get('/profile/notifications').then((r) => r.data.notifications.map(mapBackendNotification)),
   getUnreadCount: () => api.get('/profile/notifications').then((r) => r.data.unread ?? 0),
   markNotificationsRead: () => api.put('/profile/notifications/read'),
 
@@ -119,28 +131,98 @@ const ApiDataService = {
     comment: string;
   }) => api.post('/reviews', data).then((r) => r.data.review),
 
-  // ─── Owner ───────────────────────────────────────────────────────────────────
-  getOwnerNotifications: () => api.get('/owner/notifications').then((r) => r.data.notifications),
+  // ─── Owner — Dashboard ────────────────────────────────────────────────────────
+  getOwnerNotifications: () => api.get('/owner/notifications').then((r) => r.data.notifications.map(mapBackendNotification)),
+  markOwnerNotificationsRead: () => api.put('/owner/notifications/read'),
   getOwnerStats: () => api.get('/owner/dashboard').then((r) => r.data),
-  getOwnerRecentBookings: () => api.get('/owner/dashboard/recent-bookings').then((r) => r.data.bookings),
+  getOwnerRecentBookings: () => api.get('/owner/dashboard/recent-bookings').then((r) => r.data.bookings.map(mapBackendBooking)),
+
+  // ─── Owner — Grounds / Pitches ────────────────────────────────────────────────
   getOwnerVenues: () => api.get('/owner/grounds').then((r) => r.data.venues),
-  replyToReview: (reviewId: string, message: string) =>
-    api.post(`/owner/reviews/${reviewId}/reply`, { message }).then((r) => r.data.review),
-  getOwnerSlots: (venueId: string, date: string) =>
-    api.get('/owner/slots', { params: { venueId, date } }).then((r) => r.data.slots),
+  createVenue: (data: object) => api.post('/owner/grounds', data).then((r) => r.data.venue),
+  updateVenue: (venueId: string, data: object) =>
+    api.put(`/owner/grounds/${venueId}`, data).then((r) => r.data.venue),
+  uploadVenuePhotos: (venueId: string, localUris: string[]) => {
+    const formData = new FormData();
+    localUris.forEach((uri, i) => formData.append('photos', { uri, name: `photo${i}.jpg`, type: 'image/jpeg' } as any));
+    return api.post(`/owner/grounds/${venueId}/photos`, formData).then((r) => r.data.venue);
+  },
+  createPitch: (venueId: string, data: object) =>
+    api.post(`/owner/grounds/${venueId}/pitches`, data).then((r) => r.data.pitch),
+  updatePitch: (venueId: string, pitchId: string, data: object) =>
+    api.put(`/owner/grounds/${venueId}/pitches/${pitchId}`, data).then((r) => r.data.pitch),
+  deletePitch: (venueId: string, pitchId: string) =>
+    api.delete(`/owner/grounds/${venueId}/pitches/${pitchId}`),
+
+  // ─── Owner — Slots ────────────────────────────────────────────────────────────
+  getOwnerSlots: (venueId: string, date: string, pitchId?: string) =>
+    api.get('/owner/slots', { params: { venueId, date, pitchId } }).then((r) => r.data.slots),
+  createSlot: (data: object) => api.post('/owner/slots', data).then((r) => r.data.slot),
+  createBulkSlots: (data: object) => api.post('/owner/slots/bulk', data).then((r) => r.data),
+  updateSlot: (slotId: string, data: { price?: number; status?: string }) =>
+    api.put(`/owner/slots/${slotId}`, data).then((r) => r.data.slot),
+  deleteSlot: (slotId: string) => api.delete(`/owner/slots/${slotId}`),
+
+  // ─── Owner — Bookings ─────────────────────────────────────────────────────────
   createManualBooking: (data: object) =>
-    api.post('/owner/bookings/manual', data).then((r) => r.data.booking),
-  getOwnerBookings: (params?: { status?: string; search?: string }) =>
+    api.post('/owner/bookings/manual', data).then((r) => mapBackendBooking(r.data.booking)),
+  getOwnerBookings: (params?: { status?: string; search?: string; page?: number; limit?: number }) =>
     api.get('/owner/bookings', { params }).then((r) => r.data.bookings),
+  getBookingReceipt: (bookingId: string) =>
+    api.get(`/owner/bookings/${bookingId}/receipt`).then((r) => r.data.booking),
+  notifyPlayer: (bookingId: string, data?: { title?: string; message?: string }) =>
+    api.post(`/owner/bookings/${bookingId}/notify`, data),
+
+  // ─── Owner — Reviews ──────────────────────────────────────────────────────────
+  replyToReview: (venueId: string, reviewId: string, comment: string) =>
+    api.post(`/owner/reviews/${venueId}/${reviewId}/respond`, { comment }).then((r) => r.data.review),
+
+  // ─── Owner — Reports ──────────────────────────────────────────────────────────
   getReportSummary: (period: 'week' | 'month') =>
     api.get('/owner/reports/summary', { params: { period } }).then((r) => r.data),
   getWeeklyChart: () => api.get('/owner/reports/weekly').then((r) => r.data.chart),
   getTopGrounds: () => api.get('/owner/reports/top-grounds').then((r) => r.data.grounds),
   getTransactions: (page = 1) =>
     api.get('/owner/reports/transactions', { params: { page } }).then((r) => r.data),
+
+  // ─── Owner — Payouts ──────────────────────────────────────────────────────────
   getPayoutMethods: () => api.get('/owner/payouts/methods').then((r) => r.data.methods),
+  addBankAccount: (data: object) => api.post('/owner/payouts/bank', data).then((r) => r.data.method),
+  updateBankAccount: (id: string, data: object) =>
+    api.put(`/owner/payouts/bank/${id}`, data).then((r) => r.data.method),
+  deleteBankAccount: (id: string) => api.delete(`/owner/payouts/bank/${id}`),
+  addMfsGateway: (data: object) => api.post('/owner/payouts/mfs', data).then((r) => r.data.method),
+  updateMfsGateway: (id: string, data: object) =>
+    api.put(`/owner/payouts/mfs/${id}`, data).then((r) => r.data.method),
+  deleteMfsGateway: (id: string) => api.delete(`/owner/payouts/mfs/${id}`),
+  setDefaultPayoutMethod: (id: string) =>
+    api.put(`/owner/payouts/${id}/default`).then((r) => r.data.method),
+  getPayoutSchedule: () => api.get('/owner/payouts/schedule').then((r) => r.data),
+
+  // ─── Owner — Security ─────────────────────────────────────────────────────────
   getSecuritySettings: () => api.get('/owner/security').then((r) => r.data),
+  toggle2FA: (enabled: boolean) => api.put('/owner/security/2fa', { enabled }).then((r) => r.data),
+  toggleBiometric: (enabled: boolean) => api.put('/owner/security/biometric', { enabled }).then((r) => r.data),
   getDevices: () => api.get('/owner/security/devices').then((r) => r.data.devices),
+  revokeDevice: (deviceId: string) => api.delete(`/owner/security/devices/${deviceId}`),
+  revokeAllDevices: () => api.post('/owner/security/devices/revoke-all'),
+
+  // ─── Owner — Onboarding ───────────────────────────────────────────────────────
+  getMyApplication: () => api.get('/owner/onboarding').then((r) => r.data),
+  submitIdentity: (nidName: string, nidNumber: string, photoUris: string[]) => {
+    const formData = new FormData();
+    formData.append('nidName', nidName);
+    formData.append('nidNumber', nidNumber);
+    photoUris.forEach((uri, i) => formData.append('photos', { uri, name: `nid${i}.jpg`, type: 'image/jpeg' } as any));
+    return api.post('/owner/onboarding/identity', formData).then((r) => r.data);
+  },
+  submitGround: (data: object) => api.post('/owner/onboarding/ground', data).then((r) => r.data),
+  submitBusinessDetails: (data: object) => api.put('/owner/onboarding/business', data).then((r) => r.data),
+  uploadTaxDocuments: (docUris: string[]) => {
+    const formData = new FormData();
+    docUris.forEach((uri, i) => formData.append('documents', { uri, name: `doc${i}.jpg`, type: 'image/jpeg' } as any));
+    return api.post('/owner/onboarding/tax-documents', formData).then((r) => r.data);
+  },
 };
 
 // One switch: MOCK_MODE serves static data from mockData.ts, otherwise the real API.
