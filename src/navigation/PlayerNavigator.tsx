@@ -8,8 +8,10 @@ import type {
 } from '../types/navigation';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
+import { Spacing } from '../theme/spacing';
 import { IconName } from '../components/ui/Icon';
 import { TabBarIcon } from '../components/ui/TabBarIcon';
+import { TabBarButton } from '../components/ui/TabBarButton';
 
 // Screens
 import HomeScreen            from '../features/player/screens/HomeScreen';
@@ -98,11 +100,13 @@ function ProfileStackNavigator() {
   );
 }
 
-function tabIcon(active: IconName, inactive: IconName, label: string) {
+function tabIcon(active: IconName, inactive: IconName) {
   return ({ focused, color }: { focused: boolean; color: string }) => (
-    <TabBarIcon active={active} inactive={inactive} focused={focused} color={color} label={label} />
+    <TabBarIcon active={active} inactive={inactive} focused={focused} color={color} />
   );
 }
+
+const tabBarButton = (props: any) => <TabBarButton {...props} />;
 
 export default function PlayerNavigator() {
   return (
@@ -112,18 +116,19 @@ export default function PlayerNavigator() {
         tabBarStyle: styles.tabBar,
         tabBarActiveTintColor:   Colors.primary,
         tabBarInactiveTintColor: Colors.textTertiary,
-        tabBarShowLabel: false,
+        tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: { paddingTop: 6 },
+        tabBarButton,
       }}
     >
       <Tab.Screen name="HomeTab"     component={HomeStackNavigator}
-        options={{ title: 'Home',     tabBarIcon: tabIcon('home', 'home-outline', 'Home') }} />
+        options={{ title: 'Home',     tabBarIcon: tabIcon('home', 'home-outline') }} />
       <Tab.Screen name="NearMeTab"   component={NearMeStackNavigator}
-        options={{ title: 'Near Me',  tabBarIcon: tabIcon('location', 'location-outline', 'Near Me') }} />
+        options={{ title: 'Near Me',  tabBarIcon: tabIcon('location', 'location-outline') }} />
       <Tab.Screen name="BookingsTab" component={BookingsStackNavigator}
-        options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar', 'calendar-outline', 'Bookings') }} />
+        options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar', 'calendar-outline') }} />
       <Tab.Screen name="ProfileTab"  component={ProfileStackNavigator}
-        options={{ title: 'Profile',  tabBarIcon: tabIcon('person', 'person-outline', 'Profile') }}
+        options={{ title: 'Profile',  tabBarIcon: tabIcon('person', 'person-outline') }}
         listeners={({ navigation }) => ({
           // Cross-tab jumps (e.g. a Home promo banner pushing "Offers" into this tab's stack)
           // otherwise leave that screen stuck as this tab's state — tapping the Profile icon
@@ -146,5 +151,11 @@ const styles = StyleSheet.create({
     height:          84,
     paddingBottom:   24,
     paddingTop:      6,
+    paddingHorizontal: Spacing[4],
+  },
+  tabLabel: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.xs,
+    marginTop: 2,
   },
 });

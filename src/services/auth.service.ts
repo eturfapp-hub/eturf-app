@@ -18,6 +18,7 @@ export function mapBackendUser(u: any): AuthUser {
     totalBookings: u.totalBookings ?? 0,
     // Backend removed the standalone hasOwnerAccount field — owner status is role === 'owner' now.
     hasOwnerAccount: u.role === 'owner',
+    isVerified: u.isVerified ?? false,
   };
 }
 

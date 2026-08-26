@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import type { PlayerProfileScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
@@ -8,15 +9,20 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { DataService } from '../../../services/data.service';
 
 type Props = PlayerProfileScreenProps<'OwnerVerifyIdentity'>;
 
-function Upload({ icon, title, hint }: { icon: IconName; title: string; hint: string }) {
+function Upload({ icon, title, hint, photoUri, onPress }: { icon: IconName; title: string; hint: string; photoUri?: string; onPress: () => void }) {
   return (
-    <TouchableOpacity activeOpacity={0.7} style={styles.upload}>
-      <View style={styles.uploadIcon}><Icon name={icon} size={22} color={Colors.primary} /></View>
-      <Text style={styles.uploadTitle}>{title}</Text>
-      <Text style={styles.uploadHint}>{hint}</Text>
+    <TouchableOpacity activeOpacity={0.7} style={styles.upload} onPress={onPress}>
+      {photoUri ? (
+        <Image source={{ uri: photoUri }} style={styles.uploadPreview} />
+      ) : (
+        <View style={styles.uploadIcon}><Icon name={icon} size={22} color={Colors.primary} /></View>
+      )}
+      <Text style={styles.uploadTitle}>{photoUri ? `${title} — captured` : title}</Text>
+      <Text style={styles.uploadHint}>{photoUri ? 'Tap to retake' : hint}</Text>
     </TouchableOpacity>
   );
 }
@@ -25,6 +31,32 @@ export default function IdentityVerificationScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [nid, setNid] = useState('');
+  const [frontUri, setFrontUri] = useState<string | undefined>();
+  const [backUri, setBackUri] = useState<string | undefined>();
+  const [submitting, setSubmitting] = useState(false);
+
+  const pickPhoto = async (side: 'front' | 'back') => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo access in Settings to upload your NID.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.8 });
+    if (result.canceled) return;
+    const uri = result.assets[0].uri;
+    if (side === 'front') setFrontUri(uri); else setBackUri(uri);
+  };
+
+  const canSubmit = name.trim().length >= 2 && nid.trim().length >= 10 && !!frontUri && !!backUri;
+
+  const submit = () => {
+    if (!canSubmit) return;
+    setSubmitting(true);
+    DataService.submitIdentity(name.trim(), nid.trim(), [frontUri!, backUri!])
+      .then(() => navigation.navigate('OwnerGroundDetails'))
+      .catch((err: any) => Alert.alert('Could not submit', err?.message ?? 'Please check your details and try again.'))
+      .finally(() => setSubmitting(false));
+  };
 
   return (
     <View style={styles.screen}>
@@ -55,13 +87,13 @@ export default function IdentityVerificationScreen({ navigation }: Props) {
 
         <Text style={[styles.label, { marginTop: Spacing[6] }]}>Document Uploads</Text>
         <View style={{ gap: Spacing[3] }}>
-          <Upload icon="camera" title="NID Front Side" hint="Tap to capture or upload" />
-          <Upload icon="document-attach-outline" title="NID Back Side" hint="JPG, PNG up to 5MB" />
+          <Upload icon="camera" title="NID Front Side" hint="Tap to capture or upload" photoUri={frontUri} onPress={() => pickPhoto('front')} />
+          <Upload icon="document-attach-outline" title="NID Back Side" hint="JPG, PNG up to 5MB" photoUri={backUri} onPress={() => pickPhoto('back')} />
         </View>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing[3] }]}>
-        <Button label="Next Step" size="lg" onPress={() => navigation.navigate('OwnerGroundDetails')} />
+        <Button label={submitting ? 'Submitting…' : 'Next Step'} size="lg" onPress={submit} disabled={!canSubmit || submitting} loading={submitting} />
       </View>
     </View>
   );
@@ -84,6 +116,7 @@ const styles = StyleSheet.create({
 
   upload: { backgroundColor: Colors.card, borderRadius: BorderRadius.xl, borderWidth: 1.5, borderColor: Colors.border, borderStyle: 'dashed', paddingVertical: Spacing[6], alignItems: 'center' },
   uploadIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[3] },
+  uploadPreview: { width: 88, height: 88, marginBottom: Spacing[3] },
   uploadTitle: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.md, color: Colors.textPrimary },
   uploadHint: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, marginTop: 2 },
 

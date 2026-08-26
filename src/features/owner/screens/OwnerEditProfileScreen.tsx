@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Image, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -8,16 +8,45 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useProfilePhoto } from '../../../hooks/useProfilePhoto';
+import { useAuthStore } from '../../../store/authStore';
+import { DataService } from '../../../services/data.service';
+import { mapBackendUser } from '../../../services/auth.service';
 
 type Props = OwnerSettingsScreenProps<'OwnerEditProfile'>;
 
 export default function OwnerEditProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [name, setName]         = useState('Rakib Ahmed');
-  const [email, setEmail]       = useState('rakib@eturf.app');
-  const [phone, setPhone]       = useState('+880 171 000 0000');
-  const [business, setBusiness] = useState('Dhaka Arena Complex');
-  const { photo, pickPhoto } = useProfilePhoto();
+  const { user, setUser } = useAuthStore();
+  const [name, setName]   = useState(user?.name ?? '');
+  const [city, setCity]   = useState(user?.city ?? '');
+  const [saving, setSaving] = useState(false);
+  const { photo, pickPhoto } = useProfilePhoto(user?.profilePhoto);
+
+  useEffect(() => {
+    DataService.getCurrentUser().then((u) => {
+      const mapped = mapBackendUser(u);
+      setUser(mapped);
+      setName(mapped.name ?? '');
+      setCity(mapped.city ?? '');
+    }).catch(() => {});
+  }, []);
+
+  const save = async () => {
+    if (!user) { navigation.goBack(); return; }
+    setSaving(true);
+    try {
+      if (photo && photo !== user.profilePhoto) {
+        await DataService.uploadAvatar(photo);
+      }
+      const updated = await DataService.updateProfile({ name: name.trim() || user.name, city });
+      setUser(mapBackendUser(updated));
+      navigation.goBack();
+    } catch {
+      Alert.alert('Could not save changes', 'Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -33,7 +62,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
               <Image source={{ uri: photo }} style={styles.avatar} />
             ) : (
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{name.trim()[0]?.toUpperCase() ?? '?'}</Text>
+                <Text style={styles.avatarText}>{name.trim()[0]?.toUpperCase() ?? user?.name?.trim()[0]?.toUpperCase() ?? '?'}</Text>
               </View>
             )}
             <TouchableOpacity style={styles.editAvatarBtn} activeOpacity={0.8} onPress={pickPhoto}>
@@ -57,27 +86,28 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
           {/* Email */}
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Email Address</Text>
-            <View style={styles.fieldBox}>
-              <TextInput style={[styles.fieldInput, { flex: 1 }]} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-              <Icon name="mail-outline" size={18} color={Colors.textTertiary} />
+            <View style={[styles.fieldBox, styles.fieldBoxLocked]}>
+              <Text style={[styles.fieldInput, styles.fieldInputLocked, { flex: 1 }]}>{(user as any)?.email ?? ''}</Text>
+              <Icon name="lock-closed" size={16} color={Colors.textTertiary} />
             </View>
           </View>
 
           {/* Phone */}
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Phone Number</Text>
-            <View style={styles.fieldBox}>
-              <TextInput style={[styles.fieldInput, { flex: 1 }]} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-              <Icon name="call-outline" size={18} color={Colors.textTertiary} />
+            <View style={[styles.fieldBox, styles.fieldBoxLocked]}>
+              <Text style={[styles.fieldInput, styles.fieldInputLocked, { flex: 1 }]}>{user?.phone ?? ''}</Text>
+              <Icon name="lock-closed" size={16} color={Colors.textTertiary} />
             </View>
+            <Text style={styles.helper}>Phone number changes require verification — not available here yet</Text>
           </View>
 
-          {/* Business */}
+          {/* City */}
           <View style={styles.fieldWrap}>
-            <Text style={styles.fieldLabel}>Business Name</Text>
+            <Text style={styles.fieldLabel}>City</Text>
             <View style={styles.fieldBox}>
-              <TextInput style={[styles.fieldInput, { flex: 1 }]} value={business} onChangeText={setBusiness} />
-              <Icon name="briefcase-outline" size={18} color={Colors.textTertiary} />
+              <TextInput style={[styles.fieldInput, { flex: 1 }]} value={city} onChangeText={setCity} />
+              <Icon name="location-outline" size={18} color={Colors.textTertiary} />
             </View>
           </View>
         </View>
@@ -86,20 +116,15 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
         <View style={styles.bentoRow}>
           <View style={[styles.bentoCard, styles.bentoAccent]}>
             <Text style={styles.bentoLabel}>ACCOUNT STATUS</Text>
-            <Text style={styles.bentoValueGreen}>Verified</Text>
-          </View>
-          <View style={styles.bentoCard}>
-            <Text style={styles.bentoLabel}>TIER</Text>
-            <Text style={styles.bentoValue}>Elite Owner</Text>
+            <Text style={user?.isVerified ? styles.bentoValueGreen : styles.bentoValue}>{user?.isVerified ? 'Verified' : 'Unverified'}</Text>
           </View>
         </View>
 
         {/* Save */}
-        <TouchableOpacity style={styles.saveBtn} activeOpacity={0.85} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} activeOpacity={0.85} onPress={save} disabled={saving}>
           <Icon name="checkmark-circle" size={20} color="#fff" />
-          <Text style={styles.saveBtnText}>Save Changes</Text>
+          <Text style={styles.saveBtnText}>{saving ? 'Saving…' : 'Save Changes'}</Text>
         </TouchableOpacity>
-        <Text style={styles.lastUpdated}>Last updated: Jun 14, 2026</Text>
       </ScrollView>
     </View>
   );
@@ -119,7 +144,10 @@ const styles = StyleSheet.create({
   fieldWrap: { marginBottom: Spacing[4] },
   fieldLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginBottom: Spacing[2] },
   fieldBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.card, borderRadius: BorderRadius.xl, borderWidth: 1, borderColor: Colors.borderLight, paddingHorizontal: Spacing[4], height: 54 },
+  fieldBoxLocked: { backgroundColor: Colors.pageBg },
   fieldInput: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  fieldInputLocked: { color: Colors.textTertiary },
+  helper: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, fontStyle: 'italic', marginTop: Spacing[1] },
 
   bentoRow: { flexDirection: 'row', gap: Spacing[3], paddingHorizontal: Spacing[5], marginBottom: Spacing[5] },
   bentoCard: { flex: 1, backgroundColor: Colors.card, borderRadius: BorderRadius.xl, padding: Spacing[4], borderWidth: 1, borderColor: Colors.borderLight },
@@ -130,5 +158,4 @@ const styles = StyleSheet.create({
 
   saveBtn: { marginHorizontal: Spacing[5], backgroundColor: Colors.primary, borderRadius: BorderRadius['2xl'], height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], marginBottom: Spacing[3], shadowColor: Colors.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 6 },
   saveBtnText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#fff' },
-  lastUpdated: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, textAlign: 'center' },
 });

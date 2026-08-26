@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, ScrollView, StyleSheet, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerProfileScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -9,32 +9,42 @@ import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
-import { useAuthStore } from '../../../store/authStore';
+import { DataService } from '../../../services/data.service';
 
 type Props = PlayerProfileScreenProps<'OwnerGroundDetails'>;
 
-function Select({ label, placeholder }: { label: string; placeholder: string }) {
-  return (
-    <View style={styles.fieldGroup}>
-      <SectionLabel style={styles.fieldLabel}>{label}</SectionLabel>
-      <TouchableOpacity style={styles.select}>
-        <Text style={styles.selectPlaceholder}>{placeholder}</Text>
-        <Icon name="chevron-down" size={18} color={Colors.textSecondary} />
-      </TouchableOpacity>
-    </View>
-  );
-}
-
 export default function GroundDetailsFormScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const { setHasOwnerAccount, setRole } = useAuthStore();
   const [name, setName] = useState('');
+  const [turfType, setTurfType] = useState('');
+  const [length, setLength] = useState('');
+  const [width, setWidth] = useState('');
   const [address, setAddress] = useState('');
   const [landmark, setLandmark] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const canSubmit = name.trim().length >= 2 && turfType.trim().length >= 2
+    && length.trim().length > 0 && width.trim().length > 0 && address.trim().length >= 5;
 
   const submit = () => {
-    setHasOwnerAccount(true);
-    setRole('owner');
+    if (!canSubmit) return;
+    setSubmitting(true);
+    DataService.submitGround({
+      groundName: name.trim(),
+      turfType: turfType.trim(),
+      dimensions: `${length.trim()}m x ${width.trim()}m`,
+      address: address.trim(),
+      landmarks: landmark.trim() || undefined,
+    })
+      .then(() => {
+        Alert.alert(
+          'Application Submitted',
+          'Your ground details have been sent for review. We\'ll notify you once your application is approved.',
+          [{ text: 'OK', onPress: () => navigation.popToTop() }],
+        );
+      })
+      .catch(() => Alert.alert('Could not submit', 'Please check your details and try again.'))
+      .finally(() => setSubmitting(false));
   };
 
   return (
@@ -65,8 +75,34 @@ export default function GroundDetailsFormScreen({ navigation }: Props) {
             <TextInput value={name} onChangeText={setName} placeholder="e.g. Anfield Community Pitch" placeholderTextColor={Colors.textTertiary} style={styles.input} />
           </View>
 
-          <Select label="Turf Type" placeholder="Select type" />
-          <Select label="Dimensions" placeholder="Select size" />
+          <View style={styles.fieldGroup}>
+            <SectionLabel style={styles.fieldLabel}>Turf Type</SectionLabel>
+            <TextInput value={turfType} onChangeText={setTurfType} placeholder="e.g. 5-a-side artificial turf" placeholderTextColor={Colors.textTertiary} style={styles.input} />
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <SectionLabel style={styles.fieldLabel}>Dimensions</SectionLabel>
+            <View style={styles.dimensionsRow}>
+              <TextInput
+                value={length}
+                onChangeText={setLength}
+                placeholder="Length, e.g. 40"
+                placeholderTextColor={Colors.textTertiary}
+                keyboardType="numeric"
+                style={[styles.input, styles.dimensionsInput]}
+              />
+              <Text style={styles.dimensionsX}>×</Text>
+              <TextInput
+                value={width}
+                onChangeText={setWidth}
+                placeholder="Width, e.g. 20"
+                placeholderTextColor={Colors.textTertiary}
+                keyboardType="numeric"
+                style={[styles.input, styles.dimensionsInput]}
+              />
+              <Text style={styles.dimensionsUnit}>m</Text>
+            </View>
+          </View>
 
           <View style={styles.fieldGroup}>
             <SectionLabel style={styles.fieldLabel}>Full Address</SectionLabel>
@@ -93,10 +129,12 @@ export default function GroundDetailsFormScreen({ navigation }: Props) {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing[2] }]}>
         <Button
-          label="Submit for Verification"
+          label={submitting ? 'Submitting…' : 'Submit for Verification'}
           size="lg"
           rightIcon={<Icon name="paper-plane-outline" size={18} color={Colors.white} />}
           onPress={submit}
+          disabled={!canSubmit || submitting}
+          loading={submitting}
         />
         <Text style={styles.terms}>
           By submitting, you agree to our <Text style={styles.termsLink}>Merchant Terms of Service</Text> and quality guidelines.
@@ -110,7 +148,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
 
   headerRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  step: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, letterSpacing: 1.2 },
+  step: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, letterSpacing: 1.2, marginBottom: 2, marginTop: 2 },
   title: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.primary, letterSpacing: -0.6, marginTop: 2 },
   pct: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.primary },
   progressBars: { flexDirection: 'row', gap: Spacing[2], marginTop: Spacing[3], marginBottom: Spacing[5] },
@@ -123,6 +161,10 @@ const styles = StyleSheet.create({
   fieldLabel: { marginBottom: Spacing[2], color: Colors.textSecondary },
   input: { backgroundColor: Colors.sectionBg, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[4], height: 52, fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   textarea: { height: 90, paddingTop: Spacing[3], textAlignVertical: 'top' },
+  dimensionsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
+  dimensionsInput: { flex: 1 },
+  dimensionsX: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
+  dimensionsUnit: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textSecondary },
   select: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: Colors.sectionBg, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[4], height: 52 },
   selectPlaceholder: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
 

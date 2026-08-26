@@ -17,6 +17,7 @@ export interface AuthUser {
   totalPoints: number;
   totalBookings: number;
   hasOwnerAccount: boolean;
+  isVerified: boolean;
 }
 
 interface AuthState {
@@ -81,6 +82,7 @@ if (MOCK_MODE) {
       totalPoints: currentUser.totalPoints,
       totalBookings: currentUser.totalBookings,
       hasOwnerAccount: true,
+      isVerified: true,
     },
     token: 'mock-token',
     role: currentUser.role,

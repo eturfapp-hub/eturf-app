@@ -61,9 +61,10 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
         getItemLayout={(_, index) => ({ length: cardWidth + CARD_GAP, offset: (cardWidth + CARD_GAP) * index, index })}
         ItemSeparatorComponent={() => <View style={{ width: CARD_GAP }} />}
         renderItem={({ item }) => (
+          <View style={[styles.cardShadow, { width: cardWidth }]}>
           <TouchableOpacity
             activeOpacity={0.9}
-            style={[styles.card, { width: cardWidth, backgroundColor: item.color }]}
+            style={[styles.card, { backgroundColor: item.color }]}
             onPress={() => onPressOffer?.(item)}
           >
             {item.image ? (
@@ -108,6 +109,7 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
               </View>
             </View>
           </TouchableOpacity>
+          </View>
         )}
       />
       <View style={styles.dots}>
@@ -121,9 +123,14 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: Spacing[4] },
+  cardShadow: {
+    height: CARD_HEIGHT, borderRadius: BorderRadius['2xl'], backgroundColor: Colors.white,
+    shadowColor: Colors.black, shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25, shadowRadius: 20, elevation: 8,
+  },
   card: {
-    height: CARD_HEIGHT, borderRadius: BorderRadius['2xl'], overflow: 'hidden',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
+    flex: 1, borderRadius: BorderRadius['2xl'], overflow: 'hidden',
+    borderWidth: 5, borderColor: Colors.white,
   },
   watermark: { position: 'absolute', top: -30, right: -26 },
   cardBody: { flex: 1, padding: Spacing[4], justifyContent: 'space-between' },

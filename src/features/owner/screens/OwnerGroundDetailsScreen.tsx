@@ -135,7 +135,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
   }, [venueId]);
 
   const handleReply = async (reviewId: string, message: string) => {
-    await DataService.replyToReview(reviewId, message);
+    await DataService.replyToReview(venueId, reviewId, message);
     setReviews((prev) =>
       prev.map((r) =>
         r.reviewId === reviewId ? { ...r, ownerReply: { message, repliedAt: new Date() } } : r,

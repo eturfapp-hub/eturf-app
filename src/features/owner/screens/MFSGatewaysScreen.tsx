@@ -1,5 +1,6 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, Modal, TextInput } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -7,17 +8,55 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { DataService } from '../../../services/data.service';
+import type { PayoutMethod } from '../../../types/models';
 
 type Props = OwnerSettingsScreenProps<'MFSGateways'>;
 
-const GATEWAYS = [
-  { id: 'bkash',  name: 'bKash',  phone: '+880 1712 000 000', color: '#E5166D', initials: 'bK' },
-  { id: 'nagad',  name: 'Nagad',  phone: '+880 1912 000 000', color: '#F47920', initials: 'Ng' },
-  { id: 'upay',   name: 'Upay',   phone: '+880 1512 000 000', color: '#6C3FA0', initials: 'Up' },
-];
+const GATEWAY_STYLE: Record<string, { color: string; initials: string; label: string }> = {
+  bkash: { color: '#E5166D', initials: 'bK', label: 'bKash' },
+  nagad: { color: '#F47920', initials: 'Ng', label: 'Nagad' },
+  upay:  { color: '#6C3FA0', initials: 'Up', label: 'Upay' },
+};
+const GATEWAY_TYPES = ['bkash', 'nagad', 'upay'] as const;
 
 export default function MFSGatewaysScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [gateways, setGateways] = useState<PayoutMethod[]>([]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newType, setNewType] = useState<typeof GATEWAY_TYPES[number]>('bkash');
+  const [newPhone, setNewPhone] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const refresh = () => DataService.getPayoutMethods().then((m: PayoutMethod[]) => setGateways(m.filter((x) => x.type !== 'bank'))).catch(() => {});
+  useFocusEffect(useCallback(() => { refresh(); }, []));
+
+  const removeGateway = (gw: PayoutMethod) => {
+    Alert.alert('Remove Gateway', `Remove ${GATEWAY_STYLE[gw.type]?.label ?? gw.type}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove', style: 'destructive',
+        onPress: () => DataService.deleteMfsGateway(gw._id).then(refresh).catch(() => Alert.alert('Could not remove', 'Please try again.')),
+      },
+    ]);
+  };
+
+  const addGateway = () => {
+    if (newPhone.trim().length < 11) { Alert.alert('Invalid number', 'Enter a valid mobile number.'); return; }
+    setSaving(true);
+    DataService.addMfsGateway({ type: newType, mfsPhone: newPhone.trim() })
+      .then(() => { setAddOpen(false); setNewPhone(''); refresh(); })
+      .catch(() => Alert.alert('Could not add gateway', 'Please try again.'))
+      .finally(() => setSaving(false));
+  };
+
+  const viewSchedule = () => {
+    DataService.getPayoutSchedule()
+      .then((s: { cycle: string; description: string; minimumAmount: number; etaDays: string }) =>
+        Alert.alert('Payout Schedule', `${s.cycle} · ${s.description}\nMinimum: ৳${s.minimumAmount}\nArrival: ${s.etaDays}`),
+      )
+      .catch(() => Alert.alert('Could not load schedule', 'Please try again.'));
+  };
 
   return (
     <View style={styles.screen}>
@@ -31,41 +70,40 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
         <View style={styles.accentBar} />
 
         {/* Gateway cards */}
-        {GATEWAYS.map((gw) => (
-          <View key={gw.id} style={styles.gatewayCard}>
-            <View style={styles.cardLeft}>
-              <View style={[styles.gwCircle, { backgroundColor: gw.color }]}>
-                <Text style={styles.gwInitials}>{gw.initials}</Text>
-              </View>
-              <View style={styles.gwInfo}>
-                <Text style={styles.gwName}>{gw.name}</Text>
-                <Text style={styles.gwSub}>Primary Gateway</Text>
-                <View style={styles.gwPhoneBox}>
-                  <Text style={styles.gwPhone}>{gw.phone}</Text>
+        {gateways.length === 0 && (
+          <Text style={styles.emptyText}>No MFS gateways linked yet.</Text>
+        )}
+        {gateways.map((gw) => {
+          const cfg = GATEWAY_STYLE[gw.type] ?? { color: Colors.primary, initials: '??', label: gw.type };
+          return (
+            <View key={gw._id} style={styles.gatewayCard}>
+              <View style={styles.cardLeft}>
+                <View style={[styles.gwCircle, { backgroundColor: cfg.color }]}>
+                  <Text style={styles.gwInitials}>{cfg.initials}</Text>
+                </View>
+                <View style={styles.gwInfo}>
+                  <Text style={styles.gwName}>{cfg.label}</Text>
+                  <Text style={styles.gwSub}>{gw.isDefault ? 'Primary Gateway' : 'Gateway'}</Text>
+                  <View style={styles.gwPhoneBox}>
+                    <Text style={styles.gwPhone}>{gw.mfsPhone}</Text>
+                  </View>
                 </View>
               </View>
+              <View style={styles.gwActions}>
+                <TouchableOpacity
+                  style={styles.deleteBtn}
+                  activeOpacity={0.8}
+                  onPress={() => removeGateway(gw)}
+                >
+                  <Icon name="trash-outline" size={16} color="#E53E3E" />
+                </TouchableOpacity>
+              </View>
             </View>
-            <View style={styles.gwActions}>
-              <TouchableOpacity style={styles.editBtn} activeOpacity={0.8}>
-                <Icon name="create-outline" size={16} color={Colors.primary} />
-                <Text style={styles.editBtnText}>Edit</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.deleteBtn}
-                activeOpacity={0.8}
-                onPress={() => Alert.alert('Remove Gateway', `Remove ${gw.name}?`, [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Remove', style: 'destructive' },
-                ])}
-              >
-                <Icon name="trash-outline" size={16} color="#E53E3E" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        ))}
+          );
+        })}
 
         {/* Add Gateway */}
-        <TouchableOpacity style={styles.addGatewayCard} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.addGatewayCard} activeOpacity={0.8} onPress={() => setAddOpen(true)}>
           <View style={styles.addCircle}>
             <Icon name="add" size={24} color={Colors.primary} />
           </View>
@@ -81,14 +119,56 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
             <Icon name="shield-checkmark" size={28} color="#fff" style={{ marginBottom: Spacing[2] }} />
             <Text style={styles.secureTitle}>Secure Payouts</Text>
             <Text style={styles.secureSub}>
-              Funds are automatically processed every Friday. All transfers are encrypted with bank-grade security.
+              Funds are processed on your settlement cycle. All transfers are encrypted with bank-grade security.
             </Text>
           </View>
-          <TouchableOpacity style={styles.viewScheduleBtn} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.viewScheduleBtn} activeOpacity={0.8} onPress={viewSchedule}>
             <Text style={styles.viewScheduleText}>View Schedule</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Add Gateway modal */}
+      <Modal visible={addOpen} transparent animationType="slide" onRequestClose={() => setAddOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={() => setAddOpen(false)} />
+          <View style={[styles.modalSheet, { paddingBottom: insets.bottom + Spacing[4] }]}>
+            <View style={styles.grabber} />
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Add MFS Gateway</Text>
+              <TouchableOpacity onPress={() => setAddOpen(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Icon name="close" size={22} color={Colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.modalFieldLabel}>Gateway</Text>
+            <View style={styles.typeRow}>
+              {GATEWAY_TYPES.map((t) => (
+                <TouchableOpacity key={t} style={[styles.typeChip, newType === t && styles.typeChipSel]} onPress={() => setNewType(t)}>
+                  <Text style={[styles.typeChipText, newType === t && styles.typeChipTextSel]}>{GATEWAY_STYLE[t].label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.modalFieldLabel}>Mobile Number</Text>
+            <View style={styles.modalFieldBox}>
+              <TextInput
+                style={styles.modalFieldInput}
+                value={newPhone}
+                onChangeText={setNewPhone}
+                placeholder="01XXXXXXXXX"
+                placeholderTextColor={Colors.textTertiary}
+                keyboardType="phone-pad"
+              />
+            </View>
+
+            <TouchableOpacity style={[styles.modalAddBtn, saving && { opacity: 0.6 }]} onPress={addGateway} activeOpacity={0.85} disabled={saving}>
+              <Icon name="add-circle" size={20} color="#fff" />
+              <Text style={styles.modalAddBtnText}>{saving ? 'Adding…' : 'Add Gateway'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -126,4 +206,23 @@ const styles = StyleSheet.create({
   secureSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: 'rgba(255,255,255,0.8)', lineHeight: 20 },
   viewScheduleBtn: { backgroundColor: '#fff', borderRadius: BorderRadius.xl, paddingVertical: Spacing[3], alignItems: 'center' },
   viewScheduleText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.primary },
+
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, textAlign: 'center', paddingVertical: Spacing[6] },
+
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  modalSheet: { backgroundColor: Colors.card, borderTopLeftRadius: BorderRadius['2xl'], borderTopRightRadius: BorderRadius['2xl'], padding: Spacing[5] },
+  grabber: { width: 40, height: 4, borderRadius: 2, backgroundColor: Colors.borderLight, alignSelf: 'center', marginBottom: Spacing[4] },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing[5] },
+  modalTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary },
+  modalFieldLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginBottom: Spacing[2] },
+  typeRow: { flexDirection: 'row', gap: Spacing[2], marginBottom: Spacing[4] },
+  typeChip: { flex: 1, borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.borderLight, paddingVertical: Spacing[3], alignItems: 'center' },
+  typeChipSel: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
+  typeChipText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+  typeChipTextSel: { color: Colors.primary },
+  modalFieldBox: { backgroundColor: Colors.pageBg, borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.borderLight, paddingHorizontal: Spacing[4], height: 52, justifyContent: 'center', marginBottom: Spacing[5] },
+  modalFieldInput: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  modalAddBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], backgroundColor: Colors.primary, borderRadius: BorderRadius.xl, height: 52 },
+  modalAddBtnText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: '#fff' },
 });

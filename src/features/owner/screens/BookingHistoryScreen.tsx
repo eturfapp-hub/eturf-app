@@ -1,34 +1,59 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
-import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { DataService } from '../../../services/data.service';
+import type { Booking } from '../../../types/models';
 
 type Props = OwnerScreenProps<'BookingHistory'>;
 
-const HISTORY = [
-  { id: 'BK-78291', name: 'Marcus Rashford', date: 'Oct 24, 2023', time: '18:00 – 19:00', amount: '৳55.00', status: 'completed', cancelReason: '' },
-  { id: 'BK-78112', name: 'Sarah Sterling',  date: 'Oct 23, 2023', time: '20:00 – 21:00', amount: '৳45.00', status: 'cancelled', cancelReason: 'Cancelled by owner due to maintenance' },
-  { id: 'BK-78004', name: 'Declan Rice',     date: 'Oct 21, 2023', time: '14:00 – 16:00', amount: '৳110.00', status: 'completed', cancelReason: '' },
-  { id: 'BK-77981', name: 'Jack Grealish',   date: 'Oct 20, 2023', time: '19:00 – 20:00', amount: '৳55.00', status: 'completed', cancelReason: '' },
-];
-
 const STATUS_CFG: Record<string, { bg: string; text: string; label: string }> = {
   completed: { bg: '#E8F5EE', text: '#2D9B5A', label: 'COMPLETED' },
-  cancelled:  { bg: '#FFF5F5', text: '#E53E3E', label: 'CANCELLED' },
+  confirmed: { bg: '#E8F5EE', text: '#2D9B5A', label: 'CONFIRMED' },
+  pending_payment: { bg: '#FFF7ED', text: '#DD6B20', label: 'PENDING' },
+  cancelled: { bg: '#FFF5F5', text: '#E53E3E', label: 'CANCELLED' },
 };
+
+function fmtDate(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function fmtTime(t: string) {
+  const h = parseInt(t.split(':')[0], 10);
+  return `${String(h > 12 ? h - 12 : h).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+}
 
 export default function BookingHistoryScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
 
-  const filtered = HISTORY.filter(
-    (b) => b.name.toLowerCase().includes(search.toLowerCase()) || b.id.includes(search),
-  );
+  useEffect(() => {
+    DataService.getOwnerBookings().then(setBookings).catch(() => {});
+  }, []);
+
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? bookings.filter((b) => (b.teamName ?? '').toLowerCase().includes(q) || (b.bookingRef ?? '').toLowerCase().includes(q))
+    : bookings;
+
+  const viewReceipt = (booking: Booking) => {
+    setReceiptLoadingId(booking.bookingId);
+    DataService.getBookingReceipt(booking.bookingId)
+      .then((b: Booking) => Alert.alert(
+        `Receipt · ${b.bookingRef ?? b.bookingId}`,
+        `${b.pitchName}\n${fmtDate(b.date)}, ${fmtTime(b.startTime)} - ${fmtTime(b.endTime)}\n\nAmount: ৳${b.totalAmount.toLocaleString()}\nPayment: ${b.paymentMethod} (${b.paymentStatus})`,
+      ))
+      .catch(() => Alert.alert('Could not load receipt', 'Please try again.'))
+      .finally(() => setReceiptLoadingId(null));
+  };
 
   return (
     <View style={styles.screen}>
@@ -54,81 +79,82 @@ export default function BookingHistoryScreen({ navigation }: Props) {
             <Icon name="search" size={18} color={Colors.textTertiary} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Search by name or booking ID..."
+              placeholder="Search by name or booking ref..."
               placeholderTextColor={Colors.textTertiary}
               value={search}
               onChangeText={setSearch}
             />
           </View>
-          <TouchableOpacity style={styles.filterBtn} activeOpacity={0.8}>
-            <Icon name="options-outline" size={20} color={Colors.primary} />
-          </TouchableOpacity>
         </View>
 
-        {/* Booking cards */}
-        {filtered.map((b) => {
-          const cfg = STATUS_CFG[b.status] ?? STATUS_CFG.completed;
-          const isCompleted = b.status === 'completed';
-          return (
-            <View key={b.id} style={styles.bookingCard}>
-              {/* Top row */}
-              <View style={styles.cardTop}>
-                <View style={styles.playerIcon}>
-                  <Icon name="person" size={20} color={Colors.primary} />
+        {filtered.length === 0 ? (
+          <Text style={styles.emptyText}>No bookings found.</Text>
+        ) : (
+          filtered.map((b) => {
+            const cfg = STATUS_CFG[b.status] ?? STATUS_CFG.completed;
+            const isCompleted = b.status === 'completed';
+            return (
+              <View key={b.bookingId} style={styles.bookingCard}>
+                {/* Top row */}
+                <View style={styles.cardTop}>
+                  <View style={styles.playerIcon}>
+                    <Icon name="person" size={20} color={Colors.primary} />
+                  </View>
+                  <View style={styles.playerInfo}>
+                    <Text style={styles.playerName}>{b.teamName ?? 'Player Booking'}</Text>
+                    <Text style={styles.bookingId}>#{b.bookingRef ?? b.bookingId}</Text>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: cfg.bg }]}>
+                    <Text style={[styles.statusBadgeText, { color: cfg.text }]}>{cfg.label}</Text>
+                  </View>
                 </View>
-                <View style={styles.playerInfo}>
-                  <Text style={styles.playerName}>{b.name}</Text>
-                  <Text style={styles.bookingId}>#{b.id}</Text>
+
+                <View style={styles.divider} />
+
+                {/* Info grid */}
+                <View style={styles.infoGrid}>
+                  <View style={styles.infoCell}>
+                    <Text style={styles.infoLabel}>DATE</Text>
+                    <Text style={styles.infoValue}>{fmtDate(b.date)}</Text>
+                  </View>
+                  <View style={styles.infoCell}>
+                    <Text style={styles.infoLabel}>TIME SLOT</Text>
+                    <Text style={styles.infoValue}>{fmtTime(b.startTime)} - {fmtTime(b.endTime)}</Text>
+                  </View>
+                  <View style={styles.infoCell}>
+                    <Text style={styles.infoLabel}>AMOUNT</Text>
+                    <Text style={[styles.infoValue, { color: isCompleted ? Colors.primary : '#718096' }]}>
+                      ৳{b.totalAmount.toLocaleString()}{b.status === 'cancelled' && b.paymentStatus === 'refunded' ? ' REFUNDED' : ''}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.statusBadge, { backgroundColor: cfg.bg }]}>
-                  <Text style={[styles.statusBadgeText, { color: cfg.text }]}>{cfg.label}</Text>
-                </View>
+
+                {/* Cancel reason */}
+                {b.status === 'cancelled' && b.cancelReason ? (
+                  <View style={styles.cancelReasonBox}>
+                    <Icon name="information-circle" size={14} color={Colors.textTertiary} />
+                    <Text style={styles.cancelReasonText}>{b.cancelReason}</Text>
+                  </View>
+                ) : null}
+
+                {/* Actions (only for completed/confirmed) */}
+                {(isCompleted || b.status === 'confirmed') && (
+                  <View style={styles.actionRow}>
+                    <TouchableOpacity
+                      style={styles.actionBtn}
+                      activeOpacity={0.8}
+                      onPress={() => viewReceipt(b)}
+                      disabled={receiptLoadingId === b.bookingId}
+                    >
+                      <Icon name="receipt-outline" size={15} color={Colors.primary} />
+                      <Text style={styles.actionBtnText}>{receiptLoadingId === b.bookingId ? 'Loading…' : 'View Receipt'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
-
-              <View style={styles.divider} />
-
-              {/* Info grid */}
-              <View style={styles.infoGrid}>
-                <View style={styles.infoCell}>
-                  <Text style={styles.infoLabel}>DATE</Text>
-                  <Text style={styles.infoValue}>{b.date}</Text>
-                </View>
-                <View style={styles.infoCell}>
-                  <Text style={styles.infoLabel}>TIME SLOT</Text>
-                  <Text style={styles.infoValue}>{b.time}</Text>
-                </View>
-                <View style={styles.infoCell}>
-                  <Text style={styles.infoLabel}>AMOUNT</Text>
-                  <Text style={[styles.infoValue, { color: isCompleted ? Colors.primary : '#718096' }]}>
-                    {b.amount}{b.status === 'cancelled' ? ' REFUNDED' : ''}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Cancel reason */}
-              {b.cancelReason ? (
-                <View style={styles.cancelReasonBox}>
-                  <Icon name="information-circle" size={14} color={Colors.textTertiary} />
-                  <Text style={styles.cancelReasonText}>{b.cancelReason}</Text>
-                </View>
-              ) : null}
-
-              {/* Actions (only for completed) */}
-              {isCompleted && (
-                <View style={styles.actionRow}>
-                  <TouchableOpacity style={styles.actionBtn} activeOpacity={0.8}>
-                    <Icon name="receipt-outline" size={15} color={Colors.primary} />
-                    <Text style={styles.actionBtnText}>View Receipt</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={[styles.actionBtn, styles.actionBtnPrimary]} activeOpacity={0.8}>
-                    <Icon name="refresh" size={15} color="#fff" />
-                    <Text style={[styles.actionBtnText, { color: '#fff' }]}>Rebook Slot</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
-          );
-        })}
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );
@@ -146,7 +172,8 @@ const styles = StyleSheet.create({
   searchWrap: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], paddingHorizontal: Spacing[5], marginBottom: Spacing[4] },
   searchBar: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing[2], backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], paddingHorizontal: Spacing[4], height: 50, borderWidth: 1, borderColor: Colors.borderLight },
   searchInput: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
-  filterBtn: { width: 50, height: 50, backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: Colors.borderLight },
+
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, textAlign: 'center', paddingVertical: Spacing[8] },
 
   bookingCard: { marginHorizontal: Spacing[5], marginBottom: Spacing[4], backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3 },
   cardTop: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing[3] },
@@ -169,6 +196,5 @@ const styles = StyleSheet.create({
 
   actionRow: { flexDirection: 'row', gap: Spacing[3] },
   actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[1], borderRadius: BorderRadius.lg, paddingVertical: Spacing[2], borderWidth: 1, borderColor: Colors.border },
-  actionBtnPrimary: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   actionBtnText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
 });
