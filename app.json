@@ -52,3 +52,47 @@
     ]
   }
 }
+{
+  "expo": {
+    "name": "Eturf",
+    "slug": "eturf",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#155C2C"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.eturf.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#155C2C"
+      },
+      "package": "com.eturf.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Eturf to access your photos so you can set a profile picture."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Eturf to use your location to show grounds near you."
+        }
+      ]
+    ]
+  }
+}
