@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -7,11 +8,28 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { DataService } from '../../../services/data.service';
+import type { PayoutMethod } from '../../../types/models';
 
 type Props = OwnerSettingsScreenProps<'PayoutMethods'>;
 
+function maskAccount(num?: string) {
+  if (!num) return '';
+  const last4 = num.slice(-4);
+  return `•••• •••• •••• ${last4}`;
+}
+
 export default function PayoutMethodsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [methods, setMethods] = useState<PayoutMethod[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      DataService.getPayoutMethods().then(setMethods).catch(() => {});
+    }, []),
+  );
+
+  const active = methods.find((m) => m.isDefault) ?? methods.find((m) => m.type === 'bank');
 
   return (
     <View style={styles.screen}>
@@ -30,26 +48,33 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
 
         {/* Active destination */}
         <Text style={styles.subSectionTitle}>Active Payout Destination</Text>
-        <View style={styles.bankCard}>
-          <View style={styles.bankCardTop}>
-            <View style={styles.bankIconBox}>
-              <Icon name="business" size={20} color="#fff" />
+        {active ? (
+          <View style={styles.bankCard}>
+            <View style={styles.bankCardTop}>
+              <View style={styles.bankIconBox}>
+                <Icon name="business" size={20} color="#fff" />
+              </View>
+              <View style={[styles.verifiedPill, active.verificationStatus !== 'verified' && styles.pendingPill]}>
+                <Icon name={active.verificationStatus === 'verified' ? 'checkmark-circle' : 'time'} size={12} color={active.verificationStatus === 'verified' ? Colors.primary : '#DD6B20'} />
+                <Text style={[styles.verifiedText, active.verificationStatus !== 'verified' && { color: '#DD6B20' }]}>{active.verificationStatus.toUpperCase()}</Text>
+              </View>
             </View>
-            <View style={styles.verifiedPill}>
-              <Icon name="checkmark-circle" size={12} color={Colors.primary} />
-              <Text style={styles.verifiedText}>VERIFIED</Text>
+            <Text style={styles.bankName}>{active.bankName ?? active.type.toUpperCase()}</Text>
+            <Text style={styles.bankNumber}>{maskAccount(active.accountNumber)}</Text>
+            <View style={styles.bankDivider} />
+            <View style={styles.bankBottom}>
+              <Text style={styles.settlementText}>Settlement Cycle: {active.settlementCycle}</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('EditPayoutDetails', { methodId: active._id })} activeOpacity={0.7}>
+                <Text style={styles.editLink}>Edit Details</Text>
+              </TouchableOpacity>
             </View>
           </View>
-          <Text style={styles.bankName}>Standard Chartered Bank</Text>
-          <Text style={styles.bankNumber}>•••• •••• •••• 8824</Text>
-          <View style={styles.bankDivider} />
-          <View style={styles.bankBottom}>
-            <Text style={styles.settlementText}>Settlement Cycle: Daily</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('EditPayoutDetails')} activeOpacity={0.7}>
-              <Text style={styles.editLink}>Edit Details</Text>
-            </TouchableOpacity>
+        ) : (
+          <View style={styles.emptyBankCard}>
+            <Icon name="business-outline" size={22} color={Colors.textTertiary} />
+            <Text style={styles.emptyText}>No bank account added yet.</Text>
           </View>
-        </View>
+        )}
 
         {/* Available channels */}
         <Text style={styles.subSectionTitle}>Available Channels</Text>
@@ -110,6 +135,9 @@ const styles = StyleSheet.create({
   bankIconBox: { width: 48, height: 48, borderRadius: BorderRadius.xl, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   verifiedPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.primaryLight, borderRadius: BorderRadius.full, paddingHorizontal: Spacing[3], paddingVertical: Spacing[1] },
   verifiedText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: Colors.primary, letterSpacing: 0.5 },
+  pendingPill: { backgroundColor: '#FFF7ED' },
+  emptyBankCard: { alignItems: 'center', gap: Spacing[2], backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[6], marginBottom: Spacing[5], borderWidth: 1, borderColor: Colors.borderLight },
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary },
   bankName: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, letterSpacing: -0.3, marginBottom: Spacing[2] },
   bankNumber: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textSecondary, letterSpacing: 2, marginBottom: Spacing[4] },
   bankDivider: { height: 1, backgroundColor: Colors.borderLight, marginBottom: Spacing[3] },

@@ -196,11 +196,22 @@ export default function NearMeScreen({ navigation }: Props) {
             </TouchableOpacity>
           )}
         </View>
-        <View style={styles.countPill}>
+        <TouchableOpacity
+          style={styles.countPill}
+          activeOpacity={0.8}
+          disabled={visible.length === 0}
+          onPress={() => {
+            setSelectedId(null);
+            mapRef.current?.fitToCoordinates(visible.map((v) => v.location), {
+              edgePadding: { top: 80, right: 60, bottom: 80, left: 60 },
+              animated: true,
+            });
+          }}
+        >
           <Text style={styles.countText}>
             {visible.length} {visible.length === 1 ? 'ground' : 'grounds'} nearby
           </Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       {/* Recenter */}

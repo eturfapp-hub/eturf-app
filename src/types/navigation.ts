@@ -94,8 +94,8 @@ export type OwnerDashboardStackParamList = {
   OwnerDashboard:       undefined;
   OwnerNotifications:   undefined;
   SlotManagement:       { venueId: string };
-  ManualBooking:        { slotTime: string; date: string; pitchName: string };
-  ManualBookingSuccess: { teamName: string; timeSlot: string; date: string; pitchName: string; paid: boolean };
+  ManualBooking:        { venueId: string; pitchId: string; slotId: string; pitchName: string; date: string; startTime: string; endTime: string; rate: number };
+  ManualBookingSuccess: { bookingId: string; bookingRef?: string; teamName: string; timeSlot: string; date: string; pitchName: string; paid: boolean };
   AddGround:            undefined;
   EditGround:           { venueId: string };
   MyGrounds:            undefined;
@@ -113,7 +113,7 @@ export type OwnerSettingsStackParamList = {
   PayoutMethods:      undefined;
   MFSGateways:        undefined;
   AddBankAccount:     undefined;
-  EditPayoutDetails:  undefined;
+  EditPayoutDetails:  { methodId: string };
   OwnerEditProfile:   undefined;
   MyGrounds:          undefined;
   AddGround:          undefined;

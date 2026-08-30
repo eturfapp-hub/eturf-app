@@ -61,53 +61,55 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
         getItemLayout={(_, index) => ({ length: cardWidth + CARD_GAP, offset: (cardWidth + CARD_GAP) * index, index })}
         ItemSeparatorComponent={() => <View style={{ width: CARD_GAP }} />}
         renderItem={({ item }) => (
-          <TouchableOpacity
-            activeOpacity={0.9}
-            style={[styles.card, { width: cardWidth, backgroundColor: item.color }]}
-            onPress={() => onPressOffer?.(item)}
-          >
-            {item.image ? (
-              <>
-                <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-                {/* Color wash: opaque on the left where text sits, photo shows through on the right */}
-                <LinearGradient
-                  colors={[item.color, `${item.color}CC`, `${item.color}33`]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={StyleSheet.absoluteFill}
-                />
-              </>
-            ) : (
-              <Icon name="football" size={150} color="rgba(255,255,255,0.14)" style={styles.watermark} />
-            )}
-
-            <View style={styles.cardBody}>
-              {item.brand ? (
-                <View style={styles.brandPill}>
-                  <Icon name="ribbon" size={12} color={Colors.white} />
-                  <Text style={styles.brandText}>Partner Deal · {item.brand}</Text>
-                </View>
+          <View style={[styles.cardShadow, { width: cardWidth }]}>
+            <TouchableOpacity
+              activeOpacity={0.9}
+              style={[styles.card, { backgroundColor: item.color }]}
+              onPress={() => onPressOffer?.(item)}
+            >
+              {item.image ? (
+                <>
+                  <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  {/* Color wash: opaque on the left where text sits, photo shows through on the right */}
+                  <LinearGradient
+                    colors={[item.color, `${item.color}CC`, `${item.color}33`]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </>
               ) : (
-                <View style={styles.brandPill}>
-                  <Icon name="flash" size={12} color={Colors.white} />
-                  <Text style={styles.brandText}>Limited Offer</Text>
-                </View>
+                <Icon name="football" size={150} color="rgba(255,255,255,0.14)" style={styles.watermark} />
               )}
 
-              <View>
-                <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
-                <Text style={styles.subtitle} numberOfLines={1}>{item.subtitle}</Text>
-              </View>
+              <View style={styles.cardBody}>
+                {item.brand ? (
+                  <View style={styles.brandPill}>
+                    <Icon name="ribbon" size={12} color={Colors.white} />
+                    <Text style={styles.brandText}>Partner Deal · {item.brand}</Text>
+                  </View>
+                ) : (
+                  <View style={styles.brandPill}>
+                    <Icon name="flash" size={12} color={Colors.white} />
+                    <Text style={styles.brandText}>Limited Offer</Text>
+                  </View>
+                )}
 
-              <View style={styles.codeRow}>
-                <View style={styles.codePill}>
-                  <Icon name="pricetag" size={12} color={Colors.white} />
-                  <Text style={styles.codeText}>{item.code}</Text>
+                <View>
+                  <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
+                  <Text style={styles.subtitle} numberOfLines={1}>{item.subtitle}</Text>
                 </View>
-                <Icon name="arrow-forward-circle" size={28} color="rgba(255,255,255,0.9)" />
+
+                <View style={styles.codeRow}>
+                  <View style={styles.codePill}>
+                    <Icon name="pricetag" size={12} color={Colors.white} />
+                    <Text style={styles.codeText}>{item.code}</Text>
+                  </View>
+                  <Icon name="arrow-forward-circle" size={28} color="rgba(255,255,255,0.9)" />
+                </View>
               </View>
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </View>
         )}
       />
       <View style={styles.dots}>
@@ -121,7 +123,15 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: Spacing[4] },
-  card: { height: CARD_HEIGHT, borderRadius: BorderRadius['2xl'], overflow: 'hidden' },
+  cardShadow: {
+    height: CARD_HEIGHT, borderRadius: BorderRadius['2xl'], backgroundColor: Colors.white,
+    shadowColor: Colors.black, shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25, shadowRadius: 20, elevation: 8,
+  },
+  card: {
+    flex: 1, borderRadius: BorderRadius['2xl'], overflow: 'hidden',
+    borderWidth: 5, borderColor: Colors.white,
+  },
   watermark: { position: 'absolute', top: -30, right: -26 },
   cardBody: { flex: 1, padding: Spacing[4], justifyContent: 'space-between' },
   brandPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: 999, paddingHorizontal: Spacing[2.5], paddingVertical: 4 },

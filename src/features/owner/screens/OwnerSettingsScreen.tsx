@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
@@ -8,7 +9,8 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { useAuthStore } from '../../../store/authStore';
-import { AuthService } from '../../../services/auth.service';
+import { AuthService, mapBackendUser } from '../../../services/auth.service';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerSettingsScreenProps<'OwnerSettings'>;
 
@@ -48,7 +50,22 @@ function SectionHeader({ icon, title }: { icon: IconName; title: string }) {
 
 export default function OwnerSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const { user, setUser } = useAuthStore();
   const setRole = useAuthStore((s) => s.setRole);
+  const [payoutBadge, setPayoutBadge] = React.useState<string | undefined>(undefined);
+
+  useFocusEffect(
+    useCallback(() => {
+      DataService.getCurrentUser().then((u) => setUser(mapBackendUser(u))).catch(() => {});
+      DataService.getPayoutMethods()
+        .then((methods: { type: string; verificationStatus: string; isDefault: boolean }[]) => {
+          const bank = methods.find((m) => m.isDefault) ?? methods.find((m) => m.type === 'bank');
+          if (!bank) { setPayoutBadge(undefined); return; }
+          setPayoutBadge(bank.verificationStatus === 'verified' ? 'Bank Account Verified' : 'Verification Pending');
+        })
+        .catch(() => {});
+    }, []),
+  );
 
   const handleLogout = () => {
     Alert.alert('Log Out', 'Are you sure you want to log out?', [
@@ -77,14 +94,16 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
         <View style={styles.profileCard}>
           <View style={styles.avatarWrap}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>R</Text>
+              <Text style={styles.avatarText}>{user?.name?.trim()[0]?.toUpperCase() ?? '?'}</Text>
             </View>
-            <View style={styles.verifiedBadge}>
-              <Icon name="checkmark" size={10} color="#fff" />
-            </View>
+            {user?.isVerified && (
+              <View style={styles.verifiedBadge}>
+                <Icon name="checkmark" size={10} color="#fff" />
+              </View>
+            )}
           </View>
-          <Text style={styles.profileName}>Rakib Ahmed</Text>
-          <Text style={styles.profileSub}>Premier Turf Owner · Dhaka, Bangladesh</Text>
+          <Text style={styles.profileName}>{user?.name ?? ''}</Text>
+          <Text style={styles.profileSub}>Turf Owner{user?.city ? ` · ${user.city}` : ''}</Text>
         </View>
 
         {/* Switch to player mode */}
@@ -117,7 +136,7 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
             icon="card-outline"
             label="Payout Methods"
             onPress={() => navigation.navigate('PayoutMethods')}
-            badge="Bank Account Verified"
+            badge={payoutBadge}
           />
           <View style={styles.rowDivider} />
           <SettingsRow icon="document-text-outline" label="Tax Documents" onPress={() => navigation.navigate('TaxDocuments')} />

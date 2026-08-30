@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Switch } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Switch, Alert } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -7,19 +8,70 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerSettingsScreenProps<'SecuritySettings'>;
 
-const DEVICES = [
-  { id: '1', name: 'MacBook Pro 16', location: 'Dhaka, BD', client: 'Safari Browser', current: true },
-  { id: '2', name: 'iPhone 15 Pro',  location: 'Dhaka, BD', client: 'App v1.0', current: false },
-  { id: '3', name: 'Windows Desktop', location: 'Chittagong, BD', client: 'Chrome Browser', current: false },
-];
+type Device = { _id: string; platform: 'android' | 'ios' | 'web'; appVersion?: string; lastSeen: string };
+
+function fmtLastSeen(iso: string) {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Active now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
 
 export default function SecuritySettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [twoFA, setTwoFA] = useState(true);
-  const [biometric, setBiometric] = useState(true);
+  const [twoFA, setTwoFA] = useState(false);
+  const [biometric, setBiometric] = useState(false);
+  const [devices, setDevices] = useState<Device[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      DataService.getSecuritySettings().then((s: { twoFaEnabled: boolean; biometricEnabled: boolean }) => {
+        setTwoFA(s.twoFaEnabled);
+        setBiometric(s.biometricEnabled);
+      }).catch(() => {});
+      DataService.getDevices().then(setDevices).catch(() => {});
+    }, []),
+  );
+
+  const onToggle2FA = (val: boolean) => {
+    setTwoFA(val);
+    DataService.toggle2FA(val).catch(() => { setTwoFA(!val); Alert.alert('Could not update', 'Please try again.'); });
+  };
+
+  const onToggleBiometric = (val: boolean) => {
+    setBiometric(val);
+    DataService.toggleBiometric(val).catch(() => { setBiometric(!val); Alert.alert('Could not update', 'Please try again.'); });
+  };
+
+  const revoke = (device: Device) => {
+    Alert.alert('Sign Out Device', 'This device will need to sign in again.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out', style: 'destructive',
+        onPress: () => DataService.revokeDevice(device._id)
+          .then(() => setDevices((d) => d.filter((x) => x._id !== device._id)))
+          .catch(() => Alert.alert('Could not sign out device', 'Please try again.')),
+      },
+    ]);
+  };
+
+  const revokeAll = () => {
+    if (devices.length === 0) return;
+    Alert.alert('Sign Out All Devices', 'All other sessions will be signed out.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out All', style: 'destructive',
+        onPress: () => DataService.revokeAllDevices().then(() => setDevices([])).catch(() => Alert.alert('Could not sign out devices', 'Please try again.')),
+      },
+    ]);
+  };
 
   return (
     <View style={styles.screen}>
@@ -55,7 +107,7 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
           </View>
           <Switch
             value={twoFA}
-            onValueChange={setTwoFA}
+            onValueChange={onToggle2FA}
             trackColor={{ false: Colors.border, true: Colors.primaryLight }}
             thumbColor={twoFA ? Colors.primary : Colors.textTertiary}
             ios_backgroundColor={Colors.border}
@@ -80,7 +132,7 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
           </View>
           <Switch
             value={biometric}
-            onValueChange={setBiometric}
+            onValueChange={onToggleBiometric}
             trackColor={{ false: Colors.border, true: Colors.primaryLight }}
             thumbColor={biometric ? Colors.primary : Colors.textTertiary}
             ios_backgroundColor={Colors.border}
@@ -89,45 +141,33 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
 
         {/* Recent Activity */}
         <View style={styles.activityHeader}>
-          <Text style={styles.activityTitle}>Recent Activity</Text>
-          <TouchableOpacity activeOpacity={0.7}>
-            <Text style={styles.signOutAll}>Sign out all</Text>
-          </TouchableOpacity>
+          <Text style={styles.activityTitle}>Signed-in Devices</Text>
+          {devices.length > 0 && (
+            <TouchableOpacity activeOpacity={0.7} onPress={revokeAll}>
+              <Text style={styles.signOutAll}>Sign out all</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
-        {DEVICES.map((device) => (
-          <View key={device.id} style={styles.deviceRow}>
+        {devices.length === 0 && (
+          <Text style={styles.emptyText}>No other devices signed in.</Text>
+        )}
+        {devices.map((device) => (
+          <View key={device._id} style={styles.deviceRow}>
             <View style={styles.deviceIconBox}>
               <Icon
-                name={device.name.includes('iPhone') ? 'phone-portrait-outline' : device.name.includes('Mac') ? 'laptop-outline' : 'desktop-outline'}
+                name={device.platform === 'ios' || device.platform === 'android' ? 'phone-portrait-outline' : 'desktop-outline'}
                 size={18}
                 color={Colors.textSecondary}
               />
             </View>
             <View style={styles.deviceInfo}>
-              <View style={styles.deviceNameRow}>
-                <Text style={styles.deviceName}>{device.name}</Text>
-                {device.current && (
-                  <View style={styles.currentChip}>
-                    <Text style={styles.currentChipText}>CURRENT</Text>
-                  </View>
-                )}
-              </View>
-              <Text style={styles.deviceMeta}>{device.location} · {device.client}</Text>
+              <Text style={styles.deviceName}>{device.platform.toUpperCase()}{device.appVersion ? ` · v${device.appVersion}` : ''}</Text>
+              <Text style={styles.deviceMeta}>{fmtLastSeen(device.lastSeen)}</Text>
             </View>
-            {device.current ? (
-              <TouchableOpacity activeOpacity={0.7}>
-                <Icon name="ellipsis-vertical" size={18} color={Colors.textTertiary} />
-              </TouchableOpacity>
-            ) : device.name.includes('Windows') ? (
-              <TouchableOpacity style={styles.revokeBtn} activeOpacity={0.8}>
-                <Text style={styles.revokeBtnText}>REVOKE</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity activeOpacity={0.7}>
-                <Icon name="ellipsis-vertical" size={18} color={Colors.textTertiary} />
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity style={styles.revokeBtn} activeOpacity={0.8} onPress={() => revoke(device)}>
+              <Text style={styles.revokeBtnText}>REVOKE</Text>
+            </TouchableOpacity>
           </View>
         ))}
       </ScrollView>
@@ -158,6 +198,7 @@ const styles = StyleSheet.create({
   activityHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[5], marginTop: Spacing[2], marginBottom: Spacing[3] },
   activityTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary },
   signOutAll: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: '#E53E3E' },
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, textAlign: 'center', paddingVertical: Spacing[6] },
 
   deviceRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing[5], paddingVertical: Spacing[3], backgroundColor: Colors.card, marginHorizontal: Spacing[5], marginBottom: Spacing[2], borderRadius: BorderRadius.xl, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 1 },
   deviceIconBox: { width: 40, height: 40, borderRadius: BorderRadius.lg, backgroundColor: Colors.pageBg, alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },

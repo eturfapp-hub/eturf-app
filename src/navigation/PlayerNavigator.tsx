@@ -8,8 +8,10 @@ import type {
 } from '../types/navigation';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
+import { Spacing } from '../theme/spacing';
 import { IconName } from '../components/ui/Icon';
 import { TabBarIcon } from '../components/ui/TabBarIcon';
+import { TabBarButton } from '../components/ui/TabBarButton';
 
 // Screens
 import HomeScreen            from '../features/player/screens/HomeScreen';
@@ -104,6 +106,8 @@ function tabIcon(active: IconName, inactive: IconName) {
   );
 }
 
+const tabBarButton = (props: any) => <TabBarButton {...props} />;
+
 export default function PlayerNavigator() {
   return (
     <Tab.Navigator
@@ -114,6 +118,7 @@ export default function PlayerNavigator() {
         tabBarInactiveTintColor: Colors.textTertiary,
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: { paddingTop: 6 },
+        tabBarButton,
       }}
     >
       <Tab.Screen name="HomeTab"     component={HomeStackNavigator}
@@ -146,6 +151,7 @@ const styles = StyleSheet.create({
     height:          84,
     paddingBottom:   24,
     paddingTop:      6,
+    paddingHorizontal: Spacing[4],
   },
   tabLabel: {
     fontFamily: Typography.Fonts.bodySemiBold,
