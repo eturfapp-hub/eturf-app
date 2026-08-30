@@ -158,10 +158,13 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const selectedPitch = pitches.find((p) => p.pitchId === selectedPitchId);
   const chosen = slots.find((s) => s.slotId === selectedSlot);
 
-  const onShare = () =>
+  const onShare = () => {
+    const shareUrl = `https://eturf.app/v/${venue.venueId}`;
     Share.share({
-      message: `Check out ${venue.name} on Eturf — ${venue.address}. Book your slot now! ⚽`,
+      message: `Check out ${venue.name} on Eturf — ${venue.address}. Book your slot now! ⚽\n${shareUrl}`,
+      url: shareUrl, // iOS-only: shows a rich link preview alongside the message
     }).catch(() => {});
+  };
 
   const toggleFavorite = () => {
     const next = !fav;

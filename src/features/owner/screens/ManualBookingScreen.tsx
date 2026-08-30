@@ -1,28 +1,61 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerScreenProps<'ManualBooking'>;
 type Category  = 'walk-in' | 'maintenance';
 type Payment   = 'paid' | 'unpaid';
 
+function fmtTime(t: string) {
+  const h = parseInt(t.split(':')[0], 10);
+  return `${String(h > 12 ? h - 12 : h).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+}
+
 export default function ManualBookingScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const { slotTime, date, pitchName } = route.params;
+  const { venueId, pitchId, slotId, pitchName, date, startTime, endTime, rate: defaultRate } = route.params;
+  const slotTime = `${fmtTime(startTime)} - ${fmtTime(endTime)}`;
 
   const [category, setCategory]     = useState<Category>('walk-in');
   const [teamName, setTeamName]     = useState('');
   const [phone, setPhone]           = useState('');
   const [paymentStatus, setPayment] = useState<Payment>('unpaid');
-  const [rate, setRate]             = useState('1500');
+  const [rate, setRate]             = useState(String(defaultRate));
+  const [submitting, setSubmitting] = useState(false);
 
   const totalAmount = parseInt(rate || '0', 10);
   const isMaintenance = category === 'maintenance';
+
+  const confirm = () => {
+    setSubmitting(true);
+    DataService.createManualBooking({
+      venueId, pitchId, slotId, date, startTime, endTime,
+      category,
+      teamName: isMaintenance ? 'Maintenance / Private' : (teamName || 'Walk-in'),
+      phone: isMaintenance ? undefined : (phone || undefined),
+      paymentStatus: isMaintenance ? 'paid' : paymentStatus,
+      rate: totalAmount,
+    })
+      .then((booking: { bookingId: string; bookingRef?: string }) =>
+        navigation.navigate('ManualBookingSuccess', {
+          bookingId: booking.bookingId,
+          bookingRef: booking.bookingRef,
+          teamName: isMaintenance ? 'Maintenance / Private' : (teamName || 'Walk-in'),
+          timeSlot: slotTime,
+          date,
+          pitchName,
+          paid: isMaintenance ? true : paymentStatus === 'paid',
+        }),
+      )
+      .catch(() => Alert.alert('Could not create booking', 'Please try again.'))
+      .finally(() => setSubmitting(false));
+  };
 
   return (
     <View style={styles.screen}>
@@ -41,7 +74,7 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
         {/* Selected Slot Hero */}
         <View style={styles.slotHero}>
           <Text style={styles.slotHeroLabel}>SELECTED TIMESLOT</Text>
-          <Text style={styles.slotHeroDate}>{date === 'Today' ? 'Friday, Jun 14' : date}</Text>
+          <Text style={styles.slotHeroDate}>{new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</Text>
           <Text style={styles.slotHeroTime}>{slotTime}</Text>
           <View style={styles.slotHeroBottom}>
             <View style={styles.availablePill}>
@@ -182,17 +215,14 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
           <Text style={styles.cancelBtnText}>Cancel</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.confirmBtn}
+          style={[styles.confirmBtn, submitting && { opacity: 0.6 }]}
           activeOpacity={0.85}
-          onPress={() => navigation.navigate('ManualBookingSuccess', {
-            teamName: isMaintenance ? 'Maintenance / Private' : (teamName || 'Walk-in'),
-            timeSlot: slotTime,
-            date,
-            pitchName,
-            paid: isMaintenance ? true : paymentStatus === 'paid',
-          })}
+          onPress={confirm}
+          disabled={submitting}
         >
-          <Text style={styles.confirmBtnText}>{isMaintenance ? 'Block Slot →' : 'Confirm Booking →'}</Text>
+          <Text style={styles.confirmBtnText}>
+            {submitting ? 'Saving…' : isMaintenance ? 'Block Slot →' : 'Confirm Booking →'}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>

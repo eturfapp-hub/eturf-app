@@ -7,33 +7,46 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { DataService } from '../../../services/data.service';
+import type { Booking } from '../../../types/models';
 
 type Props = OwnerScreenProps<'OwnerDashboard'>;
 
-const RECENT_SLOTS = [
-  { id: '1', court: 'Court A', team: 'Team Falcons', time: '5:00 PM – 6:00 PM', paid: true,  status: 'confirmed' },
-  { id: '2', court: 'Court B', team: 'Individual',   time: '6:30 PM – 7:30 PM', paid: false, status: 'pending' },
-  { id: '3', court: 'Court A', team: 'Team Lions',   time: '2:00 PM – 3:00 PM', paid: true,  status: 'completed' },
-];
-
 const STATUS_STYLE: Record<string, { bg: string; text: string; label: string }> = {
   confirmed: { bg: '#E8F5EE', text: '#2D9B5A', label: 'CONFIRMED' },
-  pending:   { bg: '#FFF7ED', text: '#DD6B20', label: 'PENDING' },
+  pending_payment: { bg: '#FFF7ED', text: '#DD6B20', label: 'PENDING' },
   completed: { bg: '#EDF2F7', text: '#718096', label: 'COMPLETED' },
+  cancelled: { bg: '#FFF5F5', text: '#E53E3E', label: 'CANCELLED' },
 };
+
+function fmtTime(t?: string) {
+  if (!t) return '';
+  const h = parseInt(t.split(':')[0], 10);
+  return `${String(h > 12 ? h - 12 : h).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+}
 
 export default function OwnerDashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [stats, setStats] = useState({ weekRevenue: 0, weekBookings: 0, occupancy: 0, activePitches: 0, todayRevenue: 0, todayBookings: 0 });
+  const [stats, setStats] = useState({ todayBookings: 0, todayRevenue: 0, weekBookings: 0, weekRevenue: 0, occupancyRate: 0, totalVenues: 0 });
+  const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
+  const [userName, setUserName] = useState('');
   const [venueName, setVenueName] = useState('My Venue');
   const [venueId, setVenueId] = useState('');
 
   useEffect(() => {
     DataService.getOwnerStats().then((d) => {
-      setStats({ weekRevenue: d.weekRevenue ?? 0, weekBookings: d.weekBookings ?? 0, occupancy: d.occupancy ?? 0, activePitches: d.activePitches ?? 0, todayRevenue: d.todayRevenue ?? 0, todayBookings: d.todayBookings ?? 0 });
+      setStats({
+        todayBookings: d.today?.bookings ?? 0,
+        todayRevenue: d.today?.revenue ?? 0,
+        weekBookings: d.week?.bookings ?? 0,
+        weekRevenue: d.week?.revenue ?? 0,
+        occupancyRate: d.occupancyRate ?? 0,
+        totalVenues: d.totalVenues ?? 0,
+      });
     }).catch(() => {});
+    DataService.getOwnerRecentBookings().then(setRecentBookings).catch(() => {});
+    DataService.getCurrentUser().then((u) => setUserName(u.name ?? '')).catch(() => {});
     DataService.getOwnerVenues().then((v) => {
-      if (v.length > 0) { setVenueName(v[0].name); setVenueId(v[0].venueId ?? v[0]._id ?? ''); }
+      if (v.length > 0) { setVenueName(v[0].name); setVenueId(v[0].venueId ?? ''); }
     }).catch(() => {});
   }, []);
 
@@ -47,7 +60,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.headerVenue}>{venueName} · Today</Text>
-            <Text style={styles.headerGreeting}>Welcome back, Rakib</Text>
+            <Text style={styles.headerGreeting}>Welcome back{userName ? `, ${userName}` : ''}</Text>
           </View>
           <View style={styles.headerRight}>
             <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7} onPress={() => navigation.navigate('OwnerNotifications')}>
@@ -60,7 +73,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         <View style={styles.liveRow}>
           <View style={styles.pulseDot} />
           <Text style={styles.liveText}>
-            {stats.activePitches} Active Courts · {Math.round(stats.occupancy * 100)}% Occupancy · Next: 20m
+            {stats.totalVenues} {stats.totalVenues === 1 ? 'Venue' : 'Venues'} · {stats.occupancyRate}% Occupancy
           </Text>
         </View>
 
@@ -71,21 +84,10 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
             <View style={styles.statCardTop}>
               <View>
                 <Text style={styles.statCardLabel}>Bookings Today</Text>
-                <Text style={styles.statCardNum}>12</Text>
+                <Text style={styles.statCardNum}>{stats.todayBookings}</Text>
               </View>
               <View style={styles.statIcon}>
                 <Icon name="football" size={22} color={Colors.primary} />
-              </View>
-            </View>
-            <View style={styles.statusChipRow}>
-              <View style={styles.statusChip}>
-                <Text style={styles.statusChipText}>2 Remaining</Text>
-              </View>
-              <View style={[styles.statusChip, styles.chipGreen]}>
-                <Text style={[styles.statusChipText, styles.chipGreenText]}>8 Confirmed</Text>
-              </View>
-              <View style={[styles.statusChip, styles.chipAmber]}>
-                <Text style={[styles.statusChipText, styles.chipAmberText]}>4 Pending</Text>
               </View>
             </View>
           </View>
@@ -104,22 +106,12 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           </View>
         </View>
 
-        {/* Pending Payments row */}
-        <View style={styles.pendingRow}>
-          <View style={styles.pendingLeft}>
-            <Icon name="warning" size={18} color="#DD6B20" />
-            <Text style={styles.pendingLabel}>Pending Payments</Text>
-          </View>
-          <Text style={styles.pendingAmount}>৳3,200</Text>
-        </View>
-
-        {/* CTA: Add New Booking */}
+        {/* CTA: Add New Booking — no specific slot chosen yet, so route through Slot Management to pick one */}
         <TouchableOpacity
           style={styles.addBookingBtn}
           activeOpacity={0.85}
-          onPress={() => navigation.navigate('ManualBooking', {
-            slotTime: '18:00 – 19:00', date: 'Today', pitchName: 'Court A',
-          })}
+          onPress={() => venueId && navigation.navigate('SlotManagement', { venueId })}
+          disabled={!venueId}
         >
           <Icon name="add-circle" size={20} color="#fff" />
           <Text style={styles.addBookingText}>Add New Booking</Text>
@@ -130,7 +122,8 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           <TouchableOpacity
             style={styles.actionBtn}
             activeOpacity={0.8}
-            onPress={() => navigation.navigate('SlotManagement', { venueId: venueId || 'default' })}
+            onPress={() => venueId && navigation.navigate('SlotManagement', { venueId })}
+            disabled={!venueId}
           >
             <Icon name="time" size={18} color={Colors.primary} />
             <Text style={styles.actionBtnText}>Manage Slots</Text>
@@ -153,23 +146,27 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           </TouchableOpacity>
         </View>
 
-        {RECENT_SLOTS.map((slot) => {
-          const s = STATUS_STYLE[slot.status];
-          return (
-            <View key={slot.id} style={styles.slotCard}>
-              <View style={styles.slotIcon}>
-                <Icon name="football" size={18} color={Colors.primary} />
+        {recentBookings.length === 0 ? (
+          <Text style={styles.emptyText}>No bookings yet.</Text>
+        ) : (
+          recentBookings.map((b) => {
+            const s = STATUS_STYLE[b.status] ?? STATUS_STYLE.completed;
+            return (
+              <View key={b.bookingId} style={styles.slotCard}>
+                <View style={styles.slotIcon}>
+                  <Icon name="football" size={18} color={Colors.primary} />
+                </View>
+                <View style={styles.slotInfo}>
+                  <Text style={styles.slotCourtTeam}>{b.pitchName} · {b.teamName ?? 'Player Booking'}</Text>
+                  <Text style={styles.slotTime}>{fmtTime(b.startTime)} - {fmtTime(b.endTime)} · {b.paymentStatus === 'paid' ? 'Paid' : 'Unpaid'}</Text>
+                </View>
+                <View style={[styles.statusBadge, { backgroundColor: s.bg }]}>
+                  <Text style={[styles.statusBadgeText, { color: s.text }]}>{s.label}</Text>
+                </View>
               </View>
-              <View style={styles.slotInfo}>
-                <Text style={styles.slotCourtTeam}>{slot.court} · {slot.team}</Text>
-                <Text style={styles.slotTime}>{slot.time} · {slot.paid ? 'Paid' : 'Unpaid'}</Text>
-              </View>
-              <View style={[styles.statusBadge, { backgroundColor: s.bg }]}>
-                <Text style={[styles.statusBadgeText, { color: s.text }]}>{s.label}</Text>
-              </View>
-            </View>
-          );
-        })}
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );
@@ -220,6 +217,7 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[5], marginBottom: Spacing[3] },
   sectionTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary },
   viewAll: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, textAlign: 'center', paddingVertical: Spacing[4] },
 
   slotCard: { flexDirection: 'row', alignItems: 'center', marginHorizontal: Spacing[5], marginBottom: Spacing[3], backgroundColor: Colors.card, borderRadius: BorderRadius.xl, padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 1 },
   slotIcon: { width: 40, height: 40, borderRadius: BorderRadius.xl, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },

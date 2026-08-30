@@ -3,6 +3,7 @@
     "name": "Eturf",
     "slug": "eturf",
     "version": "0.1.0",
+    "scheme": "eturf",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,14 +14,23 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.eturf.app"
+      "bundleIdentifier": "com.eturf.app",
+      "associatedDomains": ["applinks:eturf.app"]
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#155C2C"
       },
-      "package": "com.eturf.app"
+      "package": "com.eturf.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "eturf.app", "pathPrefix": "/v" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

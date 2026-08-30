@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
@@ -14,7 +14,9 @@ export default function MyGroundsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [grounds, setGrounds] = useState<Venue[]>([]);
-  useEffect(() => { DataService.getOwnerVenues().then(setGrounds).catch(() => {}); }, []);
+  useFocusEffect(useCallback(() => {
+    DataService.getOwnerVenues().then(setGrounds).catch(() => {});
+  }, []));
 
   return (
     <View style={styles.screen}>
@@ -33,7 +35,7 @@ export default function MyGroundsScreen() {
           onPress={() => navigation.navigate('AddGround')}
         >
           <Icon name="add-circle" size={20} color="#fff" />
-          <Text style={styles.addBtnText}>+ Add New Ground</Text>
+          <Text style={styles.addBtnText}>Add New Ground</Text>
         </TouchableOpacity>
 
         {/* Grounds list */}

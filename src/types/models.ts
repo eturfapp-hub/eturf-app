@@ -29,6 +29,7 @@ export interface Venue {
   name:          string;
   description:   string;
   address:       string;
+  addressDetails?: { street?: string; area?: string; city?: string; landmark?: string };
   location:      { latitude: number; longitude: number };
   city:          string;
   coverImage:    string;
@@ -114,6 +115,11 @@ export interface Booking {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   paymentRef?:   string;
+  category?:     'walk-in' | 'maintenance';
+  teamName?:     string;
+  phone?:        string;
+  cancelledBy?:  string;
+  cancelReason?: string;
   paymentExpiry?:Date;
   hasReview:     boolean;
   isManual:      boolean;
@@ -169,7 +175,8 @@ export type NotifType =
   | 'friend_request'
   | 'match_invite'
   | 'owner_approved'
-  | 'review_reminder';
+  | 'review_reminder'
+  | 'broadcast';
 
 export interface Friend {
   uid: string;
@@ -177,6 +184,21 @@ export interface Friend {
   profilePhoto?: string;
   status: 'online' | 'in_game' | 'offline';
   lastSeen: string;
+}
+
+export interface PayoutMethod {
+  _id:                string;
+  type:               'bank' | 'bkash' | 'nagad' | 'upay';
+  isActive:           boolean;
+  isDefault:          boolean;
+  verificationStatus: 'pending' | 'verified' | 'rejected';
+  settlementCycle:    string;
+  bankName?:          string;
+  accountHolderName?: string;
+  accountNumber?:     string;
+  routingNumber?:     string;
+  branchName?:        string;
+  mfsPhone?:          string;
 }
 
 export interface Milestone {

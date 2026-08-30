@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -7,6 +7,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { DataService } from '../../../services/data.service';
 
 type Props = OwnerSettingsScreenProps<'AddBankAccount'>;
 
@@ -19,6 +20,21 @@ export default function AddBankAccountScreen({ navigation }: Props) {
   const [holder, setHolder] = useState('');
   const [accountNum, setAccountNum] = useState('');
   const [routing, setRouting] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const canSubmit = bank.trim().length > 1 && holder.trim().length > 1 && accountNum.trim().length >= 6;
+
+  const confirm = () => {
+    if (!canSubmit) return;
+    setSaving(true);
+    DataService.addBankAccount({
+      bankName: bank, accountHolderName: holder, accountNumber: accountNum,
+      routingNumber: routing || undefined,
+    })
+      .then(() => navigation.goBack())
+      .catch(() => Alert.alert('Could not add account', 'Please check the details and try again.'))
+      .finally(() => setSaving(false));
+  };
 
   return (
     <View style={styles.screen}>
@@ -124,8 +140,8 @@ export default function AddBankAccountScreen({ navigation }: Props) {
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.confirmBtn} activeOpacity={0.85}>
-          <Text style={styles.confirmBtnText}>Confirm Account →</Text>
+        <TouchableOpacity style={[styles.confirmBtn, (!canSubmit || saving) && { opacity: 0.6 }]} activeOpacity={0.85} onPress={confirm} disabled={!canSubmit || saving}>
+          <Text style={styles.confirmBtnText}>{saving ? 'Saving…' : 'Confirm Account →'}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.goBack()} activeOpacity={0.7} style={styles.cancelWrap}>
           <Text style={styles.cancelLink}>Cancel and return to wallet</Text>

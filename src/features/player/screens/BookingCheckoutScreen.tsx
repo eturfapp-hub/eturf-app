@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -22,11 +22,13 @@ const METHODS = [
   { id: 'card',  label: 'Card',  icon: 'card-outline' as const },
 ];
 
-const COUPONS: Record<string, { type: 'percent' | 'flat'; value: number; label: string }> = {
-  TURF10:  { type: 'percent', value: 10,  label: '10% off booking fee' },
-  FIRST50: { type: 'flat',    value: 50,  label: 'BDT 50 off' },
-  EID100:  { type: 'flat',    value: 100, label: 'BDT 100 off' },
-};
+type CouponResult = { code: string; title: string; discountAmount: number; finalAmount: number };
+
+function fmtDate(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
 
 export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
@@ -44,40 +46,39 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   }, []);
 
   const [method, setMethod] = useState('bkash');
-  const [payOption, setPayOption] = useState<'full' | 'advance'>('full');
   const [couponInput, setCouponInput] = useState('');
-  const [appliedCode, setAppliedCode] = useState<string | null>(null);
+  const [coupon, setCoupon] = useState<CouponResult | null>(null);
+  const [couponChecking, setCouponChecking] = useState(false);
   const [couponError, setCouponError] = useState('');
-  const [showCoupons, setShowCoupons] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const fee = slot?.price ?? venue?.dayRate ?? 0;
   const serviceCharge = 100;
-  const savingFor = (c: (typeof COUPONS)[string]) =>
-    Math.min(c.type === 'percent' ? Math.round((fee * c.value) / 100) : c.value, fee + serviceCharge);
-  const coupon = appliedCode ? COUPONS[appliedCode] : null;
-  const discount = coupon ? savingFor(coupon) : 0;
+  const discount = coupon?.discountAmount ?? 0;
   const total = fee + serviceCharge - discount;
-  const advanceAmount = Math.ceil(total * 0.3);
-  const payNow = payOption === 'advance' ? advanceAmount : total;
-  const dueAtVenue = total - payNow;
 
   const applyCoupon = () => {
     const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    if (COUPONS[code]) {
-      setAppliedCode(code);
-      setCouponInput('');
-      setCouponError('');
-    } else {
-      setCouponError('Invalid coupon code. Please try again.');
-    }
+    if (!code || !route.params.slotId) return;
+    setCouponChecking(true);
+    setCouponError('');
+    DataService.validateCoupon(route.params.slotId, code)
+      .then((result: CouponResult) => {
+        setCoupon(result);
+        setCouponInput('');
+      })
+      .catch((e: Error) => setCouponError(e.message || 'Invalid coupon code. Please try again.'))
+      .finally(() => setCouponChecking(false));
   };
 
-  const applyFromSheet = (code: string) => {
-    setAppliedCode(code);
-    setCouponInput('');
-    setCouponError('');
-    setShowCoupons(false);
+  const onConfirmAndPay = () => {
+    if (!slot) return;
+    setSubmitting(true);
+    DataService.createBooking(slot.slotId, method, coupon?.code)
+      .then((booking: { bookingId: string }) => DataService.payBooking(booking.bookingId, `DUMMY-${Date.now()}`))
+      .then((paid: { bookingId: string }) => navigation.navigate('BookingConfirm', { bookingId: paid.bookingId }))
+      .catch(() => Alert.alert('Booking failed', 'Please try again.'))
+      .finally(() => setSubmitting(false));
   };
 
   const fmtTime = (t?: string) => {
@@ -120,7 +121,6 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           title="Eturf"
           titleColor={Colors.primary}
           onBack={() => navigation.goBack()}
-          rightIcon="person-circle-outline"
         />
       </View>
 
@@ -141,7 +141,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
             <View style={styles.detailIcon}><Icon name="calendar-outline" size={18} color={Colors.primary} /></View>
             <View>
               <SectionLabel>Date</SectionLabel>
-              <Text style={styles.detailValue}>Fri, 12 Oct</Text>
+              <Text style={styles.detailValue}>{fmtDate(route.params.date)}</Text>
             </View>
           </View>
           <View style={styles.detailRow}>
@@ -151,58 +151,6 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
               <Text style={styles.detailValue}>{fmtTime(slot?.startTime ?? '20:00')} - {fmtTime(slot?.endTime ?? '21:00')}</Text>
             </View>
           </View>
-        </View>
-
-        {/* Payment option */}
-        <View style={styles.sectionTitleRow}>
-          <Icon name="wallet-outline" size={20} color={Colors.textPrimary} />
-          <Text style={styles.sectionTitle}>Payment Option</Text>
-        </View>
-        <View style={{ gap: Spacing[3], marginBottom: Spacing[4] }}>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => setPayOption('full')}
-            style={[styles.payOption, payOption === 'full' && styles.payOptionSel]}
-          >
-            <View style={styles.payOptionRadio}>
-              <Icon
-                name={payOption === 'full' ? 'radio-button-on' : 'radio-button-off'}
-                size={22}
-                color={payOption === 'full' ? Colors.primary : Colors.textTertiary}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.payOptionTitle}>Full Payment</Text>
-              <Text style={styles.payOptionSub}>Pay the entire amount now</Text>
-            </View>
-            <Text style={styles.payOptionAmount}>BDT {total.toLocaleString()}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => setPayOption('advance')}
-            style={[styles.payOption, payOption === 'advance' && styles.payOptionSel]}
-          >
-            <View style={styles.payOptionRadio}>
-              <Icon
-                name={payOption === 'advance' ? 'radio-button-on' : 'radio-button-off'}
-                size={22}
-                color={payOption === 'advance' ? Colors.primary : Colors.textTertiary}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={styles.payOptionTitleRow}>
-                <Text style={styles.payOptionTitle}>Pay 30% Advance</Text>
-                <View style={styles.payOptionBadge}>
-                  <Text style={styles.payOptionBadgeText}>30%</Text>
-                </View>
-              </View>
-              <Text style={styles.payOptionSub}>
-                Pay the rest (BDT {(total - advanceAmount).toLocaleString()}) at the venue
-              </Text>
-            </View>
-            <Text style={styles.payOptionAmount}>BDT {advanceAmount.toLocaleString()}</Text>
-          </TouchableOpacity>
         </View>
 
         {/* Payment method */}
@@ -240,41 +188,36 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
               <Icon name="pricetag" size={18} color={Colors.success} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.couponCode}>{appliedCode}</Text>
-              <Text style={styles.couponSaving}>{coupon.label} — you save BDT {discount.toLocaleString()}</Text>
+              <Text style={styles.couponCode}>{coupon.code}</Text>
+              <Text style={styles.couponSaving}>{coupon.title} — you save BDT {discount.toLocaleString()}</Text>
             </View>
             <TouchableOpacity
-              onPress={() => setAppliedCode(null)}
+              onPress={() => setCoupon(null)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Icon name="close-circle" size={22} color={Colors.textTertiary} />
             </TouchableOpacity>
           </View>
         ) : (
-          <>
-            <Input
-              value={couponInput}
-              onChangeText={(t) => { setCouponInput(t); if (couponError) setCouponError(''); }}
-              placeholder="Enter coupon code"
-              autoCapitalize="characters"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={applyCoupon}
-              error={couponError || undefined}
-              leftElement={<Icon name="ticket-outline" size={20} color={Colors.textTertiary} />}
-              rightElement={
-                <TouchableOpacity onPress={applyCoupon} disabled={!couponInput.trim()} activeOpacity={0.7}>
-                  <Text style={[styles.couponApplyText, !couponInput.trim() && styles.couponApplyDisabled]}>Apply</Text>
-                </TouchableOpacity>
-              }
-              containerStyle={{ marginBottom: Spacing[2] }}
-            />
-            <TouchableOpacity style={styles.viewCouponsBtn} activeOpacity={0.7} onPress={() => setShowCoupons(true)}>
-              <Icon name="ticket-outline" size={16} color={Colors.primary} />
-              <Text style={styles.viewCouponsText}>View available coupons</Text>
-              <Icon name="chevron-forward" size={14} color={Colors.primary} />
-            </TouchableOpacity>
-          </>
+          <Input
+            value={couponInput}
+            onChangeText={(t) => { setCouponInput(t); if (couponError) setCouponError(''); }}
+            placeholder="Enter coupon code"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={applyCoupon}
+            error={couponError || undefined}
+            leftElement={<Icon name="ticket-outline" size={20} color={Colors.textTertiary} />}
+            rightElement={
+              <TouchableOpacity onPress={applyCoupon} disabled={!couponInput.trim() || couponChecking} activeOpacity={0.7}>
+                <Text style={[styles.couponApplyText, (!couponInput.trim() || couponChecking) && styles.couponApplyDisabled]}>
+                  {couponChecking ? 'Checking…' : 'Apply'}
+                </Text>
+              </TouchableOpacity>
+            }
+            containerStyle={{ marginBottom: Spacing[2] }}
+          />
         )}
 
         {/* Price breakdown */}
@@ -287,7 +230,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           <Row label="Platform Service Charge" value={`BDT ${serviceCharge}`} />
           {coupon && (
             <Row
-              label={`Coupon (${appliedCode})`}
+              label={`Coupon (${coupon.code})`}
               value={`- BDT ${discount.toLocaleString()}`}
               valueColor={Colors.success}
             />
@@ -295,68 +238,19 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           <View style={styles.divider} />
           <View style={styles.totalRow}>
             <SectionLabel>Total</SectionLabel>
-            <Text style={[styles.totalValue, payOption === 'advance' && styles.totalValueMuted]}>
-              BDT {total.toLocaleString()}
-            </Text>
+            <Text style={styles.totalValue}>BDT {total.toLocaleString()}</Text>
           </View>
-          {payOption === 'advance' && (
-            <>
-              <View style={styles.divider} />
-              <Row label="Due at Venue" value={`BDT ${dueAtVenue.toLocaleString()}`} />
-              <View style={styles.totalRow}>
-                <SectionLabel>Payable Now (30%)</SectionLabel>
-                <Text style={styles.totalValue}>BDT {payNow.toLocaleString()}</Text>
-              </View>
-            </>
-          )}
         </View>
       </ScrollView>
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing[3] }]}>
         <Button
-          label={`Confirm & Pay BDT ${payNow.toLocaleString()}`}
+          label={`Confirm & Pay BDT ${total.toLocaleString()}`}
           size="lg"
-          onPress={() => navigation.navigate('BookingConfirm', { bookingId: 'BK-82910' })}
+          loading={submitting}
+          onPress={onConfirmAndPay}
         />
       </View>
-
-      {/* Available coupons bottom sheet */}
-      <Modal
-        visible={showCoupons}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowCoupons(false)}
-      >
-        <View style={styles.sheetOverlay}>
-          <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={() => setShowCoupons(false)} />
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + Spacing[4] }]}>
-            <View style={styles.grabber} />
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Available Coupons</Text>
-              <TouchableOpacity onPress={() => setShowCoupons(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Icon name="close" size={22} color={Colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.sheetSubtitle}>Pick a coupon to apply it to this booking.</Text>
-            <View style={{ gap: Spacing[3] }}>
-              {Object.entries(COUPONS).map(([code, c]) => (
-                <TouchableOpacity key={code} style={styles.couponTicket} activeOpacity={0.85} onPress={() => applyFromSheet(code)}>
-                  <View style={styles.couponTicketIcon}>
-                    <Icon name="pricetag" size={20} color={Colors.primary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.couponCode}>{code}</Text>
-                    <Text style={styles.couponTicketDesc}>{c.label} · saves BDT {savingFor(c).toLocaleString()}</Text>
-                  </View>
-                  <View style={styles.couponUseBtn}>
-                    <Text style={styles.couponUseText}>Use</Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }

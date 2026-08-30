@@ -1,33 +1,46 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
+import { DataService } from '../../../services/data.service';
+import type { Booking } from '../../../types/models';
 
-const BAR_DATA = [
-  { day: 'Mon', val: 140 },
-  { day: 'Tue', val: 110 },
-  { day: 'Wed', val: 180 },
-  { day: 'Thu', val: 220 },
-  { day: 'Fri', val: 160 },
-  { day: 'Sat', val: 250 },
-  { day: 'Sun', val: 190 },
-];
-
-const MAX_BAR = 250;
 const BAR_CONTAINER_H = 160;
 
-const TRANSACTIONS = [
-  { id: '#TXN-8821', venue: 'Arena North', time: 'Today, 02:30 PM', amount: '+৳2,500', status: 'PAID', paid: true },
-  { id: '#TXN-8819', venue: 'Elite Futsal', time: 'Today, 11:00 AM', amount: '+৳1,800', status: 'PAID', paid: true },
-  { id: '#TXN-8815', venue: 'Arena North',  time: 'Yesterday',       amount: '৳2,500',  status: 'PENDING', paid: false },
-  { id: '#TXN-8812', venue: 'Main Pitch',   time: '2 days ago',      amount: '+৳3,200', status: 'PAID', paid: true },
-];
+type Summary = { revenue: number; bookings: number; revenueTrend: number; bookingsTrend: number };
+type ChartPoint = { day: string; revenue: number; bookings: number };
+type TopGround = { venueId: string; name: string; coverImage: string; totalRevenue: number; totalBookings: number; avgRating: number };
+
+function fmtDate(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 
 export default function OwnerReportsScreen() {
   const insets = useSafeAreaInsets();
+  const [period, setPeriod] = useState<'week' | 'month'>('week');
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [chart, setChart] = useState<ChartPoint[]>([]);
+  const [topGrounds, setTopGrounds] = useState<TopGround[]>([]);
+  const [transactions, setTransactions] = useState<Booking[]>([]);
+  const [initial, setInitial] = useState('');
+
+  useEffect(() => {
+    DataService.getReportSummary(period).then(setSummary).catch(() => {});
+  }, [period]);
+
+  useEffect(() => {
+    DataService.getWeeklyChart().then(setChart).catch(() => {});
+    DataService.getTopGrounds().then(setTopGrounds).catch(() => {});
+    DataService.getTransactions(1).then((d: { transactions: Booking[] }) => setTransactions(d.transactions)).catch(() => {});
+    DataService.getCurrentUser().then((u: { name?: string }) => setInitial(u.name?.[0]?.toUpperCase() ?? '')).catch(() => {});
+  }, []);
+
+  const maxChartVal = Math.max(1, ...chart.map((c) => c.revenue));
 
   return (
     <View style={styles.screen}>
@@ -36,8 +49,16 @@ export default function OwnerReportsScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Reports</Text>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>R</Text>
+            <Text style={styles.avatarText}>{initial}</Text>
           </View>
+        </View>
+
+        {/* Period toggle */}
+        <View style={styles.periodRow}>
+          <TouchableOpacity style={styles.periodBtn} activeOpacity={0.8} onPress={() => setPeriod(period === 'week' ? 'month' : 'week')}>
+            <Text style={styles.periodText}>{period === 'week' ? 'Last 7 Days' : 'Last 30 Days'}</Text>
+            <Icon name="swap-horizontal" size={14} color={Colors.textSecondary} />
+          </TouchableOpacity>
         </View>
 
         {/* Summary cards */}
@@ -46,23 +67,23 @@ export default function OwnerReportsScreen() {
             <View style={styles.summaryChip}>
               <Text style={styles.summaryChipText}>TOTAL REVENUE</Text>
             </View>
-            <Text style={styles.summaryNum}>৳1,45,000</Text>
+            <Text style={styles.summaryNum}>৳{(summary?.revenue ?? 0).toLocaleString()}</Text>
             <View style={styles.trendRow}>
-              <Icon name="trending-up" size={14} color="#2D9B5A" />
-              <Text style={styles.trendText}>+12%</Text>
+              <Icon name={(summary?.revenueTrend ?? 0) >= 0 ? 'trending-up' : 'trending-down'} size={14} color={(summary?.revenueTrend ?? 0) >= 0 ? '#2D9B5A' : '#E53E3E'} />
+              <Text style={[styles.trendText, (summary?.revenueTrend ?? 0) < 0 && { color: '#E53E3E' }]}>{(summary?.revenueTrend ?? 0) >= 0 ? '+' : ''}{summary?.revenueTrend ?? 0}%</Text>
             </View>
-            <Text style={styles.summaryCompare}>vs last month (৳1,29,500)</Text>
+            <Text style={styles.summaryCompare}>vs previous {period === 'week' ? '7 days' : '30 days'}</Text>
           </View>
           <View style={[styles.summaryCard, { flex: 1 }]}>
             <View style={styles.summaryChip}>
               <Text style={styles.summaryChipText}>TOTAL BOOKINGS</Text>
             </View>
-            <Text style={styles.summaryNum}>142</Text>
+            <Text style={styles.summaryNum}>{summary?.bookings ?? 0}</Text>
             <View style={styles.trendRow}>
-              <Icon name="trending-up" size={14} color="#2D9B5A" />
-              <Text style={styles.trendText}>+8%</Text>
+              <Icon name={(summary?.bookingsTrend ?? 0) >= 0 ? 'trending-up' : 'trending-down'} size={14} color={(summary?.bookingsTrend ?? 0) >= 0 ? '#2D9B5A' : '#E53E3E'} />
+              <Text style={[styles.trendText, (summary?.bookingsTrend ?? 0) < 0 && { color: '#E53E3E' }]}>{(summary?.bookingsTrend ?? 0) >= 0 ? '+' : ''}{summary?.bookingsTrend ?? 0}%</Text>
             </View>
-            <Text style={styles.summaryCompare}>Total slots occupied</Text>
+            <Text style={styles.summaryCompare}>vs previous {period === 'week' ? '7 days' : '30 days'}</Text>
           </View>
         </View>
 
@@ -70,17 +91,13 @@ export default function OwnerReportsScreen() {
         <View style={styles.chartCard}>
           <View style={styles.chartHeader}>
             <Text style={styles.chartTitle}>Weekly Performance</Text>
-            <TouchableOpacity style={styles.periodBtn} activeOpacity={0.8}>
-              <Text style={styles.periodText}>Last 7 Days</Text>
-              <Icon name="chevron-down" size={14} color={Colors.textSecondary} />
-            </TouchableOpacity>
           </View>
 
           {/* Bar chart */}
           <View style={styles.chartArea}>
-            {BAR_DATA.map((item, i) => {
-              const barHeight = Math.max(8, (item.val / MAX_BAR) * BAR_CONTAINER_H);
-              const isMax = item.val === MAX_BAR;
+            {chart.map((item) => {
+              const barHeight = Math.max(8, (item.revenue / maxChartVal) * BAR_CONTAINER_H);
+              const isMax = item.revenue === maxChartVal && item.revenue > 0;
               return (
                 <View key={item.day} style={styles.barCol}>
                   <View style={[styles.barTrack, { height: BAR_CONTAINER_H }]}>
@@ -97,52 +114,52 @@ export default function OwnerReportsScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Top Grounds</Text>
         </View>
-        <View style={styles.topGroundCard}>
-          <View style={styles.groundIcon}>
-            <Icon name="football" size={20} color={Colors.primary} />
-          </View>
-          <View style={styles.groundInfo}>
-            <Text style={styles.groundName}>Arena North - Main Pitch</Text>
-            <Text style={styles.groundSub}>48 Bookings this month</Text>
-          </View>
-          <Text style={styles.groundRevenue}>৳68,000</Text>
-        </View>
-        <View style={styles.topGroundCard}>
-          <View style={styles.groundIcon}>
-            <Icon name="football" size={20} color={Colors.primary} />
-          </View>
-          <View style={styles.groundInfo}>
-            <Text style={styles.groundName}>Elite Futsal Court</Text>
-            <Text style={styles.groundSub}>36 Bookings this month</Text>
-          </View>
-          <Text style={styles.groundRevenue}>৳52,000</Text>
-        </View>
+        {topGrounds.length === 0 ? (
+          <Text style={styles.emptyText}>No booking activity yet.</Text>
+        ) : (
+          topGrounds.map((g) => (
+            <View key={g.venueId} style={styles.topGroundCard}>
+              <View style={styles.groundIcon}>
+                <Icon name="football" size={20} color={Colors.primary} />
+              </View>
+              <View style={styles.groundInfo}>
+                <Text style={styles.groundName}>{g.name}</Text>
+                <Text style={styles.groundSub}>{g.totalBookings} Bookings</Text>
+              </View>
+              <Text style={styles.groundRevenue}>৳{g.totalRevenue.toLocaleString()}</Text>
+            </View>
+          ))
+        )}
 
         {/* Transactions */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Transactions</Text>
-          <TouchableOpacity activeOpacity={0.7}>
-            <Text style={styles.viewAll}>VIEW ALL</Text>
-          </TouchableOpacity>
         </View>
 
-        {TRANSACTIONS.map((txn) => (
-          <View key={txn.id} style={styles.txnCard}>
-            <View style={[styles.txnIconBox, { backgroundColor: txn.paid ? Colors.primaryLight : '#FFF7ED' }]}>
-              <Icon name={txn.paid ? 'checkmark-circle' : 'time'} size={18} color={txn.paid ? Colors.primary : '#DD6B20'} />
-            </View>
-            <View style={styles.txnInfo}>
-              <Text style={styles.txnId}>{txn.id}</Text>
-              <Text style={styles.txnVenueTime}>{txn.venue} · {txn.time}</Text>
-            </View>
-            <View style={styles.txnRight}>
-              <Text style={[styles.txnAmount, { color: txn.paid ? Colors.primary : Colors.textPrimary }]}>{txn.amount}</Text>
-              <View style={[styles.txnBadge, { backgroundColor: txn.paid ? '#E8F5EE' : '#FFF7ED' }]}>
-                <Text style={[styles.txnBadgeText, { color: txn.paid ? '#2D9B5A' : '#DD6B20' }]}>{txn.status}</Text>
+        {transactions.length === 0 ? (
+          <Text style={styles.emptyText}>No transactions yet.</Text>
+        ) : (
+          transactions.map((txn) => {
+            const paid = txn.paymentStatus === 'paid';
+            return (
+              <View key={txn.bookingId} style={styles.txnCard}>
+                <View style={[styles.txnIconBox, { backgroundColor: paid ? Colors.primaryLight : '#FFF7ED' }]}>
+                  <Icon name={paid ? 'checkmark-circle' : 'time'} size={18} color={paid ? Colors.primary : '#DD6B20'} />
+                </View>
+                <View style={styles.txnInfo}>
+                  <Text style={styles.txnId}>#{txn.bookingRef ?? txn.bookingId}</Text>
+                  <Text style={styles.txnVenueTime}>{txn.venueName} · {fmtDate(txn.date)}</Text>
+                </View>
+                <View style={styles.txnRight}>
+                  <Text style={[styles.txnAmount, { color: paid ? Colors.primary : Colors.textPrimary }]}>৳{txn.totalAmount.toLocaleString()}</Text>
+                  <View style={[styles.txnBadge, { backgroundColor: paid ? '#E8F5EE' : '#FFF7ED' }]}>
+                    <Text style={[styles.txnBadgeText, { color: paid ? '#2D9B5A' : '#DD6B20' }]}>{paid ? 'PAID' : 'UNPAID'}</Text>
+                  </View>
+                </View>
               </View>
-            </View>
-          </View>
-        ))}
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );
@@ -168,7 +185,9 @@ const styles = StyleSheet.create({
   chartCard: { marginHorizontal: Spacing[5], marginBottom: Spacing[4], backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3 },
   chartHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing[4] },
   chartTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  periodRow: { paddingHorizontal: Spacing[5], marginBottom: Spacing[3], alignItems: 'flex-end' },
   periodBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.pageBg, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[3], paddingVertical: Spacing[1], borderWidth: 1, borderColor: Colors.border },
+  emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, textAlign: 'center', marginHorizontal: Spacing[5], marginBottom: Spacing[3] },
   periodText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.xs, color: Colors.textSecondary },
   chartArea: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   barCol: { flex: 1, alignItems: 'center', gap: Spacing[2] },
