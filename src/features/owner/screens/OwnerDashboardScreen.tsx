@@ -149,10 +149,11 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         {recentBookings.length === 0 ? (
           <Text style={styles.emptyText}>No bookings yet.</Text>
         ) : (
-          recentBookings.map((b) => {
+          recentBookings.map((b, idx) => {
             const s = STATUS_STYLE[b.status] ?? STATUS_STYLE.completed;
+            const itemKey = b.bookingId ?? (b as any)._id ?? b.bookingRef ?? `recent-${idx}`;
             return (
-              <View key={b.bookingId} style={styles.slotCard}>
+              <View key={itemKey} style={styles.slotCard}>
                 <View style={styles.slotIcon}>
                   <Icon name="football" size={18} color={Colors.primary} />
                 </View>

@@ -12,30 +12,17 @@ import { BorderRadius } from '../../theme/spacing';
  * the highlight has to live at the button level instead.
  */
 export function TabBarButton({ children, style, ...rest }: BottomTabBarButtonProps) {
-  const focused = !!(rest as any)['aria-selected'];
   return (
-    <PlatformPressable {...rest} style={style}>
-      <View style={[styles.pill, focused && styles.pillActive]}>
-        {children}
-      </View>
+    <PlatformPressable {...rest} style={[style, styles.button]}>
+      {children}
     </PlatformPressable>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
+  button: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 15,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.lg,
-  },
-  pillActive: {
-    backgroundColor: 'rgba(108, 184, 138, 0.03)',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 6,
   },
 });

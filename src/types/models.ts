@@ -3,7 +3,7 @@
  * Keep in sync with the DB schema document.
  */
 
-export type UserRole = 'player' | 'owner' | 'admin';
+export type UserRole = 'player' | 'owner' | 'staff' | 'admin';
 
 export interface User {
   uid:           string;

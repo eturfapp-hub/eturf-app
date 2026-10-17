@@ -39,9 +39,9 @@ export default function MyGroundsScreen() {
         </TouchableOpacity>
 
         {/* Grounds list */}
-        {grounds.map((g) => {
+        {grounds.map((g, idx) => {
           const active = g.status === 'active';
-          const gVenueId = g.venueId ?? (g as any)._id;
+          const gVenueId = g.venueId ?? (g as any)._id ?? `ground-${idx}`;
           return (
           <TouchableOpacity
             key={gVenueId}

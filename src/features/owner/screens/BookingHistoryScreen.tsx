@@ -90,11 +90,12 @@ export default function BookingHistoryScreen({ navigation }: Props) {
         {filtered.length === 0 ? (
           <Text style={styles.emptyText}>No bookings found.</Text>
         ) : (
-          filtered.map((b) => {
+          filtered.map((b, idx) => {
             const cfg = STATUS_CFG[b.status] ?? STATUS_CFG.completed;
             const isCompleted = b.status === 'completed';
+            const itemKey = b.bookingId ?? (b as any)._id ?? b.bookingRef ?? `booking-${idx}`;
             return (
-              <View key={b.bookingId} style={styles.bookingCard}>
+              <View key={itemKey} style={styles.bookingCard}>
                 {/* Top row */}
                 <View style={styles.cardTop}>
                   <View style={styles.playerIcon}>

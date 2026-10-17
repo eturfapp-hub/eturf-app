@@ -12,7 +12,7 @@ import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { ListRow } from '../../../components/shared/ListRow';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
-import { useAuthStore } from '../../../store/authStore';
+import { useAuthStore, isOwnerRole } from '../../../store/authStore';
 import { AuthService } from '../../../services/auth.service';
 
 type Props = PlayerProfileScreenProps<'Profile'>;
@@ -21,6 +21,7 @@ export default function UserProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { isLoggedIn, hasOwnerAccount, setRole, user } = useAuthStore();
   const [showLogout, setShowLogout] = useState(false);
+  const isOwner = hasOwnerAccount || isOwnerRole(user?.role);
 
   if (!isLoggedIn) {
     return (
@@ -68,7 +69,7 @@ export default function UserProfileScreen({ navigation }: Props) {
         {/* Owner CTA */}
         <TouchableOpacity
           activeOpacity={0.9}
-          onPress={() => (hasOwnerAccount ? setRole('owner') : navigation.navigate('OwnerVerifyIdentity'))}
+          onPress={() => (isOwner ? setRole('owner') : navigation.navigate('OwnerVerifyIdentity'))}
         >
           <LinearGradient
             colors={[Colors.gradientStart, Colors.gradientEnd]}
@@ -76,9 +77,9 @@ export default function UserProfileScreen({ navigation }: Props) {
             style={styles.ownerCta}
           >
             <View style={styles.ownerIcon}>
-              <Icon name={hasOwnerAccount ? 'grid' : 'storefront-outline'} size={22} color={Colors.white} />
+              <Icon name={isOwner ? 'grid' : 'storefront-outline'} size={22} color={Colors.white} />
             </View>
-            <Text style={styles.ownerText}>{hasOwnerAccount ? 'Switch to Owner Dashboard' : 'Become an Owner'}</Text>
+            <Text style={styles.ownerText}>{isOwner ? 'Switch to Owner Dashboard' : 'Become an Owner'}</Text>
             <Icon name="chevron-forward" size={20} color={Colors.white} />
           </LinearGradient>
         </TouchableOpacity>
