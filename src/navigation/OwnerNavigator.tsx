@@ -151,6 +151,7 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontFamily: Typography.Fonts.bodySemiBold,
     fontSize: Typography.fontSize.xs,
-    marginTop: 2,
+    marginTop: 3,
+    backgroundColor: 'transparent',
   },
 });

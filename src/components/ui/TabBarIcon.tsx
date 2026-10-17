@@ -28,7 +28,7 @@ export function TabBarIcon({ active, inactive, focused, color }: TabBarIconProps
 
   const pillStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
-    transform: [{ scale: 0.6 + progress.value * 0.4 }],
+    transform: [{ scale: 0.8 + progress.value * 0.2 }],
   }));
 
   return (
@@ -41,14 +41,14 @@ export function TabBarIcon({ active, inactive, focused, color }: TabBarIconProps
 
 const styles = StyleSheet.create({
   wrapper: {
-    width: 44,
+    width: 52,
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pill: {
     position: 'absolute',
-    width: 44,
+    width: 52,
     height: 32,
     borderRadius: 16,
     backgroundColor: Colors.primaryLight,

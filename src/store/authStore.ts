@@ -20,18 +20,23 @@ export interface AuthUser {
   isVerified: boolean;
 }
 
+export const isOwnerRole = (role?: UserRole | null): boolean =>
+  role === 'owner' || role === 'staff';
+
 interface AuthState {
   user: AuthUser | null;
   token: string | null;
   role: UserRole | null;
   isLoggedIn: boolean;
   isLoading: boolean;
+  isHydrated: boolean;
   hasOwnerAccount: boolean;
 
   setUser: (user: AuthUser) => void;
   setToken: (token: string) => void;
   setRole: (role: UserRole) => void;
   setLoading: (loading: boolean) => void;
+  setHydrated: (isHydrated: boolean) => void;
   setHasOwnerAccount: (value: boolean) => void;
   logout: () => void;
 }
@@ -44,19 +49,38 @@ export const useAuthStore = create<AuthState>()(
       role: null,
       isLoggedIn: false,
       isLoading: false,
+      isHydrated: MOCK_MODE,
       hasOwnerAccount: false,
 
-      setUser: (user) =>
-        set({ user, isLoggedIn: true, role: user.role, hasOwnerAccount: user.hasOwnerAccount }),
+      setUser: (user) => {
+        const isOwner = isOwnerRole(user.role);
+        set({
+          user,
+          isLoggedIn: true,
+          role: isOwner ? 'owner' : (user.role ?? 'player'),
+          hasOwnerAccount: isOwner || user.hasOwnerAccount,
+        });
+      },
       setToken: (token) => set({ token }),
       setRole: (role) => set({ role }),
       setLoading: (isLoading) => set({ isLoading }),
+      setHydrated: (isHydrated) => set({ isHydrated }),
       setHasOwnerAccount: (hasOwnerAccount) => set({ hasOwnerAccount }),
       logout: () => set({ user: null, token: null, role: null, isLoggedIn: false, hasOwnerAccount: false }),
     }),
     {
       name: 'auth-store',
       storage: createJSONStorage(() => AsyncStorage),
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          // If authenticated user is an owner, prioritize owner panel first
+          if (isOwnerRole(state.user?.role)) {
+            state.role = 'owner';
+            state.hasOwnerAccount = true;
+          }
+          state.setHydrated(true);
+        }
+      },
       partialize: (state) => ({
         user: state.user,
         token: state.token,

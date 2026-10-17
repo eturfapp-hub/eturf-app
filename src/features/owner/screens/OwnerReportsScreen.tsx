@@ -95,11 +95,11 @@ export default function OwnerReportsScreen() {
 
           {/* Bar chart */}
           <View style={styles.chartArea}>
-            {chart.map((item) => {
+            {chart.map((item, idx) => {
               const barHeight = Math.max(8, (item.revenue / maxChartVal) * BAR_CONTAINER_H);
               const isMax = item.revenue === maxChartVal && item.revenue > 0;
               return (
-                <View key={item.day} style={styles.barCol}>
+                <View key={item.day ? `${item.day}-${idx}` : `chart-${idx}`} style={styles.barCol}>
                   <View style={[styles.barTrack, { height: BAR_CONTAINER_H }]}>
                     <View style={[styles.bar, { height: barHeight, backgroundColor: isMax ? Colors.primary : Colors.primaryLight }]} />
                   </View>
@@ -117,8 +117,8 @@ export default function OwnerReportsScreen() {
         {topGrounds.length === 0 ? (
           <Text style={styles.emptyText}>No booking activity yet.</Text>
         ) : (
-          topGrounds.map((g) => (
-            <View key={g.venueId} style={styles.topGroundCard}>
+          topGrounds.map((g, idx) => (
+            <View key={g.venueId ?? (g as any)._id ?? `ground-${idx}`} style={styles.topGroundCard}>
               <View style={styles.groundIcon}>
                 <Icon name="football" size={20} color={Colors.primary} />
               </View>
@@ -139,15 +139,16 @@ export default function OwnerReportsScreen() {
         {transactions.length === 0 ? (
           <Text style={styles.emptyText}>No transactions yet.</Text>
         ) : (
-          transactions.map((txn) => {
+          transactions.map((txn, idx) => {
             const paid = txn.paymentStatus === 'paid';
+            const itemKey = txn.bookingId ?? (txn as any)._id ?? txn.bookingRef ?? `txn-${idx}`;
             return (
-              <View key={txn.bookingId} style={styles.txnCard}>
+              <View key={itemKey} style={styles.txnCard}>
                 <View style={[styles.txnIconBox, { backgroundColor: paid ? Colors.primaryLight : '#FFF7ED' }]}>
                   <Icon name={paid ? 'checkmark-circle' : 'time'} size={18} color={paid ? Colors.primary : '#DD6B20'} />
                 </View>
                 <View style={styles.txnInfo}>
-                  <Text style={styles.txnId}>#{txn.bookingRef ?? txn.bookingId}</Text>
+                  <Text style={styles.txnId}>#{txn.bookingRef ?? txn.bookingId ?? (txn as any)._id}</Text>
                   <Text style={styles.txnVenueTime}>{txn.venueName} · {fmtDate(txn.date)}</Text>
                 </View>
                 <View style={styles.txnRight}>

@@ -138,7 +138,7 @@ const ApiDataService = {
   getOwnerRecentBookings: () => api.get('/owner/dashboard/recent-bookings').then((r) => r.data.bookings.map(mapBackendBooking)),
 
   // ─── Owner — Grounds / Pitches ────────────────────────────────────────────────
-  getOwnerVenues: () => api.get('/owner/grounds').then((r) => r.data.venues),
+  getOwnerVenues: () => api.get('/owner/grounds').then((r) => (r.data.venues ?? []).map(mapBackendVenue)),
   createVenue: (data: object) => api.post('/owner/grounds', data).then((r) => r.data.venue),
   updateVenue: (venueId: string, data: object) =>
     api.put(`/owner/grounds/${venueId}`, data).then((r) => r.data.venue),
@@ -156,7 +156,7 @@ const ApiDataService = {
 
   // ─── Owner — Slots ────────────────────────────────────────────────────────────
   getOwnerSlots: (venueId: string, date: string, pitchId?: string) =>
-    api.get('/owner/slots', { params: { venueId, date, pitchId } }).then((r) => r.data.slots),
+    api.get('/owner/slots', { params: { venueId, date, pitchId } }).then((r) => (r.data.slots ?? []).map(mapBackendSlot)),
   createSlot: (data: object) => api.post('/owner/slots', data).then((r) => r.data.slot),
   createBulkSlots: (data: object) => api.post('/owner/slots/bulk', data).then((r) => r.data),
   updateSlot: (slotId: string, data: { price?: number; status?: string }) =>
@@ -167,9 +167,9 @@ const ApiDataService = {
   createManualBooking: (data: object) =>
     api.post('/owner/bookings/manual', data).then((r) => mapBackendBooking(r.data.booking)),
   getOwnerBookings: (params?: { status?: string; search?: string; page?: number; limit?: number }) =>
-    api.get('/owner/bookings', { params }).then((r) => r.data.bookings),
+    api.get('/owner/bookings', { params }).then((r) => (r.data.bookings ?? []).map(mapBackendBooking)),
   getBookingReceipt: (bookingId: string) =>
-    api.get(`/owner/bookings/${bookingId}/receipt`).then((r) => r.data.booking),
+    api.get(`/owner/bookings/${bookingId}/receipt`).then((r) => mapBackendBooking(r.data.booking)),
   notifyPlayer: (bookingId: string, data?: { title?: string; message?: string }) =>
     api.post(`/owner/bookings/${bookingId}/notify`, data),
 
@@ -183,7 +183,10 @@ const ApiDataService = {
   getWeeklyChart: () => api.get('/owner/reports/weekly').then((r) => r.data.chart),
   getTopGrounds: () => api.get('/owner/reports/top-grounds').then((r) => r.data.grounds),
   getTransactions: (page = 1) =>
-    api.get('/owner/reports/transactions', { params: { page } }).then((r) => r.data),
+    api.get('/owner/reports/transactions', { params: { page } }).then((r) => ({
+      ...r.data,
+      transactions: (r.data.transactions ?? []).map(mapBackendBooking),
+    })),
 
   // ─── Owner — Payouts ──────────────────────────────────────────────────────────
   getPayoutMethods: () => api.get('/owner/payouts/methods').then((r) => r.data.methods),
