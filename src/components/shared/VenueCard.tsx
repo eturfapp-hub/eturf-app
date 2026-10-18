@@ -7,6 +7,7 @@ import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { DataService } from '../../services/data.service';
 import type { Venue } from '../../types/models';
+import { formatAddress } from '../../constants';
 
 interface VenueCardProps {
   venue:    Venue;
@@ -86,7 +87,7 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
 
         <View style={styles.locationRow}>
           <Icon name="location-outline" size={14} color={Colors.textSecondary} />
-          <Text style={styles.location} numberOfLines={1}>{venue.address}</Text>
+          <Text style={styles.location} numberOfLines={1}>{formatAddress(venue.address)}</Text>
         </View>
 
         <View style={[styles.availPill, venue.badge === 'open_now' ? styles.availOpen : styles.availSoon]}>

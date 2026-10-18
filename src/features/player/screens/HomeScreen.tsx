@@ -11,7 +11,6 @@ import { Chip } from '../../../components/ui/Chip';
 import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { VenueCard } from '../../../components/shared/VenueCard';
-import { ExploreSearchSheet, type ExploreSearchFilters } from '../components/ExploreSearchSheet';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { DataService } from '../../../services/data.service';
 import { pitches as mockPitches } from '../../../services/mockData';
@@ -51,7 +50,6 @@ export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [venues, setVenues] = useState<Venue[]>([]);
   const [query, setQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [locationLabel, setLocationLabel] = useState('Sylhet, Bangladesh');
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [locationQuery, setLocationQuery] = useState('');
@@ -216,12 +214,6 @@ export default function HomeScreen({ navigation }: Props) {
     useCurrentLocation();
   }, []);
 
-  const handleExploreSearch = (value: string, filters: ExploreSearchFilters) => {
-    setQuery(value);
-    setSearchOpen(false);
-    DataService.getVenues(filters).then(setVenues).catch(() => {});
-  };
-
   const q = query.trim().toLowerCase();
   const filteredVenues = useMemo(() => {
     let list = [...venues];
@@ -292,6 +284,7 @@ export default function HomeScreen({ navigation }: Props) {
         contentContainerStyle={{ paddingTop: insets.top + Spacing[2], paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View>
             {/* Location + notifications */}
@@ -310,21 +303,28 @@ export default function HomeScreen({ navigation }: Props) {
               </TouchableOpacity>
             </View>
 
-            {/* Search bar — opens the explore search sheet */}
-            <TouchableOpacity style={styles.search} activeOpacity={0.8} onPress={() => setSearchOpen(true)}>
+            {/* Direct inline search bar */}
+            <View style={styles.search}>
               <Icon name="search" size={20} color={Colors.textTertiary} />
-              <Text style={q ? styles.searchQuery : styles.searchPlaceholder} numberOfLines={1}>
-                {q ? query.trim() : 'Search ground or location'}
-              </Text>
-              {q.length > 0 && (
-                <TouchableOpacity onPress={() => setQuery('')} hitSlop={hit}>
+              <TextInput
+                style={styles.searchInput}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search ground or location"
+                placeholderTextColor={Colors.textTertiary}
+                returnKeyType="search"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+              />
+              {query.length > 0 && (
+                <TouchableOpacity onPress={() => setQuery('')} hitSlop={hit} style={styles.clearBtn}>
                   <Icon name="close-circle" size={18} color={Colors.textTertiary} />
                 </TouchableOpacity>
               )}
               <TouchableOpacity style={styles.filterBtn} activeOpacity={0.7} onPress={openFilterSheet}>
                 <Icon name="options-outline" size={18} color={Colors.primary} />
               </TouchableOpacity>
-            </TouchableOpacity>
+            </View>
 
             {/* Promotional banners */}
             <PromoBannerSlider
@@ -393,14 +393,6 @@ export default function HomeScreen({ navigation }: Props) {
             </View>
           ) : null
         }
-      />
-
-      {/* Explore search sheet */}
-      <ExploreSearchSheet
-        visible={searchOpen}
-        initialQuery={query}
-        onClose={() => setSearchOpen(false)}
-        onSearch={handleExploreSearch}
       />
 
       {/* Price filter sheet */}
@@ -728,8 +720,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[4], height: 54, marginBottom: Spacing[4],
     shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 12, elevation: 1,
   },
-  searchPlaceholder: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textTertiary },
-  searchQuery: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.base,
+    color: Colors.textPrimary,
+    paddingVertical: 0,
+  },
+  clearBtn: { padding: Spacing[1] },
   filterBtn: { width: 34, height: 34, borderRadius: BorderRadius.md, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
 
   empty: { alignItems: 'center', paddingTop: Spacing[6], gap: Spacing[3], paddingHorizontal: Spacing[4] },

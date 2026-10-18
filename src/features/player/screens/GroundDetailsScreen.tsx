@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions, Share, Linking, Platform,
+  View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions, Share, Linking, Platform, useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
@@ -10,23 +10,53 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
+import { Chip } from '../../../components/ui/Chip';
 import { Avatar } from '../../../components/ui/Avatar';
 import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { DataService } from '../../../services/data.service';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
 import type { Venue, Pitch, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
-import { AMENITY_LABELS } from '../../../constants';
+import { AMENITY_LABELS, formatAddress } from '../../../constants';
 
 type Props = PlayerHomeScreenProps<'GroundDetails'>;
 
 const { width } = Dimensions.get('window');
+
+const normalizeAmenityKey = (a: string) =>
+  a.toLowerCase().trim().replace(/[\s-]+/g, '_');
+
 const AMENITY_ICONS: Record<string, IconName> = {
-  parking: 'car-outline', washroom: 'man-outline', floodlights: 'bulb-outline',
-  water: 'water-outline', changing_room: 'shirt-outline',
-  canteen: 'restaurant-outline', wifi: 'wifi-outline', rooftop_view: 'eye-outline',
+  parking: 'car-outline',
+  free_parking: 'car-outline',
+  washroom: 'water-outline',
+  washrooms: 'water-outline',
+  floodlights: 'bulb-outline',
+  water: 'water-outline',
+  drinking_water: 'water-outline',
+  changing_room: 'shirt-outline',
+  changing_rooms: 'shirt-outline',
+  canteen: 'restaurant-outline',
+  cafeteria: 'restaurant-outline',
+  wifi: 'wifi-outline',
+  rooftop_view: 'eye-outline',
+  rooftop: 'eye-outline',
+  cctv_security: 'shield-checkmark-outline',
+  cctv: 'shield-checkmark-outline',
+  security: 'shield-checkmark-outline',
+  first_aid: 'medkit-outline',
+  synthetic_turf: 'football-outline',
 };
-const amenityLabel = (a: string) => AMENITY_LABELS[a] ?? a.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+const amenityIcon = (a: string): IconName => {
+  const norm = normalizeAmenityKey(a);
+  return AMENITY_ICONS[norm] ?? 'checkmark-circle-outline';
+};
+
+const amenityLabel = (a: string) => {
+  const norm = normalizeAmenityKey(a);
+  return AMENITY_LABELS[norm] ?? a.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+};
 
 function haversineKm(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
   const rad = Math.PI / 180;
@@ -57,6 +87,7 @@ function next7Days() {
     return {
       day: d.toLocaleDateString('en-US', { weekday: 'short' }),
       date: d.getDate(),
+      month: d.toLocaleDateString('en-US', { month: 'short' }),
       iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
     };
   });
@@ -64,6 +95,7 @@ function next7Days() {
 
 export default function GroundDetailsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [pitches, setPitches] = useState<Pitch[]>([]);
   const [selectedPitchId, setSelectedPitchId] = useState<string | null>(null);
@@ -74,12 +106,42 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const [activeImg, setActiveImg] = useState(0);
   const [dateIdx, setDateIdx] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
+  const [timeFilter, setTimeFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening'>('all');
   const [fav, setFav] = useState(false);
   const [slotOverrides, setSlotOverrides] = useState<Record<string, SlotStatus>>({});
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
 
   const dates = useMemo(next7Days, []);
   const dateStr = dates[dateIdx]?.iso ?? dates[0].iso;
+
+  // Responsive slot layout: 3 columns on standard/larger devices, 2 on narrow devices, filling 100% width
+  const contentWidth = windowWidth - Spacing[5] * 2;
+  const numColumns = contentWidth < 320 ? 2 : 3;
+  const slotGap = 10;
+  const slotWidth = Math.floor((contentWidth - (numColumns - 1) * slotGap) / numColumns);
+
+  // Time segment slot counts & filter
+  const slotCounts = useMemo(() => ({
+    all: slots.length,
+    morning: slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) < 12).length,
+    afternoon: slots.filter((s) => {
+      const h = parseInt(s.startTime.split(':')[0], 10);
+      return h >= 12 && h < 17;
+    }).length,
+    evening: slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) >= 17).length,
+  }), [slots]);
+
+  const filteredSlots = useMemo(() => {
+    if (timeFilter === 'morning') return slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) < 12);
+    if (timeFilter === 'afternoon') {
+      return slots.filter((s) => {
+        const h = parseInt(s.startTime.split(':')[0], 10);
+        return h >= 12 && h < 17;
+      });
+    }
+    if (timeFilter === 'evening') return slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) >= 17);
+    return slots;
+  }, [slots, timeFilter]);
 
   useEffect(() => {
     DataService.getVenue(route.params.venueId)
@@ -235,9 +297,13 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
 
           <View style={styles.locRow}>
             <Icon name="location-outline" size={16} color={Colors.primary} />
-            <Text style={styles.locLink}>{venue.address}</Text>
+            <Text style={styles.locLink}>{formatAddress(venue.address)}</Text>
           </View>
-          {distanceKm !== null && <Text style={styles.distance}>{distanceKm.toFixed(1)} km away</Text>}
+          {distanceKm !== null && (
+            <Text style={styles.distance}>
+              {distanceKm > 1000 ? `${Math.round(distanceKm).toLocaleString()} km away` : `${distanceKm.toFixed(1)} km away`}
+            </Text>
+          )}
 
           {/* Amenities */}
           <SectionLabel style={styles.section}>Amenities</SectionLabel>
@@ -245,7 +311,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             {venue.amenities.map((a) => (
               <View key={a} style={styles.amenity}>
                 <View style={styles.amenityIcon}>
-                  <Icon name={AMENITY_ICONS[a] ?? 'ellipse-outline'} size={20} color={Colors.primary} />
+                  <Icon name={amenityIcon(a)} size={20} color={Colors.primary} />
                 </View>
                 <Text style={styles.amenityLabel} numberOfLines={2}>{amenityLabel(a)}</Text>
               </View>
@@ -285,37 +351,96 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                 <TouchableOpacity key={i} onPress={() => setDateIdx(i)} style={[styles.dateCard, sel && styles.dateCardSel]}>
                   <Text style={[styles.dateLabel, sel && styles.dateTextSel]}>{i === 0 ? 'Today' : d.day}</Text>
                   <Text style={[styles.dateNum, sel && styles.dateTextSel]}>{d.date}</Text>
-                  <Text style={[styles.dateDay, sel && styles.dateTextSel]}>{d.day}</Text>
+                  <Text style={[styles.dateDay, sel && styles.dateTextSel]}>{d.month}</Text>
                 </TouchableOpacity>
               );
             })}
           </ScrollView>
 
           {/* Slots */}
-          <SectionLabel style={styles.section}>Available Slots</SectionLabel>
-          <View style={styles.slotGrid}>
-            {slots.map((s) => {
+          <View style={styles.sectionHeaderRow}>
+            <SectionLabel>Available Slots</SectionLabel>
+            <Text style={styles.slotSummaryText}>
+              {slots.filter((s) => (slotOverrides[s.slotId] ?? s.status) === 'available').length} free
+            </Text>
+          </View>
+
+          {/* Time of day tabs */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.timeTabs}>
+            <Chip
+              label={`All (${slotCounts.all})`}
+              active={timeFilter === 'all'}
+              onPress={() => setTimeFilter('all')}
+              style={styles.timeTab}
+            />
+            {slotCounts.morning > 0 && (
+              <Chip
+                label={`Morning (${slotCounts.morning})`}
+                active={timeFilter === 'morning'}
+                onPress={() => setTimeFilter('morning')}
+                style={styles.timeTab}
+              />
+            )}
+            {slotCounts.afternoon > 0 && (
+              <Chip
+                label={`Afternoon (${slotCounts.afternoon})`}
+                active={timeFilter === 'afternoon'}
+                onPress={() => setTimeFilter('afternoon')}
+                style={styles.timeTab}
+              />
+            )}
+            {slotCounts.evening > 0 && (
+              <Chip
+                label={`Evening (${slotCounts.evening})`}
+                active={timeFilter === 'evening'}
+                onPress={() => setTimeFilter('evening')}
+                style={styles.timeTab}
+              />
+            )}
+          </ScrollView>
+
+          <View style={[styles.slotGrid, { gap: slotGap }]}>
+            {filteredSlots.map((s) => {
               const liveStatus = slotOverrides[s.slotId] ?? s.status;
               const booked = liveStatus === 'booked' || liveStatus === 'reserved';
               const sel = s.slotId === selectedSlot;
               const h = parseInt(s.startTime.split(':')[0], 10);
               const label = `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+              const isNight = h >= 18;
               return (
                 <TouchableOpacity
                   key={s.slotId}
                   disabled={booked}
                   onPress={() => setSelectedSlot(s.slotId)}
-                  style={[styles.slot, booked && styles.slotBooked, sel && styles.slotSel, !booked && !sel && styles.slotAvail]}
+                  activeOpacity={0.8}
+                  style={[
+                    styles.slot,
+                    { width: slotWidth },
+                    booked && styles.slotBooked,
+                    sel && styles.slotSel,
+                    !booked && !sel && styles.slotAvail,
+                  ]}
                 >
-                  {sel && <View style={styles.slotCheck}><Icon name="checkmark" size={11} color={Colors.white} /></View>}
+                  {sel && (
+                    <View style={styles.slotCheck}>
+                      <Icon name="checkmark" size={10} color={Colors.white} />
+                    </View>
+                  )}
                   <Text style={[styles.slotTime, booked && styles.slotMuted, sel && styles.slotTimeSel]}>{label}</Text>
-                  <Text style={[styles.slotStatus, booked && styles.slotMuted, sel && styles.slotTimeSel]}>
-                    {booked ? 'BOOKED' : sel ? 'SELECTED' : 'AVAILABLE'}
+                  <Text style={[styles.slotPrice, booked && styles.slotMuted, sel && styles.slotPriceSel]}>
+                    {booked ? 'Booked' : `${isNight ? '🌙 ' : ''}৳${s.price.toLocaleString()}`}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
+
+          {filteredSlots.length === 0 && (
+            <View style={styles.emptySlots}>
+              <Text style={styles.emptySlotsText}>No slots match this time category.</Text>
+            </View>
+          )}
+
           <View style={styles.legend}>
             <Legend color={Colors.interactive} label="Booked" filled />
             <Legend color={Colors.primary} label="Available" />
@@ -335,7 +460,11 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             {distanceKm !== null ? (
               <View style={styles.dirLeft}>
                 <Icon name="car-outline" size={15} color={Colors.textSecondary} />
-                <Text style={styles.dirText}>~{estimateTravelEta(distanceKm)} from current location</Text>
+                <Text style={styles.dirText}>
+                  {distanceKm > 500
+                    ? `${Math.round(distanceKm).toLocaleString()} km from current location`
+                    : `~${estimateTravelEta(distanceKm)} from current location`}
+                </Text>
               </View>
             ) : (
               <View />
@@ -418,7 +547,6 @@ function Legend({ color, label, filled }: { color: string; label: string; filled
   );
 }
 
-const SLOT_W = (width - Spacing[5] * 2 - Spacing[3] * 2) / 3;
 const AMENITY_W = (width - Spacing[5] * 2 - Spacing[4] * 3) / 4;
 
 const styles = StyleSheet.create({
@@ -470,16 +598,32 @@ const styles = StyleSheet.create({
   dateDay: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 11, color: Colors.textTertiary },
   dateTextSel: { color: Colors.white },
 
-  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[3] },
-  slot: { width: SLOT_W, paddingVertical: Spacing[3], borderRadius: BorderRadius.lg, alignItems: 'center', justifyContent: 'center' },
+  timeTabs: { paddingBottom: Spacing[3], paddingRight: Spacing[4] },
+  timeTab: { marginRight: Spacing[2] },
+  slotGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  slot: {
+    paddingVertical: Spacing[2.5],
+    paddingHorizontal: Spacing[2],
+    borderRadius: BorderRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+  },
   slotAvail: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.primary },
-  slotBooked: { backgroundColor: Colors.sectionBg },
-  slotSel: { backgroundColor: Colors.primary },
-  slotCheck: { position: 'absolute', top: 6, right: 6, width: 16, height: 16, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
-  slotTime: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  slotBooked: { backgroundColor: Colors.sectionBg, opacity: 0.65 },
+  slotSel: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  slotCheck: {
+    position: 'absolute', top: 5, right: 5, width: 14, height: 14, borderRadius: 7,
+    backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center',
+  },
+  slotTime: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
   slotTimeSel: { color: Colors.white },
-  slotStatus: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 9, color: Colors.primary, letterSpacing: 0.5, marginTop: 2 },
-  slotMuted: { color: Colors.textTertiary, textDecorationLine: 'line-through' },
+  slotPrice: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 11, color: Colors.primary, marginTop: 2 },
+  slotPriceSel: { color: 'rgba(255,255,255,0.9)' },
+  slotMuted: { color: Colors.textTertiary },
+  slotSummaryText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.success },
+  emptySlots: { paddingVertical: Spacing[6], alignItems: 'center' },
+  emptySlotsText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary },
 
   legend: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[5], marginTop: Spacing[4] },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
