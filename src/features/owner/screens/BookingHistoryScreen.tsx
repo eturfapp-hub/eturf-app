@@ -6,6 +6,7 @@ import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 
@@ -31,12 +32,16 @@ function fmtTime(t: string) {
 
 export default function BookingHistoryScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
 
   useEffect(() => {
-    DataService.getOwnerBookings().then(setBookings).catch(() => {});
+    DataService.getOwnerBookings()
+      .then(setBookings)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const q = search.trim().toLowerCase();
@@ -87,7 +92,9 @@ export default function BookingHistoryScreen({ navigation }: Props) {
           </View>
         </View>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <LoadingSpinner message="Loading booking history..." style={{ paddingVertical: Spacing[10] }} />
+        ) : filtered.length === 0 ? (
           <Text style={styles.emptyText}>No bookings found.</Text>
         ) : (
           filtered.map((b, idx) => {

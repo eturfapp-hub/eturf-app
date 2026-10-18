@@ -9,6 +9,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { MilestonesResponse } from '../../../types/models';
 
@@ -18,10 +19,21 @@ export default function PointsScreen() {
   const [data, setData] = useState<MilestonesResponse | null>(null);
   useEffect(() => { DataService.getMilestones().then(setData).catch(() => {}); }, []);
 
-  const points = data?.points ?? 0;
-  const totalBookings = data?.totalBookings ?? 0;
-  const tiers = data?.tiers ?? [];
-  const next = data?.nextTier ?? null;
+  if (!data) {
+    return (
+      <View style={styles.screen}>
+        <View style={{ paddingTop: insets.top }}>
+          <ScreenHeader title="Points & Milestones" onBack={() => navigation.goBack()} />
+        </View>
+        <LoadingSpinner fullScreen message="Loading points & milestones..." />
+      </View>
+    );
+  }
+
+  const points = data.points ?? 0;
+  const totalBookings = data.totalBookings ?? 0;
+  const tiers = data.tiers ?? [];
+  const next = data.nextTier ?? null;
   const progress = next ? Math.min(1, points / next.minPoints) : 1;
 
   return (

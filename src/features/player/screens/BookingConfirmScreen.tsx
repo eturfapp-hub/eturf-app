@@ -10,6 +10,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import { useAuthStore } from '../../../store/authStore';
 
@@ -74,7 +75,13 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
     }
   };
 
-  if (!booking) return <View style={styles.screen} />;
+  if (!booking) {
+    return (
+      <View style={styles.screen}>
+        <LoadingSpinner fullScreen message="Loading booking confirmation..." />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

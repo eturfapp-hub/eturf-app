@@ -8,6 +8,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { NotifType, Notification as NotifModel } from '../../../types/models';
 
@@ -35,10 +36,14 @@ const META: Record<NotifType, { icon: IconName; color: string; bg: string }> = {
 
 export default function OwnerNotificationsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<NotifModel[]>([]);
 
   useEffect(() => {
-    DataService.getOwnerNotifications().then(setItems).catch(() => {});
+    DataService.getOwnerNotifications()
+      .then(setItems)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const markRead = (id: string) => setItems((list) => list.map((n) => (n.notifId === id ? { ...n, isRead: true } : n)));
@@ -67,7 +72,9 @@ export default function OwnerNotificationsScreen({ navigation }: Props) {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
-        {items.length === 0 ? (
+        {loading ? (
+          <LoadingSpinner message="Loading notifications..." style={{ paddingVertical: Spacing[12] }} />
+        ) : items.length === 0 ? (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}><Icon name="notifications-off-outline" size={32} color={Colors.textTertiary} /></View>
             <Text style={styles.emptyTitle}>You're all caught up</Text>

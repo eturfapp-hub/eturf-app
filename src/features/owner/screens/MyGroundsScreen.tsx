@@ -7,15 +7,20 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Venue } from '../../../types/models';
 
 export default function MyGroundsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const [loading, setLoading] = useState(true);
   const [grounds, setGrounds] = useState<Venue[]>([]);
   useFocusEffect(useCallback(() => {
-    DataService.getOwnerVenues().then(setGrounds).catch(() => {});
+    DataService.getOwnerVenues()
+      .then(setGrounds)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []));
 
   return (
@@ -39,46 +44,50 @@ export default function MyGroundsScreen() {
         </TouchableOpacity>
 
         {/* Grounds list */}
-        {grounds.map((g, idx) => {
-          const active = g.status === 'active';
-          const gVenueId = g.venueId ?? (g as any)._id ?? `ground-${idx}`;
-          return (
-          <TouchableOpacity
-            key={gVenueId}
-            style={[styles.groundCard, !active && styles.groundCardInactive]}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('OwnerGroundDetails', { venueId: gVenueId })}
-          >
-            <View style={styles.groundLeft}>
-              <View style={styles.groundIconBox}>
-                <Icon name="football" size={20} color={active ? Colors.primary : Colors.textTertiary} />
-              </View>
-              <View style={styles.groundInfo}>
-                <Text style={[styles.groundName, !active && styles.groundNameInactive]}>{g.name}</Text>
-                <View style={styles.groundLocRow}>
-                  <Icon name="location-outline" size={13} color={Colors.textTertiary} />
-                  <Text style={styles.groundAddr}>{g.address}</Text>
+        {loading ? (
+          <LoadingSpinner message="Loading your grounds..." style={{ paddingVertical: Spacing[10] }} />
+        ) : (
+          grounds.map((g, idx) => {
+            const active = g.status === 'active';
+            const gVenueId = g.venueId ?? (g as any)._id ?? `ground-${idx}`;
+            return (
+            <TouchableOpacity
+              key={gVenueId}
+              style={[styles.groundCard, !active && styles.groundCardInactive]}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('OwnerGroundDetails', { venueId: gVenueId })}
+            >
+              <View style={styles.groundLeft}>
+                <View style={styles.groundIconBox}>
+                  <Icon name="football" size={20} color={active ? Colors.primary : Colors.textTertiary} />
+                </View>
+                <View style={styles.groundInfo}>
+                  <Text style={[styles.groundName, !active && styles.groundNameInactive]}>{g.name}</Text>
+                  <View style={styles.groundLocRow}>
+                    <Icon name="location-outline" size={13} color={Colors.textTertiary} />
+                    <Text style={styles.groundAddr}>{g.address}</Text>
+                  </View>
                 </View>
               </View>
-            </View>
-            <View style={styles.groundRight}>
-              <View style={[styles.statusPill, { backgroundColor: active ? '#E8F5EE' : '#EDF2F7' }]}>
-                <Text style={[styles.statusPillText, { color: active ? '#2D9B5A' : '#718096' }]}>
-                  {active ? 'ACTIVE' : 'INACTIVE'}
-                </Text>
+              <View style={styles.groundRight}>
+                <View style={[styles.statusPill, { backgroundColor: active ? '#E8F5EE' : '#EDF2F7' }]}>
+                  <Text style={[styles.statusPillText, { color: active ? '#2D9B5A' : '#718096' }]}>
+                    {active ? 'ACTIVE' : 'INACTIVE'}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.editBtn}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('EditGround', { venueId: gVenueId })}
+                >
+                  <Icon name="create-outline" size={14} color={Colors.primary} />
+                  <Text style={styles.editBtnText}>Edit</Text>
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity
-                style={styles.editBtn}
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('EditGround', { venueId: gVenueId })}
-              >
-                <Icon name="create-outline" size={14} color={Colors.primary} />
-                <Text style={styles.editBtnText}>Edit</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-          );
-        })}
+            </TouchableOpacity>
+            );
+          })
+        )}
 
         {/* Expansion hint */}
         <View style={styles.hintCard}>

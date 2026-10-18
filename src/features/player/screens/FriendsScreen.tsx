@@ -8,6 +8,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Avatar } from '../../../components/ui/Avatar';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Friend } from '../../../types/models';
 
@@ -20,9 +21,15 @@ const STATUS: Record<Friend['status'], { color: string; label: string }> = {
 export default function FriendsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  const [loading, setLoading] = useState(true);
   const [friends, setFriends] = useState<Friend[]>([]);
 
-  useEffect(() => { DataService.getFriends().then(setFriends).catch(() => {}); }, []);
+  useEffect(() => {
+    DataService.getFriends()
+      .then(setFriends)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <View style={styles.screen}>
@@ -41,23 +48,27 @@ export default function FriendsScreen() {
           <View style={styles.statBox}><Text style={styles.statNum}>{friends.filter((f) => f.status !== 'offline').length}</Text><Text style={styles.statLabel}>Online now</Text></View>
         </View>
 
-        <View style={styles.list}>
-          {friends.map((f) => (
-            <View key={f.uid ?? (f as any)._id} style={styles.row}>
-              <View>
-                <Avatar name={f.name} size={48} />
-                <View style={[styles.statusDot, { backgroundColor: STATUS[f.status].color }]} />
+        {loading ? (
+          <LoadingSpinner message="Loading friends..." style={{ paddingVertical: Spacing[10] }} />
+        ) : (
+          <View style={styles.list}>
+            {friends.map((f) => (
+              <View key={f.uid ?? (f as any)._id} style={styles.row}>
+                <View>
+                  <Avatar name={f.name} size={48} />
+                  <View style={[styles.statusDot, { backgroundColor: STATUS[f.status].color }]} />
+                </View>
+                <View style={{ flex: 1, marginLeft: Spacing[3] }}>
+                  <Text style={styles.friendName}>{f.name}</Text>
+                  <Text style={styles.friendStatus}>{f.lastSeen}</Text>
+                </View>
+                <TouchableOpacity style={styles.inviteBtn}>
+                  <Text style={styles.inviteText}>Invite</Text>
+                </TouchableOpacity>
               </View>
-              <View style={{ flex: 1, marginLeft: Spacing[3] }}>
-                <Text style={styles.friendName}>{f.name}</Text>
-                <Text style={styles.friendStatus}>{f.lastSeen}</Text>
-              </View>
-              <TouchableOpacity style={styles.inviteBtn}>
-                <Text style={styles.inviteText}>Invite</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </View>
   );

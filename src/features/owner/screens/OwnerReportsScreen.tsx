@@ -5,6 +5,7 @@ import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 
@@ -22,6 +23,7 @@ function fmtDate(iso: string) {
 
 export default function OwnerReportsScreen() {
   const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'week' | 'month'>('week');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [chart, setChart] = useState<ChartPoint[]>([]);
@@ -34,11 +36,23 @@ export default function OwnerReportsScreen() {
   }, [period]);
 
   useEffect(() => {
-    DataService.getWeeklyChart().then(setChart).catch(() => {});
-    DataService.getTopGrounds().then(setTopGrounds).catch(() => {});
-    DataService.getTransactions(1).then((d: { transactions: Booking[] }) => setTransactions(d.transactions)).catch(() => {});
-    DataService.getCurrentUser().then((u: { name?: string }) => setInitial(u.name?.[0]?.toUpperCase() ?? '')).catch(() => {});
+    Promise.all([
+      DataService.getWeeklyChart().then(setChart),
+      DataService.getTopGrounds().then(setTopGrounds),
+      DataService.getTransactions(1).then((d: { transactions: Booking[] }) => setTransactions(d.transactions)),
+      DataService.getCurrentUser().then((u: { name?: string }) => setInitial(u.name?.[0]?.toUpperCase() ?? '')),
+    ])
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <LoadingSpinner fullScreen message="Loading reports..." />
+      </View>
+    );
+  }
 
   const maxChartVal = Math.max(1, ...chart.map((c) => c.revenue));
 

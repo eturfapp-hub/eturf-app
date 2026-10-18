@@ -10,6 +10,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Chip } from '../../../components/ui/Chip';
 import { Button } from '../../../components/ui/Button';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { VenueCard } from '../../../components/shared/VenueCard';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { DataService } from '../../../services/data.service';
@@ -48,6 +49,7 @@ function Icon({ name, size = 18, color = Colors.textPrimary, style }: { name: Ic
 
 export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [query, setQuery] = useState('');
   const [locationLabel, setLocationLabel] = useState('Sylhet, Bangladesh');
@@ -155,7 +157,10 @@ export default function HomeScreen({ navigation }: Props) {
   // Refetch on focus (not just mount) so favoriting a venue on GroundDetails is reflected here on return.
   useFocusEffect(
     useCallback(() => {
-      DataService.getVenues().then(setVenues).catch(() => {});
+      DataService.getVenues()
+        .then(setVenues)
+        .catch(() => {})
+        .finally(() => setLoading(false));
     }, []),
   );
 
@@ -375,7 +380,9 @@ export default function HomeScreen({ navigation }: Props) {
           <VenueCard venue={item} onPress={() => navigation.navigate('GroundDetails', { venueId: item.venueId })} />
         )}
         ListEmptyComponent={
-          filteredVenues.length === 0 ? (
+          loading ? (
+            <LoadingSpinner message="Loading grounds..." style={{ paddingVertical: Spacing[10] }} />
+          ) : filteredVenues.length === 0 ? (
             <View style={styles.empty}>
               <Icon name="search" size={36} color={Colors.textTertiary} />
               <Text style={styles.emptyText}>
