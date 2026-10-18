@@ -223,3 +223,43 @@ export interface Offer {
   code: string;
   color: string;
 }
+
+export interface PayoutTransaction {
+  id: string;
+  reference: string;
+  amount: number;
+  method: string;
+  destination: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  createdAt: string;
+  notes?: string;
+}
+
+export interface PayoutBalanceSummary {
+  availableBalance: number;
+  totalSettled: number;
+  totalProcessing: number;
+  currency: string;
+}
+
+export type StaffPermission =
+  | 'manage_profile'
+  | 'manage_pitches'
+  | 'request_pricing'
+  | 'view_financials'
+  | 'manage_reviews';
+
+export interface PermissionOption {
+  key: StaffPermission;
+  label: string;
+  description: string;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  permissions: StaffPermission[];
+  createdAt: string;
+}

@@ -10,7 +10,7 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
-import type { NotifType, Notification as NotifModel } from '../../../types/models';
+import type { Notification as NotifModel } from '../../../types/models';
 
 function timeLabel(createdAt: Date | string): string {
   const diff = Date.now() - new Date(createdAt).getTime();
@@ -23,7 +23,11 @@ function timeLabel(createdAt: Date | string): string {
 
 type Props = OwnerScreenProps<'OwnerNotifications'>;
 
-const META: Record<NotifType, { icon: IconName; color: string; bg: string }> = {
+const META: Record<string, { icon: IconName; color: string; bg: string }> = {
+  booking:           { icon: 'calendar',      color: Colors.success, bg: Colors.successLight },
+  payment:           { icon: 'wallet',        color: Colors.info,    bg: Colors.infoLight },
+  review:            { icon: 'star',          color: Colors.warning, bg: Colors.warningLight },
+  system:            { icon: 'megaphone',     color: Colors.primary, bg: Colors.primaryLight },
   booking_confirmed: { icon: 'calendar',      color: Colors.success, bg: Colors.successLight },
   booking_cancelled: { icon: 'close-circle',  color: Colors.error,   bg: Colors.errorLight },
   payment_expiry:    { icon: 'time',          color: Colors.warning, bg: Colors.warningLight },
@@ -32,6 +36,12 @@ const META: Record<NotifType, { icon: IconName; color: string; bg: string }> = {
   owner_approved:    { icon: 'wallet',        color: Colors.success, bg: Colors.successLight },
   review_reminder:   { icon: 'star',          color: Colors.warning, bg: Colors.warningLight },
   broadcast:         { icon: 'megaphone',     color: Colors.primary, bg: Colors.primaryLight },
+};
+
+const DEFAULT_META: { icon: IconName; color: string; bg: string } = {
+  icon: 'notifications',
+  color: Colors.primary,
+  bg: Colors.primaryLight,
 };
 
 export default function OwnerNotificationsScreen({ navigation }: Props) {
@@ -85,13 +95,17 @@ export default function OwnerNotificationsScreen({ navigation }: Props) {
             {unread.length > 0 && (
               <>
                 <SectionLabel style={styles.label}>New</SectionLabel>
-                {unread.map((n) => <NotifRow key={n.notifId} notif={n} onPress={() => markRead(n.notifId)} />)}
+                {unread.map((n, idx) => (
+                  <NotifRow key={n.notifId || `unread-${idx}`} notif={n} onPress={() => markRead(n.notifId)} />
+                ))}
               </>
             )}
             {earlier.length > 0 && (
               <>
                 <SectionLabel style={StyleSheet.flatten([styles.label, unread.length > 0 && styles.labelGap])}>Earlier</SectionLabel>
-                {earlier.map((n) => <NotifRow key={n.notifId} notif={n} onPress={() => {}} />)}
+                {earlier.map((n, idx) => (
+                  <NotifRow key={n.notifId || `earlier-${idx}`} notif={n} onPress={() => {}} />
+                ))}
               </>
             )}
           </>
@@ -102,7 +116,7 @@ export default function OwnerNotificationsScreen({ navigation }: Props) {
 }
 
 function NotifRow({ notif, onPress }: { notif: NotifModel; onPress: () => void }) {
-  const m = META[notif.type];
+  const m = META[notif.type] ?? DEFAULT_META;
   return (
     <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={[styles.row, !notif.isRead && styles.rowUnread]}>
       <View style={[styles.iconChip, { backgroundColor: m.bg }]}>

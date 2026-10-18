@@ -51,6 +51,15 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
   const [newEnd, setNewEnd] = useState('');
   const [newPrice, setNewPrice] = useState('');
 
+  // Bulk Generator Modal State
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkStartHour, setBulkStartHour] = useState('6');
+  const [bulkEndHour, setBulkEndHour] = useState('24');
+  const [bulkDayRate, setBulkDayRate] = useState('1200');
+  const [bulkNightRate, setBulkNightRate] = useState('1600');
+  const [bulkScope, setBulkScope] = useState<'day' | 'all'>('day');
+  const [bulkLoading, setBulkLoading] = useState(false);
+
   useEffect(() => {
     DataService.getVenue(venueId).then(({ pitches: p }) => {
       setPitches(p);
@@ -103,6 +112,47 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
         refreshSlots();
       })
       .catch(() => Alert.alert('Could not add slot', 'Please check the details and try again.'));
+  };
+
+  const handleBulkGenerate = async () => {
+    if (!selectedPitchId) return;
+    const startH = parseInt(bulkStartHour, 10);
+    const endH = parseInt(bulkEndHour, 10);
+    const dayP = parseInt(bulkDayRate, 10);
+    const nightP = parseInt(bulkNightRate, 10);
+
+    if (isNaN(startH) || isNaN(endH) || startH < 0 || endH > 24 || startH >= endH) {
+      Alert.alert('Invalid Hours', 'Please enter a valid start hour (0-23) and end hour (1-24), where end is greater than start.');
+      return;
+    }
+
+    if (isNaN(dayP) || dayP <= 0 || isNaN(nightP) || nightP <= 0) {
+      Alert.alert('Invalid Price', 'Please enter valid positive day and night rates.');
+      return;
+    }
+
+    setBulkLoading(true);
+    try {
+      await DataService.createBulkSlots({
+        venueId,
+        pitchId: selectedPitchId,
+        startDate: dates[dateIdx].iso,
+        endDate: bulkScope === 'all' ? dates[dates.length - 1].iso : dates[dateIdx].iso,
+        openHour: startH,
+        closeHour: endH,
+        slotDurationMinutes: 60,
+        dayRate: dayP,
+        nightRate: nightP,
+      });
+
+      setShowBulkModal(false);
+      refreshSlots();
+      Alert.alert('Slots Generated', `Successfully generated hourly slots for ${dates[dateIdx]?.label}!`);
+    } catch {
+      Alert.alert('Bulk Generation Error', 'Could not generate slots. Please try again.');
+    } finally {
+      setBulkLoading(false);
+    }
   };
 
   const bookManually = (slot: SlotModel) => {
@@ -160,14 +210,31 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
         <View style={styles.slotsHeader}>
           <Text style={styles.slotsTitle}>Time Slots</Text>
           <View style={styles.slotsHeaderRight}>
-            <View style={styles.totalBadge}>
-              <Text style={styles.totalBadgeText}>{slots.length} Total</Text>
-            </View>
+            <TouchableOpacity
+              style={styles.generateBtn}
+              activeOpacity={0.8}
+              onPress={() => {
+                setBulkDayRate(String(selectedPitch?.defaultDayRate || 1200));
+                setBulkNightRate(String(selectedPitch?.defaultNightRate || 1600));
+                setShowBulkModal(true);
+              }}
+              disabled={!selectedPitchId}
+            >
+              <Icon name="flash" size={14} color="#D97706" />
+              <Text style={styles.generateBtnText}>Auto-Gen</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.addSlotBtn} activeOpacity={0.8} onPress={() => setShowAddModal(true)} disabled={!selectedPitchId}>
               <Icon name="add" size={16} color={Colors.primary} />
               <Text style={styles.addSlotText}>Add Slot</Text>
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* Rate guide for owner */}
+        <View style={styles.ownerRateGuide}>
+          <Text style={styles.ownerRateGuideText}>
+            ☀️ Day (Light): before 6:00 PM · 🌙 Night (Floodlights): 6:00 PM onwards
+          </Text>
         </View>
 
         {/* Slot cards */}
@@ -179,14 +246,20 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
           slots.map((slot) => {
             const active = slot.status === 'available';
             const locked = slot.status === 'booked' || slot.status === 'reserved';
+            const isNight = parseInt(slot.startTime.split(':')[0], 10) >= 18;
             return (
               <View key={slot.slotId} style={[styles.slotCard, !active && styles.slotCardDisabled]}>
                 <View style={styles.slotTop}>
                   <View style={styles.slotTimeWrap}>
-                    <Icon name="time-outline" size={16} color={active ? Colors.primary : Colors.textTertiary} />
+                    <Icon name="time-outline" size={16} color={active ? (isNight ? '#6366F1' : '#F59E0B') : Colors.textTertiary} />
                     <Text style={[styles.slotTime, !active && styles.slotTimeDisabled]}>
                       {fmtTime(slot.startTime)} – {fmtTime(slot.endTime)}
                     </Text>
+                    <View style={[styles.tierTag, isNight ? styles.tierTagNight : styles.tierTagDay]}>
+                      <Text style={[styles.tierTagText, isNight ? styles.tierTagTextNight : styles.tierTagTextDay]}>
+                        {isNight ? '🌙 Night' : '☀️ Day'}
+                      </Text>
+                    </View>
                   </View>
                   <Switch
                     value={active}
@@ -314,6 +387,149 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      {/* Bulk Generator Modal */}
+      <Modal
+        visible={showBulkModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowBulkModal(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={() => setShowBulkModal(false)} />
+          <View style={[styles.modalSheet, { paddingBottom: insets.bottom + Spacing[4] }]}>
+            <View style={styles.grabber} />
+
+            <View style={styles.modalHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing[2] }}>
+                <Icon name="flash" size={20} color="#D97706" />
+                <Text style={styles.modalTitle}>Auto-Generate Slots</Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowBulkModal(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Icon name="close" size={22} color={Colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.modalSubtitle}>
+              Automatically generate all hourly slots for {selectedPitch?.name ?? 'selected pitch'} with day and night floodlight pricing.
+            </Text>
+
+            {/* Scope tabs */}
+            <View style={styles.scopeWrap}>
+              <TouchableOpacity
+                style={[styles.scopeBtn, bulkScope === 'day' && styles.scopeBtnActive]}
+                onPress={() => setBulkScope('day')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.scopeBtnText, bulkScope === 'day' && styles.scopeBtnTextActive]}>
+                  {dates[dateIdx]?.label} Only
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.scopeBtn, bulkScope === 'all' && styles.scopeBtnActive]}
+                onPress={() => setBulkScope('all')}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.scopeBtnText, bulkScope === 'all' && styles.scopeBtnTextActive]}>
+                  All 14 Days
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Hours Range */}
+            <View style={styles.timeRow}>
+              <View style={[styles.modalField, { flex: 1 }]}>
+                <Text style={styles.modalFieldLabel}>Start Hour (0-23)</Text>
+                <View style={styles.modalFieldBox}>
+                  <Icon name="time-outline" size={16} color={Colors.textTertiary} />
+                  <TextInput
+                    style={[styles.modalFieldInput, { flex: 1 }]}
+                    value={bulkStartHour}
+                    onChangeText={setBulkStartHour}
+                    placeholder="6"
+                    keyboardType="numeric"
+                    placeholderTextColor={Colors.textTertiary}
+                  />
+                  <Text style={styles.hourSuffix}>:00</Text>
+                </View>
+              </View>
+              <View style={styles.timeSeparator}>
+                <Text style={styles.timeSepText}>–</Text>
+              </View>
+              <View style={[styles.modalField, { flex: 1 }]}>
+                <Text style={styles.modalFieldLabel}>End Hour (1-24)</Text>
+                <View style={styles.modalFieldBox}>
+                  <Icon name="time-outline" size={16} color={Colors.textTertiary} />
+                  <TextInput
+                    style={[styles.modalFieldInput, { flex: 1 }]}
+                    value={bulkEndHour}
+                    onChangeText={setBulkEndHour}
+                    placeholder="24"
+                    keyboardType="numeric"
+                    placeholderTextColor={Colors.textTertiary}
+                  />
+                  <Text style={styles.hourSuffix}>:00</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Rates */}
+            <View style={{ flexDirection: 'row', gap: Spacing[3], marginBottom: Spacing[4] }}>
+              <View style={[styles.modalField, { flex: 1 }]}>
+                <Text style={styles.modalFieldLabel}>☀️ Day Rate (৳/hr)</Text>
+                <View style={styles.modalFieldBox}>
+                  <Text style={styles.pricePrefixText}>৳</Text>
+                  <TextInput
+                    style={[styles.modalFieldInput, { flex: 1 }]}
+                    value={bulkDayRate}
+                    onChangeText={setBulkDayRate}
+                    placeholder="1200"
+                    placeholderTextColor={Colors.textTertiary}
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+              <View style={[styles.modalField, { flex: 1 }]}>
+                <Text style={styles.modalFieldLabel}>🌙 Night Rate (৳/hr)</Text>
+                <View style={styles.modalFieldBox}>
+                  <Text style={styles.pricePrefixText}>৳</Text>
+                  <TextInput
+                    style={[styles.modalFieldInput, { flex: 1 }]}
+                    value={bulkNightRate}
+                    onChangeText={setBulkNightRate}
+                    placeholder="1600"
+                    placeholderTextColor={Colors.textTertiary}
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+            </View>
+
+            {/* Summary preview */}
+            <View style={styles.bulkSummaryBox}>
+              <Icon name="information-circle" size={16} color={Colors.primary} />
+              <Text style={styles.bulkSummaryText}>
+                Generates 1-hour slots. Day rate applies until 6:00 PM; night rate applies with floodlights after 6:00 PM.
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.modalAddBtn, bulkLoading && styles.modalAddBtnDisabled]}
+              onPress={handleBulkGenerate}
+              activeOpacity={0.85}
+              disabled={bulkLoading}
+            >
+              <Icon name="flash" size={18} color="#fff" />
+              <Text style={styles.modalAddBtnText}>
+                {bulkLoading ? 'Generating Slots...' : 'Generate Slots'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -341,8 +557,92 @@ const styles = StyleSheet.create({
   slotsHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
   totalBadge: { backgroundColor: Colors.primaryLight, borderRadius: BorderRadius.full, paddingHorizontal: Spacing[3], paddingVertical: 3 },
   totalBadgeText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.xs, color: Colors.primary },
+  generateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    borderRadius: BorderRadius.lg,
+    paddingHorizontal: Spacing[3],
+    paddingVertical: Spacing[2],
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  generateBtnText: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: Typography.fontSize.sm,
+    color: '#D97706',
+  },
   addSlotBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.card, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[3], paddingVertical: Spacing[2], borderWidth: 1, borderColor: Colors.border },
   addSlotText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
+
+  scopeWrap: {
+    flexDirection: 'row',
+    gap: Spacing[2],
+    marginBottom: Spacing[4],
+  },
+  scopeBtn: {
+    flex: 1,
+    paddingVertical: Spacing[2.5],
+    borderRadius: BorderRadius.xl,
+    backgroundColor: Colors.pageBg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+  },
+  scopeBtnActive: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  scopeBtnText: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textSecondary,
+  },
+  scopeBtnTextActive: {
+    color: Colors.primary,
+    fontFamily: Typography.Fonts.bodyBold,
+  },
+
+  hourSuffix: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textTertiary,
+  },
+
+  bulkSummaryBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[2],
+    backgroundColor: Colors.primaryLight,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing[3],
+    marginBottom: Spacing[4],
+  },
+  bulkSummaryText: {
+    flex: 1,
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.primary,
+    lineHeight: 16,
+  },
+
+  ownerRateGuide: {
+    marginHorizontal: Spacing[5],
+    marginBottom: Spacing[3],
+    paddingHorizontal: Spacing[3],
+    paddingVertical: Spacing[2],
+    backgroundColor: '#F8FAFC',
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  ownerRateGuideText: {
+    fontFamily: Typography.Fonts.bodyMedium,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
 
   emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, textAlign: 'center', paddingVertical: Spacing[6] },
 
@@ -352,6 +652,30 @@ const styles = StyleSheet.create({
   slotTimeWrap: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
   slotTime: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   slotTimeDisabled: { textDecorationLine: 'line-through', color: Colors.textTertiary },
+  tierTag: {
+    paddingHorizontal: Spacing[2],
+    paddingVertical: 2,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  tierTagDay: {
+    backgroundColor: '#FEF3C7',
+    borderColor: '#FDE68A',
+  },
+  tierTagNight: {
+    backgroundColor: '#EEF2FF',
+    borderColor: '#C7D2FE',
+  },
+  tierTagText: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: 10,
+  },
+  tierTagTextDay: {
+    color: '#D97706',
+  },
+  tierTagTextNight: {
+    color: '#4F46E5',
+  },
   slotBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   priceWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.pageBg, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[3], paddingVertical: Spacing[2], gap: 4, borderWidth: 1, borderColor: Colors.border },
   priceLabel: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textSecondary },

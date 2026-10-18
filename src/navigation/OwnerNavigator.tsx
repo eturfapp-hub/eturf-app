@@ -37,6 +37,8 @@ import BusinessDetailsScreen     from '../features/owner/screens/BusinessDetails
 import ContactSupportScreen      from '../features/owner/screens/ContactSupportScreen';
 import LegalScreen               from '../features/owner/screens/LegalScreen';
 import OwnerGroundDetailsScreen  from '../features/owner/screens/OwnerGroundDetailsScreen';
+import OwnerReviewsScreen        from '../features/owner/screens/OwnerReviewsScreen';
+import StaffManagementScreen    from '../features/owner/screens/StaffManagementScreen';
 
 const Tab         = createBottomTabNavigator<OwnerTabParamList>();
 const DashStack   = createNativeStackNavigator<OwnerDashboardStackParamList>();
@@ -56,6 +58,7 @@ function DashboardStackNavigator() {
       <DashStack.Screen name="EditGround"           component={EditGroundScreen} />
       <DashStack.Screen name="OwnerGroundDetails"   component={OwnerGroundDetailsScreen} />
       <DashStack.Screen name="BookingHistory"       component={BookingHistoryScreen} />
+      <DashStack.Screen name="OwnerReviews"         component={OwnerReviewsScreen} />
     </DashStack.Navigator>
   );
 }
@@ -85,8 +88,10 @@ function SettingsStackNavigator() {
       <SettStack.Screen name="AddGround"         component={AddGroundScreen} />
       <SettStack.Screen name="EditGround"        component={EditGroundScreen} />
       <SettStack.Screen name="OwnerGroundDetails" component={OwnerGroundDetailsScreen} />
+      <SettStack.Screen name="OwnerReviews"       component={OwnerReviewsScreen} />
       <SettStack.Screen name="TaxDocuments"      component={TaxDocumentsScreen} />
       <SettStack.Screen name="BusinessDetails"   component={BusinessDetailsScreen} />
+      <SettStack.Screen name="StaffManagement"   component={StaffManagementScreen} />
       <SettStack.Screen name="ContactSupport"    component={ContactSupportScreen} />
       <SettStack.Screen name="Legal"             component={LegalScreen} />
     </SettStack.Navigator>

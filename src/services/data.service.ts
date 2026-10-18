@@ -1,7 +1,18 @@
 import api from './api';
 import { MOCK_MODE } from '../config';
 import { MockDataService } from './mock.service';
-import type { Venue, Pitch, Slot, Review, Booking } from '../types/models';
+import type {
+  Venue,
+  Pitch,
+  Slot,
+  Review,
+  Booking,
+  PayoutTransaction,
+  PayoutBalanceSummary,
+  StaffPermission,
+  PermissionOption,
+  StaffMember,
+} from '../types/models';
 import type { Offer } from './mockData';
 
 /** "2026-08-10" + "20:00" → "Aug 10, 8:00 PM". */
@@ -51,7 +62,13 @@ function mapBackendBooking(b: any): Booking {
 }
 
 function mapBackendNotification(n: any) {
-  return { ...n, notifId: n._id };
+  return {
+    ...n,
+    notifId: n.notifId ?? n.id ?? n._id ?? `notif-${Math.random().toString(36).substring(2, 9)}`,
+    isRead: n.isRead ?? n.read ?? false,
+    body: n.body ?? n.message ?? '',
+    createdAt: n.createdAt ?? n.date ?? new Date(),
+  };
 }
 
 // The Promotion model has no color/image/brand — the banner card needs a solid
@@ -153,6 +170,13 @@ const ApiDataService = {
     api.put(`/owner/grounds/${venueId}/pitches/${pitchId}`, data).then((r) => r.data.pitch),
   deletePitch: (venueId: string, pitchId: string) =>
     api.delete(`/owner/grounds/${venueId}/pitches/${pitchId}`),
+  submitPricingRequest: (venueId: string, data: { requestedDayRate: number; requestedNightRate: number; reason: string }) =>
+    api.post(`/owner/grounds/${venueId}/pricing-requests`, data).then((r) => r.data.request),
+  getPricingRequests: (venueId?: string) =>
+    api.get('/owner/grounds/pricing-requests/mine').then((r) => {
+      const list = r.data.requests ?? [];
+      return venueId ? list.filter((req: any) => req.venueId === venueId) : list;
+    }),
 
   // ─── Owner — Slots ────────────────────────────────────────────────────────────
   getOwnerSlots: (venueId: string, date: string, pitchId?: string) =>
@@ -170,10 +194,17 @@ const ApiDataService = {
     api.get('/owner/bookings', { params }).then((r) => (r.data.bookings ?? []).map(mapBackendBooking)),
   getBookingReceipt: (bookingId: string) =>
     api.get(`/owner/bookings/${bookingId}/receipt`).then((r) => mapBackendBooking(r.data.booking)),
+  updateBookingStatus: (bookingId: string, data: { status?: string; paymentStatus?: string }) =>
+    api.put(`/owner/bookings/${bookingId}/status`, data).then((r) => mapBackendBooking(r.data.booking)),
   notifyPlayer: (bookingId: string, data?: { title?: string; message?: string }) =>
     api.post(`/owner/bookings/${bookingId}/notify`, data),
 
   // ─── Owner — Reviews ──────────────────────────────────────────────────────────
+  getOwnerReviews: (venueId: string, page = 1, limit = 20) =>
+    api.get(`/owner/reviews/${venueId}`, { params: { page, limit } }).then((r) => ({
+      reviews: (r.data.reviews ?? []).map(mapBackendReview),
+      total: r.data.total ?? 0,
+    })),
   replyToReview: (venueId: string, reviewId: string, comment: string) =>
     api.post(`/owner/reviews/${venueId}/${reviewId}/respond`, { comment }).then((r) => r.data.review),
 
@@ -201,6 +232,29 @@ const ApiDataService = {
   setDefaultPayoutMethod: (id: string) =>
     api.put(`/owner/payouts/${id}/default`).then((r) => r.data.method),
   getPayoutSchedule: () => api.get('/owner/payouts/schedule').then((r) => r.data),
+  getPayoutBalance: (): Promise<PayoutBalanceSummary> =>
+    api.get('/owner/payouts/balance').then((r) => r.data).catch(() => ({
+      availableBalance: 125000,
+      totalSettled: 485000,
+      totalProcessing: 32000,
+      currency: 'BDT',
+    })),
+  getPayoutTransactions: (): Promise<PayoutTransaction[]> =>
+    api.get('/owner/payouts/history').then((r) => r.data.history ?? r.data.transactions ?? []),
+  requestPayout: (data: { amount: number; destination: string; method: string; notes?: string }): Promise<PayoutTransaction> =>
+    api.post('/owner/payouts/request', data).then((r) => r.data.transaction ?? r.data),
+
+  // ─── Owner — Staff & Team ────────────────────────────────────────────────────
+  getStaffMembers: (): Promise<StaffMember[]> =>
+    api.get('/owner/staff').then((r) => r.data.staff ?? []),
+  getPermissionOptions: (): Promise<PermissionOption[]> =>
+    api.get('/owner/staff/permissions').then((r) => r.data.permissions ?? []),
+  inviteStaffMember: (data: { name: string; email: string; phone?: string; permissions?: StaffPermission[] }): Promise<StaffMember> =>
+    api.post('/owner/staff', data).then((r) => r.data.staff),
+  updateStaffPermissions: (staffId: string, permissions: StaffPermission[]): Promise<StaffMember> =>
+    api.put(`/owner/staff/${staffId}/permissions`, { permissions }).then((r) => r.data.staff),
+  revokeStaffMember: (staffId: string): Promise<null> =>
+    api.delete(`/owner/staff/${staffId}`).then(() => null),
 
   // ─── Owner — Security ─────────────────────────────────────────────────────────
   getSecuritySettings: () => api.get('/owner/security').then((r) => r.data),

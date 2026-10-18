@@ -101,6 +101,7 @@ export type OwnerDashboardStackParamList = {
   MyGrounds:            undefined;
   OwnerGroundDetails:   { venueId: string };
   BookingHistory:       undefined;
+  OwnerReviews:         { venueId?: string } | undefined;
 };
 
 export type OwnerBookingsStackParamList = {
@@ -119,8 +120,10 @@ export type OwnerSettingsStackParamList = {
   AddGround:          undefined;
   EditGround:         { venueId: string };
   OwnerGroundDetails: { venueId: string };
+  OwnerReviews:       { venueId?: string } | undefined;
   TaxDocuments:       undefined;
   BusinessDetails:    undefined;
+  StaffManagement:    undefined;
   ContactSupport:     undefined;
   Legal:              { doc: 'privacy' | 'terms' };
 };
