@@ -118,6 +118,11 @@ export const pitches: Pitch[] = [
   { pitchId: 'p-bashundhara-a', venueId: 'v-bashundhara', name: 'Court A', type: '5-a-side', surface: 'artificial', defaultDayRate: 2000, defaultNightRate: 2500, isActive: true },
   { pitchId: 'p-bashundhara-b', venueId: 'v-bashundhara', name: 'Court B', type: '7-a-side', surface: 'artificial', defaultDayRate: 2400, defaultNightRate: 2800, isActive: true },
   { pitchId: 'p-bashundhara-main', venueId: 'v-bashundhara', name: 'Main Stadium', type: '11-a-side', surface: 'grass', defaultDayRate: 3500, defaultNightRate: 4000, isActive: true },
+  { pitchId: 'p-metro-1', venueId: 'v-metro', name: 'Futsal Pitch 1', type: '5-a-side', surface: 'futsal', defaultDayRate: 1500, defaultNightRate: 1800, isActive: true },
+  { pitchId: 'p-metro-2', venueId: 'v-metro', name: 'Futsal Pitch 2', type: '5-a-side', surface: 'futsal', defaultDayRate: 1500, defaultNightRate: 1800, isActive: true },
+  { pitchId: 'p-kickoff-1', venueId: 'v-kickoff', name: 'Rooftop Pitch 1', type: '7-a-side', surface: 'artificial', defaultDayRate: 1800, defaultNightRate: 2200, isActive: true },
+  { pitchId: 'p-kickoff-2', venueId: 'v-kickoff', name: 'Rooftop Pitch 2', type: '7-a-side', surface: 'artificial', defaultDayRate: 1800, defaultNightRate: 2200, isActive: true },
+  { pitchId: 'p-playmaker-1', venueId: 'v-playmaker', name: 'Cage 1', type: '5-a-side', surface: 'artificial', defaultDayRate: 1400, defaultNightRate: 1500, isActive: true },
 ];
 
 // ── Slots (Ground Details availability grid) ──────────────────────────────────
