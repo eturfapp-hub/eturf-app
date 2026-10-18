@@ -7,6 +7,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Pitch, Slot as SlotModel } from '../../../types/models';
 
@@ -40,6 +41,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
   const { venueId } = route.params;
   const dates = next14Days();
 
+  const [loading, setLoading] = useState(true);
   const [pitches, setPitches] = useState<Pitch[]>([]);
   const [selectedPitchId, setSelectedPitchId] = useState<string | null>(null);
   const [dateIdx, setDateIdx] = useState(0);
@@ -57,8 +59,15 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
   }, [venueId]);
 
   const refreshSlots = () => {
-    if (!selectedPitchId) return;
-    DataService.getOwnerSlots(venueId, dates[dateIdx].iso, selectedPitchId).then(setSlots).catch(() => {});
+    if (!selectedPitchId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    DataService.getOwnerSlots(venueId, dates[dateIdx].iso, selectedPitchId)
+      .then(setSlots)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   };
 
   useEffect(refreshSlots, [selectedPitchId, dateIdx]);
@@ -162,7 +171,9 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
         </View>
 
         {/* Slot cards */}
-        {slots.length === 0 ? (
+        {loading ? (
+          <LoadingSpinner message="Loading slots..." style={{ paddingVertical: Spacing[10] }} />
+        ) : slots.length === 0 ? (
           <Text style={styles.emptyText}>No slots for this day yet.</Text>
         ) : (
           slots.map((slot) => {

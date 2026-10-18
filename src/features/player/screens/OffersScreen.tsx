@@ -7,6 +7,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Offer } from '../../../types/models';
 
@@ -14,8 +15,14 @@ type Props = PlayerProfileScreenProps<'Offers'>;
 
 export default function OffersScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
   const [offers, setOffers] = useState<Offer[]>([]);
-  useEffect(() => { DataService.getOffers().then(setOffers).catch(() => {}); }, []);
+  useEffect(() => {
+    DataService.getOffers()
+      .then(setOffers)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <View style={styles.screen}>
@@ -24,7 +31,10 @@ export default function OffersScreen({ navigation }: Props) {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
-        {offers.map((o) => (
+        {loading ? (
+          <LoadingSpinner message="Loading offers..." style={{ paddingVertical: Spacing[10] }} />
+        ) : (
+          offers.map((o) => (
           <View key={o.id} style={styles.card}>
             <View style={[styles.iconWrap, { backgroundColor: o.color }]}>
               <Icon name="pricetag" size={22} color={Colors.white} />
@@ -38,7 +48,8 @@ export default function OffersScreen({ navigation }: Props) {
               </View>
             </View>
           </View>
-        ))}
+          ))
+        )}
       </ScrollView>
     </View>
   );

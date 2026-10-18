@@ -11,6 +11,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Avatar } from '../../../components/ui/Avatar';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Venue, Review } from '../../../types/models';
 
@@ -147,6 +148,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenHeader title="Ground Details" onBack={() => navigation.goBack()} />
+        <LoadingSpinner fullScreen message="Loading ground details..." />
       </View>
     );
   }

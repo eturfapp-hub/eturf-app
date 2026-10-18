@@ -8,6 +8,7 @@ import { Typography } from '../../../theme/typography';
 import { Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { VenueCard } from '../../../components/shared/VenueCard';
 import { DataService } from '../../../services/data.service';
 import type { Venue } from '../../../types/models';
@@ -16,10 +17,14 @@ type Props = PlayerProfileScreenProps<'Favorites'>;
 
 export default function FavoritesScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
   const [favorites, setFavorites] = useState<Venue[]>([]);
   useFocusEffect(
     useCallback(() => {
-      DataService.getFavorites().then(setFavorites).catch(() => {});
+      DataService.getFavorites()
+        .then(setFavorites)
+        .catch(() => {})
+        .finally(() => setLoading(false));
     }, []),
   );
 
@@ -40,11 +45,15 @@ export default function FavoritesScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => <VenueCard venue={item} onPress={() => openVenue(item.venueId)} />}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <View style={styles.emptyIcon}><Icon name="heart-outline" size={32} color={Colors.textTertiary} /></View>
-            <Text style={styles.emptyTitle}>No favorites yet</Text>
-            <Text style={styles.emptyText}>Tap the heart on any ground to save it here.</Text>
-          </View>
+          loading ? (
+            <LoadingSpinner message="Loading favorites..." style={{ paddingVertical: Spacing[12] }} />
+          ) : (
+            <View style={styles.empty}>
+              <View style={styles.emptyIcon}><Icon name="heart-outline" size={32} color={Colors.textTertiary} /></View>
+              <Text style={styles.emptyTitle}>No favorites yet</Text>
+              <Text style={styles.emptyText}>Tap the heart on any ground to save it here.</Text>
+            </View>
+          )
         }
       />
     </View>

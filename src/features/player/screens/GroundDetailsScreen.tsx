@@ -14,6 +14,7 @@ import { Chip } from '../../../components/ui/Chip';
 import { Avatar } from '../../../components/ui/Avatar';
 import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
 import type { Venue, Pitch, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
@@ -215,7 +216,13 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
     })();
   }, [venue?.venueId]);
 
-  if (!venue) return <View style={styles.screen} />;
+  if (!venue) {
+    return (
+      <View style={styles.screen}>
+        <LoadingSpinner fullScreen message="Loading ground details..." />
+      </View>
+    );
+  }
 
   const selectedPitch = pitches.find((p) => p.pitchId === selectedPitchId);
   const chosen = slots.find((s) => s.slotId === selectedSlot);

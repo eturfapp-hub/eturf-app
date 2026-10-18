@@ -8,6 +8,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge } from '../../../components/ui/Badge';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
@@ -29,10 +30,15 @@ export default function MyBookingsScreen() {
   const navigation = useNavigation<any>();
   const { isLoggedIn } = useAuthStore();
   const [tab, setTab] = useState<string>('Upcoming');
+  const [loading, setLoading] = useState(true);
   const [allBookings, setAllBookings] = useState<Booking[]>([]);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-  const refresh = () => DataService.getBookings().then(setAllBookings).catch(() => {});
+  const refresh = () =>
+    DataService.getBookings()
+      .then(setAllBookings)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   // Refetch on focus (not just mount) so a review submitted on RateMatch or a cancellation
   // is reflected here on return, instead of showing stale hasReview/status.
   useFocusEffect(useCallback(() => { refresh(); }, []));
@@ -102,20 +108,26 @@ export default function MyBookingsScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
-        {list.map((b) => (
-          <BookingCard
-            key={b.bookingId}
-            booking={b}
-            cancelling={cancellingId === b.bookingId}
-            onRate={() => navigation.navigate('RateMatch', { bookingId: b.bookingId })}
-            onCancel={() => confirmCancel(b)}
-          />
-        ))}
-        {list.length === 0 && (
-          <View style={styles.empty}>
-            <Icon name="calendar-outline" size={40} color={Colors.textTertiary} />
-            <Text style={styles.emptyText}>No {tab.toLowerCase()} bookings yet</Text>
-          </View>
+        {loading ? (
+          <LoadingSpinner message="Loading your bookings..." style={{ paddingVertical: Spacing[12] }} />
+        ) : (
+          <>
+            {list.map((b) => (
+              <BookingCard
+                key={b.bookingId}
+                booking={b}
+                cancelling={cancellingId === b.bookingId}
+                onRate={() => navigation.navigate('RateMatch', { bookingId: b.bookingId })}
+                onCancel={() => confirmCancel(b)}
+              />
+            ))}
+            {list.length === 0 && (
+              <View style={styles.empty}>
+                <Icon name="calendar-outline" size={40} color={Colors.textTertiary} />
+                <Text style={styles.emptyText}>No {tab.toLowerCase()} bookings yet</Text>
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
     </View>

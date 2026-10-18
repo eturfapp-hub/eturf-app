@@ -6,6 +6,7 @@ import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 
@@ -26,6 +27,7 @@ function fmtTime(t?: string) {
 
 export default function OwnerDashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ todayBookings: 0, todayRevenue: 0, weekBookings: 0, weekRevenue: 0, occupancyRate: 0, totalVenues: 0 });
   const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
   const [userName, setUserName] = useState('');
@@ -33,22 +35,34 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
   const [venueId, setVenueId] = useState('');
 
   useEffect(() => {
-    DataService.getOwnerStats().then((d) => {
-      setStats({
-        todayBookings: d.today?.bookings ?? 0,
-        todayRevenue: d.today?.revenue ?? 0,
-        weekBookings: d.week?.bookings ?? 0,
-        weekRevenue: d.week?.revenue ?? 0,
-        occupancyRate: d.occupancyRate ?? 0,
-        totalVenues: d.totalVenues ?? 0,
-      });
-    }).catch(() => {});
-    DataService.getOwnerRecentBookings().then(setRecentBookings).catch(() => {});
-    DataService.getCurrentUser().then((u) => setUserName(u.name ?? '')).catch(() => {});
-    DataService.getOwnerVenues().then((v) => {
-      if (v.length > 0) { setVenueName(v[0].name); setVenueId(v[0].venueId ?? ''); }
-    }).catch(() => {});
+    Promise.all([
+      DataService.getOwnerStats().then((d) => {
+        setStats({
+          todayBookings: d.today?.bookings ?? 0,
+          todayRevenue: d.today?.revenue ?? 0,
+          weekBookings: d.week?.bookings ?? 0,
+          weekRevenue: d.week?.revenue ?? 0,
+          occupancyRate: d.occupancyRate ?? 0,
+          totalVenues: d.totalVenues ?? 0,
+        });
+      }),
+      DataService.getOwnerRecentBookings().then(setRecentBookings),
+      DataService.getCurrentUser().then((u) => setUserName(u.name ?? '')),
+      DataService.getOwnerVenues().then((v) => {
+        if (v.length > 0) { setVenueName(v[0].name); setVenueId(v[0].venueId ?? ''); }
+      }),
+    ])
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <LoadingSpinner fullScreen message="Loading dashboard..." />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
