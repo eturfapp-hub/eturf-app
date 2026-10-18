@@ -91,32 +91,54 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           </Text>
         </View>
 
-        {/* Stat cards row */}
-        <View style={styles.statsRow}>
-          {/* Bookings Today */}
-          <View style={styles.statCard}>
-            <View style={styles.statCardTop}>
-              <View>
-                <Text style={styles.statCardLabel}>Bookings Today</Text>
-                <Text style={styles.statCardNum}>{stats.todayBookings}</Text>
-              </View>
-              <View style={styles.statIcon}>
-                <Icon name="football" size={22} color={Colors.primary} />
+        {/* 4 KPI Cards Grid (Matching Web Dashboard) */}
+        <View style={styles.kpiGrid}>
+          {/* Card 1: Bookings Today */}
+          <View style={styles.kpiCard}>
+            <View style={styles.kpiHeader}>
+              <Text style={styles.kpiLabel} numberOfLines={1}>Bookings Today</Text>
+              <View style={[styles.kpiIconBox, { backgroundColor: Colors.primaryLight }]}>
+                <Icon name="football" size={16} color={Colors.primary} />
               </View>
             </View>
+            <Text style={styles.kpiValue}>{stats.todayBookings}</Text>
+            <Text style={styles.kpiFootnote}>Active today</Text>
           </View>
 
-          {/* Today Revenue */}
-          <View style={styles.statCard}>
-            <View style={styles.statCardTop}>
-              <View>
-                <Text style={styles.statCardLabel}>Today's Revenue</Text>
-                <Text style={styles.statCardRevenue}>৳{stats.todayRevenue.toLocaleString()}</Text>
-              </View>
-              <View style={styles.statIconPrimary}>
-                <Icon name="wallet" size={20} color="#fff" />
+          {/* Card 2: Today Revenue */}
+          <View style={styles.kpiCard}>
+            <View style={styles.kpiHeader}>
+              <Text style={styles.kpiLabel} numberOfLines={1}>Revenue Today</Text>
+              <View style={[styles.kpiIconBox, { backgroundColor: '#E8F5EE' }]}>
+                <Icon name="wallet" size={16} color="#2D9B5A" />
               </View>
             </View>
+            <Text style={[styles.kpiValue, { color: '#2D9B5A' }]}>৳{stats.todayRevenue.toLocaleString()}</Text>
+            <Text style={styles.kpiFootnote}>Settled payout</Text>
+          </View>
+
+          {/* Card 3: Weekly Revenue */}
+          <View style={styles.kpiCard}>
+            <View style={styles.kpiHeader}>
+              <Text style={styles.kpiLabel} numberOfLines={1}>Week Revenue</Text>
+              <View style={[styles.kpiIconBox, { backgroundColor: '#EEF2FF' }]}>
+                <Icon name="trending-up" size={16} color="#4F46E5" />
+              </View>
+            </View>
+            <Text style={[styles.kpiValue, { color: '#4F46E5' }]}>৳{stats.weekRevenue.toLocaleString()}</Text>
+            <Text style={styles.kpiFootnote}>{stats.weekBookings} slots booked</Text>
+          </View>
+
+          {/* Card 4: Occupancy Rate */}
+          <View style={styles.kpiCard}>
+            <View style={styles.kpiHeader}>
+              <Text style={styles.kpiLabel} numberOfLines={1}>Occupancy</Text>
+              <View style={[styles.kpiIconBox, { backgroundColor: '#FEF3C7' }]}>
+                <Icon name="pie-chart" size={16} color="#D97706" />
+              </View>
+            </View>
+            <Text style={[styles.kpiValue, { color: '#D97706' }]}>{stats.occupancyRate}%</Text>
+            <Text style={styles.kpiFootnote}>Across grounds</Text>
           </View>
         </View>
 
@@ -148,7 +170,15 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('BookingHistory')}
           >
             <Icon name="list" size={18} color={Colors.primary} />
-            <Text style={styles.actionBtnText}>Booking History</Text>
+            <Text style={styles.actionBtnText}>Bookings</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('OwnerReviews', { venueId })}
+          >
+            <Icon name="star" size={18} color="#D97706" />
+            <Text style={styles.actionBtnText}>Reviews</Text>
           </TouchableOpacity>
         </View>
 
@@ -201,14 +231,58 @@ const styles = StyleSheet.create({
   pulseDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary },
   liveText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary, flex: 1 },
 
-  statsRow: { gap: Spacing[3], paddingHorizontal: Spacing[5], marginBottom: Spacing[3] },
-  statCard: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3 },
-  statCardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: Spacing[3] },
-  statCardLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textSecondary, letterSpacing: 0.4, marginBottom: 4 },
-  statCardNum: { fontFamily: Typography.Fonts.displayBold, fontSize: 34, color: Colors.textPrimary, letterSpacing: -0.8 },
-  statCardRevenue: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.primary, letterSpacing: -0.4, marginTop: 4 },
-  statIcon: { width: 40, height: 40, borderRadius: BorderRadius.xl, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  statIconPrimary: { width: 40, height: 40, borderRadius: BorderRadius.xl, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
+  kpiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2.5],
+    paddingHorizontal: Spacing[5],
+    marginBottom: Spacing[4],
+  },
+  kpiCard: {
+    width: '48%',
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing[3],
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  kpiHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing[2],
+  },
+  kpiLabel: {
+    fontFamily: Typography.Fonts.bodyMedium,
+    fontSize: 11,
+    color: Colors.textSecondary,
+    flex: 1,
+    marginRight: 4,
+  },
+  kpiIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: BorderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  kpiValue: {
+    fontFamily: Typography.Fonts.displayBold,
+    fontSize: Typography.fontSize.xl,
+    color: Colors.textPrimary,
+    letterSpacing: -0.3,
+  },
+  kpiFootnote: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: 10,
+    color: Colors.textTertiary,
+    marginTop: 2,
+  },
   statusChipRow: { flexDirection: 'row', gap: Spacing[1], flexWrap: 'wrap' },
   statusChip: { borderRadius: BorderRadius.full, backgroundColor: '#F7FAFC', paddingHorizontal: Spacing[2], paddingVertical: 2 },
   chipGreen: { backgroundColor: '#E8F5EE' },

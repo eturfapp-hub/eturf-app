@@ -53,6 +53,7 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
   const { user, setUser } = useAuthStore();
   const setRole = useAuthStore((s) => s.setRole);
   const [payoutBadge, setPayoutBadge] = React.useState<string | undefined>(undefined);
+  const [staffBadge, setStaffBadge] = React.useState<string | undefined>(undefined);
 
   useFocusEffect(
     useCallback(() => {
@@ -62,6 +63,11 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
           const bank = methods.find((m) => m.isDefault) ?? methods.find((m) => m.type === 'bank');
           if (!bank) { setPayoutBadge(undefined); return; }
           setPayoutBadge(bank.verificationStatus === 'verified' ? 'Bank Account Verified' : 'Verification Pending');
+        })
+        .catch(() => {});
+      DataService.getStaffMembers()
+        .then((members) => {
+          setStaffBadge(members.length > 0 ? `${members.length} Active` : undefined);
         })
         .catch(() => {});
     }, []),
@@ -133,10 +139,23 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
         <SectionHeader icon="briefcase-outline" title="BUSINESS" />
         <View style={styles.section}>
           <SettingsRow
+            icon="star-outline"
+            label="Customer Reviews"
+            onPress={() => navigation.navigate('OwnerReviews')}
+          />
+          <View style={styles.rowDivider} />
+          <SettingsRow
             icon="card-outline"
             label="Payout Methods"
             onPress={() => navigation.navigate('PayoutMethods')}
             badge={payoutBadge}
+          />
+          <View style={styles.rowDivider} />
+          <SettingsRow
+            icon="people-outline"
+            label="Staff & Permissions"
+            onPress={() => navigation.navigate('StaffManagement')}
+            badge={staffBadge}
           />
           <View style={styles.rowDivider} />
           <SettingsRow icon="document-text-outline" label="Tax Documents" onPress={() => navigation.navigate('TaxDocuments')} />

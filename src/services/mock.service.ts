@@ -18,11 +18,141 @@ import {
   ownerStats,
   currentUser,
 } from './mockData';
+import type {
+  PayoutMethod,
+  PayoutTransaction,
+  PayoutBalanceSummary,
+  StaffPermission,
+  PermissionOption,
+  StaffMember,
+} from '../types/models';
 
 const delay = <T>(data: T, ms = 200): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(data), ms));
 
 let favorites = [...favoriteVenueIds];
+
+const mockPayoutBalance: PayoutBalanceSummary = {
+  availableBalance: 125000,
+  totalSettled: 485000,
+  totalProcessing: 32000,
+  currency: 'BDT',
+};
+
+const mockPayoutMethods: PayoutMethod[] = [
+  {
+    _id: 'pm-bank-1',
+    type: 'bank',
+    isActive: true,
+    isDefault: true,
+    verificationStatus: 'verified',
+    settlementCycle: 'T+2 Business Days',
+    bankName: 'Eastern Bank Limited',
+    accountHolderName: 'Arafat Rahman',
+    accountNumber: '1081020084729',
+    routingNumber: '095261453',
+    branchName: 'Gulshan-2 Branch',
+  },
+  {
+    _id: 'pm-mfs-1',
+    type: 'bkash',
+    isActive: true,
+    isDefault: false,
+    verificationStatus: 'verified',
+    settlementCycle: 'Instant (1-2 Hours)',
+    mfsPhone: '+8801712345678',
+  },
+];
+
+const mockPayoutTransactions: PayoutTransaction[] = [
+  {
+    id: 'tx-1',
+    reference: 'PAY-2026-9041',
+    amount: 35000,
+    method: 'Bank Transfer',
+    destination: 'Eastern Bank (•••• 4729)',
+    status: 'completed',
+    createdAt: '2026-10-15T14:30:00Z',
+    notes: 'Mid-October booking settlement',
+  },
+  {
+    id: 'tx-2',
+    reference: 'PAY-2026-8812',
+    amount: 18000,
+    method: 'bKash Merchant',
+    destination: 'bKash (+8801712345678)',
+    status: 'completed',
+    createdAt: '2026-10-08T11:00:00Z',
+    notes: 'Weekend match revenue',
+  },
+  {
+    id: 'tx-3',
+    reference: 'PAY-2026-9214',
+    amount: 22000,
+    method: 'Bank Transfer',
+    destination: 'Eastern Bank (•••• 4729)',
+    status: 'processing',
+    createdAt: '2026-10-17T18:15:00Z',
+    notes: 'Weekly withdrawal request',
+  },
+  {
+    id: 'tx-4',
+    reference: 'PAY-2026-9305',
+    amount: 10000,
+    method: 'bKash Merchant',
+    destination: 'bKash (+8801712345678)',
+    status: 'pending',
+    createdAt: '2026-10-18T09:40:00Z',
+    notes: 'Express withdrawal',
+  },
+];
+
+const mockPermissionOptions: PermissionOption[] = [
+  {
+    key: 'manage_profile',
+    label: 'Manage Turf Profile',
+    description: 'Edit venue identity, address, amenities, and photos',
+  },
+  {
+    key: 'manage_pitches',
+    label: 'Manage Pitches & Formats',
+    description: 'Add, update, and manage pitch dimensions, format and surfaces',
+  },
+  {
+    key: 'request_pricing',
+    label: 'Request Price Changes',
+    description: 'Submit official slot pricing adjustment requests for review',
+  },
+  {
+    key: 'view_financials',
+    label: 'View Financials & Payouts',
+    description: 'Access revenue metrics, withdrawal requests, and transaction logs',
+  },
+  {
+    key: 'manage_reviews',
+    label: 'Manage Reviews & Ratings',
+    description: 'Read player reviews and post official responses',
+  },
+];
+
+const mockStaffMembers: StaffMember[] = [
+  {
+    id: 'staff-1',
+    name: 'Tanvir Hossain',
+    email: 'tanvir@eturf.com',
+    phone: '+8801819234567',
+    permissions: ['manage_profile', 'manage_pitches', 'manage_reviews'],
+    createdAt: '2026-09-12T10:00:00Z',
+  },
+  {
+    id: 'staff-2',
+    name: 'Shahriar Kabir',
+    email: 'shahriar@eturf.com',
+    phone: '+8801912987654',
+    permissions: ['view_financials', 'request_pricing'],
+    createdAt: '2026-10-01T15:30:00Z',
+  },
+];
 
 function pitchesForVenue(venueId: string) {
   const vp = pitches.filter((p) => p.venueId === venueId);
@@ -133,6 +263,17 @@ export const MockDataService = {
   createPitch: (_venueId: string, _data: object) => delay(pitches[0]),
   updatePitch: (_venueId: string, _pitchId: string, _data: object) => delay(pitches[0]),
   deletePitch: (_venueId: string, _pitchId: string) => delay(undefined),
+  submitPricingRequest: (_venueId: string, data: { requestedDayRate: number; requestedNightRate: number; reason: string }) =>
+    delay({
+      id: `pr-${Date.now()}`,
+      venueId: _venueId,
+      requestedDayRate: data.requestedDayRate,
+      requestedNightRate: data.requestedNightRate,
+      reason: data.reason,
+      status: 'pending' as const,
+      createdAt: new Date().toISOString(),
+    }),
+  getPricingRequests: (_venueId?: string) => delay([]),
 
   // ─── Owner — Slots ────────────────────────────────────────────────────────────
   getOwnerSlots: (venueId: string, date: string, _pitchId?: string) =>
@@ -146,9 +287,21 @@ export const MockDataService = {
   createManualBooking: (_data: object) => delay(bookings[0]),
   getOwnerBookings: (_params?: { status?: string; search?: string; page?: number; limit?: number }) => delay(bookings),
   getBookingReceipt: (_bookingId: string) => delay(bookings[0]),
+  updateBookingStatus: (bookingId: string, data: { status?: string; paymentStatus?: string }) => {
+    const b = bookings.find((item) => item.bookingId === bookingId);
+    if (b) {
+      if (data.status) b.status = data.status as any;
+      if (data.paymentStatus) b.paymentStatus = data.paymentStatus as any;
+    }
+    return delay(b ?? bookings[0]);
+  },
   notifyPlayer: (_bookingId: string, _data?: { title?: string; message?: string }) => delay(undefined),
 
   // ─── Owner — Reviews ──────────────────────────────────────────────────────────
+  getOwnerReviews: (venueId?: string) => {
+    const list = venueId ? reviews.filter((r) => r.venueId === venueId) : reviews;
+    return delay({ reviews: list, total: list.length });
+  },
   replyToReview: (_venueId: string, reviewId: string, comment: string) => {
     const review = reviews.find((r) => r.reviewId === reviewId);
     if (review) review.ownerReply = { message: comment, repliedAt: new Date() };
@@ -166,15 +319,105 @@ export const MockDataService = {
     delay({ transactions: ownerStats.recent, total: ownerStats.recent.length }),
 
   // ─── Owner — Payouts ──────────────────────────────────────────────────────────
-  getPayoutMethods: () => delay([]),
-  addBankAccount: (_data: object) => delay(null),
-  updateBankAccount: (_id: string, _data: object) => delay(null),
-  deleteBankAccount: (_id: string) => delay(undefined),
-  addMfsGateway: (_data: object) => delay(null),
-  updateMfsGateway: (_id: string, _data: object) => delay(null),
-  deleteMfsGateway: (_id: string) => delay(undefined),
-  setDefaultPayoutMethod: (_id: string) => delay(null),
+  getPayoutMethods: () => delay([...mockPayoutMethods]),
+  addBankAccount: (data: any) => {
+    const newBank: PayoutMethod = {
+      _id: `pm-bank-${Date.now()}`,
+      type: 'bank',
+      isActive: true,
+      isDefault: mockPayoutMethods.length === 0,
+      verificationStatus: 'verified',
+      settlementCycle: 'T+2 Business Days',
+      ...data,
+    };
+    mockPayoutMethods.push(newBank);
+    return delay(newBank);
+  },
+  updateBankAccount: (id: string, data: any) => {
+    const idx = mockPayoutMethods.findIndex((m) => m._id === id);
+    if (idx !== -1) mockPayoutMethods[idx] = { ...mockPayoutMethods[idx], ...data };
+    return delay(mockPayoutMethods[idx]);
+  },
+  deleteBankAccount: (id: string) => {
+    const idx = mockPayoutMethods.findIndex((m) => m._id === id);
+    if (idx !== -1) mockPayoutMethods.splice(idx, 1);
+    return delay(undefined);
+  },
+  addMfsGateway: (data: any) => {
+    const newMfs: PayoutMethod = {
+      _id: `pm-mfs-${Date.now()}`,
+      type: data.type ?? 'bkash',
+      isActive: true,
+      isDefault: false,
+      verificationStatus: 'verified',
+      settlementCycle: 'Instant (1-2 Hours)',
+      ...data,
+    };
+    mockPayoutMethods.push(newMfs);
+    return delay(newMfs);
+  },
+  updateMfsGateway: (id: string, data: any) => {
+    const idx = mockPayoutMethods.findIndex((m) => m._id === id);
+    if (idx !== -1) mockPayoutMethods[idx] = { ...mockPayoutMethods[idx], ...data };
+    return delay(mockPayoutMethods[idx]);
+  },
+  deleteMfsGateway: (id: string) => {
+    const idx = mockPayoutMethods.findIndex((m) => m._id === id);
+    if (idx !== -1) mockPayoutMethods.splice(idx, 1);
+    return delay(undefined);
+  },
+  setDefaultPayoutMethod: (id: string) => {
+    mockPayoutMethods.forEach((m) => { m.isDefault = m._id === id; });
+    return delay(mockPayoutMethods.find((m) => m._id === id));
+  },
   getPayoutSchedule: () => delay({ cycle: 'Weekly', description: 'Every Sunday at 11:59 PM', minimumAmount: 500, etaDays: '1-3 business days' }),
+  getPayoutBalance: () => delay({ ...mockPayoutBalance }),
+  getPayoutTransactions: () => delay([...mockPayoutTransactions]),
+  requestPayout: (data: { amount: number; destination: string; method: string; notes?: string }) => {
+    const newTx: PayoutTransaction = {
+      id: `tx-${Date.now()}`,
+      reference: `PAY-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      amount: data.amount,
+      method: data.method,
+      destination: data.destination,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      notes: data.notes,
+    };
+    mockPayoutTransactions.unshift(newTx);
+    mockPayoutBalance.availableBalance = Math.max(0, mockPayoutBalance.availableBalance - data.amount);
+    mockPayoutBalance.totalProcessing += data.amount;
+    return delay(newTx);
+  },
+
+  // ─── Owner — Staff & Team ────────────────────────────────────────────────────
+  getStaffMembers: () => delay([...mockStaffMembers]),
+  getPermissionOptions: () => delay([...mockPermissionOptions]),
+  inviteStaffMember: (data: { name: string; email: string; phone?: string; permissions?: StaffPermission[] }) => {
+    const newStaff: StaffMember = {
+      id: `staff-${Date.now()}`,
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      permissions: data.permissions ?? ['manage_pitches'],
+      createdAt: new Date().toISOString(),
+    };
+    mockStaffMembers.push(newStaff);
+    return delay(newStaff);
+  },
+  updateStaffPermissions: (staffId: string, permissions: StaffPermission[]) => {
+    const idx = mockStaffMembers.findIndex((s) => s.id === staffId);
+    if (idx !== -1) {
+      mockStaffMembers[idx] = { ...mockStaffMembers[idx], permissions };
+      return delay(mockStaffMembers[idx]);
+    }
+    return delay(mockStaffMembers[0]);
+  },
+  revokeStaffMember: (staffId: string) => {
+    const idx = mockStaffMembers.findIndex((s) => s.id === staffId);
+    if (idx !== -1) mockStaffMembers.splice(idx, 1);
+    return delay(null);
+  },
 
   // ─── Owner — Security ─────────────────────────────────────────────────────────
   getSecuritySettings: () => delay({ twoFaEnabled: false, biometricEnabled: true }),

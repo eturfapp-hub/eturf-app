@@ -225,6 +225,8 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   }
 
   const selectedPitch = pitches.find((p) => p.pitchId === selectedPitchId);
+  const dayRate = selectedPitch?.defaultDayRate ?? venue.dayRate;
+  const nightRate = selectedPitch?.defaultNightRate ?? venue.nightRate;
   const chosen = slots.find((s) => s.slotId === selectedSlot);
 
   const onShare = () => {
@@ -338,7 +340,11 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                 >
                   <Text style={[styles.pitchName, sel && styles.dateTextSel]}>{p.name}</Text>
                   <Text style={[styles.pitchType, sel && styles.dateTextSel]}>{p.type} · {p.surface}</Text>
-                  <Text style={[styles.pitchPrice, sel && styles.dateTextSel]}>৳{p.defaultDayRate.toLocaleString()}/hr</Text>
+                  <View style={styles.pitchRatesRow}>
+                    <Text style={[styles.pitchRateDay, sel && styles.dateTextSel]}>☀️ ৳{p.defaultDayRate.toLocaleString()}</Text>
+                    <Text style={[styles.pitchRateSep, sel && styles.dateTextSel]}>·</Text>
+                    <Text style={[styles.pitchRateNight, sel && styles.dateTextSel]}>🌙 ৳{p.defaultNightRate.toLocaleString()}</Text>
+                  </View>
                 </TouchableOpacity>
               );
             })}
@@ -363,6 +369,25 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
               );
             })}
           </ScrollView>
+
+          {/* Day & Night Rate Comparison Banner */}
+          <View style={styles.rateCard}>
+            <View style={styles.rateCol}>
+              <View style={styles.rateBadgeDay}>
+                <Text style={styles.rateBadgeDayText}>☀️ DAY (LIGHT)</Text>
+              </View>
+              <Text style={styles.ratePrice}>৳{dayRate.toLocaleString()}<Text style={styles.ratePriceUnit}>/hr</Text></Text>
+              <Text style={styles.rateTimeWindow}>6:00 AM – 6:00 PM</Text>
+            </View>
+            <View style={styles.rateColDivider} />
+            <View style={styles.rateCol}>
+              <View style={styles.rateBadgeNight}>
+                <Text style={styles.rateBadgeNightText}>🌙 NIGHT (FLOODLIGHTS)</Text>
+              </View>
+              <Text style={styles.ratePrice}>৳{nightRate.toLocaleString()}<Text style={styles.ratePriceUnit}>/hr</Text></Text>
+              <Text style={styles.rateTimeWindow}>6:00 PM – 12:00 AM</Text>
+            </View>
+          </View>
 
           {/* Slots */}
           <View style={styles.sectionHeaderRow}>
@@ -425,7 +450,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                     { width: slotWidth },
                     booked && styles.slotBooked,
                     sel && styles.slotSel,
-                    !booked && !sel && styles.slotAvail,
+                    !booked && !sel && (isNight ? styles.slotAvailNight : styles.slotAvailDay),
                   ]}
                 >
                   {sel && (
@@ -433,9 +458,14 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                       <Icon name="checkmark" size={10} color={Colors.white} />
                     </View>
                   )}
+                  <View style={[styles.slotTierPill, isNight ? styles.slotTierNight : styles.slotTierDay, sel && styles.slotTierSel]}>
+                    <Text style={[styles.slotTierText, isNight ? styles.slotTierTextNight : styles.slotTierTextDay, sel && styles.dateTextSel]}>
+                      {isNight ? '🌙 Night' : '☀️ Day'}
+                    </Text>
+                  </View>
                   <Text style={[styles.slotTime, booked && styles.slotMuted, sel && styles.slotTimeSel]}>{label}</Text>
-                  <Text style={[styles.slotPrice, booked && styles.slotMuted, sel && styles.slotPriceSel]}>
-                    {booked ? 'Booked' : `${isNight ? '🌙 ' : ''}৳${s.price.toLocaleString()}`}
+                  <Text style={[styles.slotPrice, booked && styles.slotMuted, sel && styles.slotPriceSel, !booked && !sel && (isNight ? styles.slotPriceNight : styles.slotPriceDay)]}>
+                    {booked ? 'Booked' : `৳${s.price.toLocaleString()}`}
                   </Text>
                 </TouchableOpacity>
               );
@@ -452,6 +482,14 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             <Legend color={Colors.interactive} label="Booked" filled />
             <Legend color={Colors.primary} label="Available" />
             <Legend color={Colors.primary} label="Selected" filled />
+          </View>
+
+          <View style={styles.rateLegendBar}>
+            <Text style={styles.rateLegendText}>
+              <Text style={{ fontFamily: Typography.Fonts.bodyBold, color: '#B45309' }}>☀️ Day Rate: </Text>৳{dayRate.toLocaleString()}/hr (before 6 PM)
+              {'  •  '}
+              <Text style={{ fontFamily: Typography.Fonts.bodyBold, color: '#4338CA' }}>🌙 Night Rate: </Text>৳{nightRate.toLocaleString()}/hr (6 PM onwards)
+            </Text>
           </View>
 
           {/* Location */}
@@ -596,6 +634,30 @@ const styles = StyleSheet.create({
   pitchName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
   pitchType: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 2, textTransform: 'capitalize' },
   pitchPrice: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary, marginTop: Spacing[2] },
+  pitchRatesRow: { flexDirection: 'row', alignItems: 'center', marginTop: Spacing[1.5], gap: 3 },
+  pitchRateDay: { fontFamily: Typography.Fonts.bodyBold, fontSize: 11, color: '#D97706' },
+  pitchRateSep: { fontSize: 9, color: Colors.textTertiary },
+  pitchRateNight: { fontFamily: Typography.Fonts.bodyBold, fontSize: 11, color: '#4F46E5' },
+
+  rateCard: {
+    flexDirection: 'row',
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing[3],
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    marginTop: Spacing[4],
+    marginBottom: Spacing[2],
+  },
+  rateCol: { flex: 1, alignItems: 'center' },
+  rateColDivider: { width: 1, backgroundColor: Colors.borderLight, marginHorizontal: Spacing[2] },
+  rateBadgeDay: { backgroundColor: '#FEF3C7', paddingHorizontal: Spacing[2.5], paddingVertical: 2, borderRadius: BorderRadius.full, marginBottom: 4 },
+  rateBadgeDayText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: '#92400E' },
+  rateBadgeNight: { backgroundColor: '#EDE9FE', paddingHorizontal: Spacing[2.5], paddingVertical: 2, borderRadius: BorderRadius.full, marginBottom: 4 },
+  rateBadgeNightText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: '#4338CA' },
+  ratePrice: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  ratePriceUnit: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 10, color: Colors.textTertiary },
+  rateTimeWindow: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
 
   dateRow: { gap: Spacing[2], paddingRight: Spacing[4] },
   dateCard: { width: 64, paddingVertical: Spacing[3], borderRadius: BorderRadius.lg, backgroundColor: Colors.card, alignItems: 'center', borderWidth: 1, borderColor: Colors.borderLight },
@@ -609,23 +671,34 @@ const styles = StyleSheet.create({
   timeTab: { marginRight: Spacing[2] },
   slotGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   slot: {
-    paddingVertical: Spacing[2.5],
-    paddingHorizontal: Spacing[2],
+    paddingVertical: Spacing[2],
+    paddingHorizontal: Spacing[1.5],
     borderRadius: BorderRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 52,
+    minHeight: 58,
   },
   slotAvail: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.primary },
+  slotAvailDay: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: '#F59E0B' },
+  slotAvailNight: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: '#6366F1' },
   slotBooked: { backgroundColor: Colors.sectionBg, opacity: 0.65 },
   slotSel: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   slotCheck: {
-    position: 'absolute', top: 5, right: 5, width: 14, height: 14, borderRadius: 7,
+    position: 'absolute', top: 4, right: 4, width: 14, height: 14, borderRadius: 7,
     backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center',
   },
+  slotTierPill: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: BorderRadius.full, marginBottom: 2 },
+  slotTierDay: { backgroundColor: '#FEF3C7' },
+  slotTierNight: { backgroundColor: '#EDE9FE' },
+  slotTierSel: { backgroundColor: 'rgba(255,255,255,0.25)' },
+  slotTierText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9 },
+  slotTierTextDay: { color: '#B45309' },
+  slotTierTextNight: { color: '#4338CA' },
   slotTime: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
   slotTimeSel: { color: Colors.white },
-  slotPrice: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 11, color: Colors.primary, marginTop: 2 },
+  slotPrice: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 11, color: Colors.primary, marginTop: 1 },
+  slotPriceDay: { color: '#B45309' },
+  slotPriceNight: { color: '#4338CA' },
   slotPriceSel: { color: 'rgba(255,255,255,0.9)' },
   slotMuted: { color: Colors.textTertiary },
   slotSummaryText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.success },
@@ -636,6 +709,21 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5 },
   legendText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textSecondary },
+
+  rateLegendBar: {
+    marginTop: Spacing[3],
+    backgroundColor: Colors.sectionBg,
+    borderRadius: BorderRadius.lg,
+    paddingVertical: Spacing[2.5],
+    paddingHorizontal: Spacing[3],
+    alignItems: 'center',
+  },
+  rateLegendText: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
 
   map: { height: 150, borderRadius: BorderRadius['2xl'], backgroundColor: Colors.sectionBg, alignItems: 'center', justifyContent: 'center' },
   mapBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Colors.card, borderRadius: BorderRadius.full, paddingHorizontal: Spacing[4], paddingVertical: Spacing[2.5], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 2 },
