@@ -172,14 +172,6 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
             <Icon name="list" size={18} color={Colors.primary} />
             <Text style={styles.actionBtnText}>Bookings</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.actionBtn}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('OwnerReviews', { venueId })}
-          >
-            <Icon name="star" size={18} color="#D97706" />
-            <Text style={styles.actionBtnText}>Reviews</Text>
-          </TouchableOpacity>
         </View>
 
         {/* Recent Slots */}

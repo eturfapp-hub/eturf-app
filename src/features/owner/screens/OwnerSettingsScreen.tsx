@@ -8,6 +8,7 @@ import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
+import { Avatar } from '../../../components/ui/Avatar';
 import { useAuthStore } from '../../../store/authStore';
 import { AuthService, mapBackendUser } from '../../../services/auth.service';
 import { DataService } from '../../../services/data.service';
@@ -89,27 +90,41 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
       <View style={{ paddingTop: insets.top }}>
         <View style={styles.topBar}>
           <Text style={styles.topBarTitle}>Owner Settings</Text>
-          <TouchableOpacity style={styles.moreBtn} activeOpacity={0.7}>
-            <Icon name="ellipsis-vertical" size={20} color={Colors.textPrimary} />
-          </TouchableOpacity>
         </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing[10] }}>
-        {/* Profile card */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatarWrap}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{user?.name?.trim()[0]?.toUpperCase() ?? '?'}</Text>
-            </View>
-            {user?.isVerified && (
-              <View style={styles.verifiedBadge}>
-                <Icon name="checkmark" size={10} color="#fff" />
-              </View>
-            )}
+        {/* Profile Identity (Cardless Header) */}
+        <View style={styles.identity}>
+          <View style={styles.avatarContainer}>
+            <Avatar uri={user?.profilePhoto} name={user?.name ?? ''} size={92} ring />
+            <TouchableOpacity
+              style={styles.editAvatarBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('OwnerEditProfile')}
+            >
+              <Icon name="pencil" size={13} color="#fff" />
+            </TouchableOpacity>
           </View>
+
           <Text style={styles.profileName}>{user?.name ?? ''}</Text>
-          <Text style={styles.profileSub}>Turf Owner{user?.city ? ` · ${user.city}` : ''}</Text>
+
+          <View style={styles.metaRow}>
+            <View style={[styles.statusBadge, user?.isVerified ? styles.statusBadgeVerified : styles.statusBadgePending]}>
+              <Icon
+                name={user?.isVerified ? 'shield-checkmark' : 'time-outline'}
+                size={12}
+                color={user?.isVerified ? '#059669' : '#D97706'}
+              />
+              <Text style={[styles.statusBadgeText, user?.isVerified ? styles.statusTextVerified : styles.statusTextPending]}>
+                {user?.isVerified ? 'Verified Partner' : 'Verification Pending'}
+              </Text>
+            </View>
+            <View style={styles.locationPill}>
+              <Icon name="location-sharp" size={12} color={Colors.primary} />
+              <Text style={styles.locationText}>{user?.city || 'Dhaka'}</Text>
+            </View>
+          </View>
         </View>
 
         {/* Switch to player mode */}
@@ -176,9 +191,10 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
         {/* Log out */}
         <TouchableOpacity style={styles.logoutRow} onPress={handleLogout} activeOpacity={0.7}>
           <View style={styles.logoutIcon}>
-            <Icon name="log-out-outline" size={18} color="#E53E3E" />
+            <Icon name="log-out-outline" size={19} color="#DC2626" />
           </View>
           <Text style={styles.logoutText}>Log Out</Text>
+          <Icon name="chevron-forward" size={18} color="#F87171" />
         </TouchableOpacity>
 
         <Text style={styles.version}>Eturf Admin v1.0.0</Text>
@@ -194,13 +210,42 @@ const styles = StyleSheet.create({
   topBarTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary, letterSpacing: -0.3 },
   moreBtn: { position: 'absolute', right: Spacing[5], padding: 4 },
 
-  profileCard: { alignItems: 'center', backgroundColor: Colors.card, marginHorizontal: Spacing[5], marginTop: Spacing[3], marginBottom: Spacing[5], borderRadius: BorderRadius['3xl'], padding: Spacing[5], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 16, elevation: 4 },
-  avatarWrap: { position: 'relative', marginBottom: Spacing[3] },
-  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: '#fff' },
-  verifiedBadge: { position: 'absolute', bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: '#2ECC71', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Colors.card },
-  profileName: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, letterSpacing: -0.3, marginBottom: 4 },
-  profileSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginBottom: Spacing[4] },
+  identity: { alignItems: 'center', marginTop: Spacing[2], marginBottom: Spacing[5], paddingHorizontal: Spacing[5] },
+  avatarContainer: { position: 'relative', marginBottom: Spacing[3] },
+  editAvatarBtn: { position: 'absolute', bottom: 0, right: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: Colors.pageBg },
+  verifiedBadge: { position: 'absolute', top: 0, right: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: '#2ECC71', alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: Colors.pageBg },
+  profileName: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4, marginBottom: Spacing[2], textAlign: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: 3,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  statusBadgeVerified: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
+  statusBadgePending: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
+  },
+  statusBadgeText: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: 10,
+    letterSpacing: 0.2,
+  },
+  statusTextVerified: {
+    color: '#059669',
+  },
+  statusTextPending: {
+    color: '#D97706',
+  },
+  locationPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.card, paddingHorizontal: Spacing[3], paddingVertical: 3, borderRadius: BorderRadius.full, borderWidth: 1, borderColor: Colors.borderLight },
+  locationText: { fontFamily: Typography.Fonts.bodyMedium, fontSize: 11, color: Colors.textSecondary },
 
   playerCtaWrap: { marginHorizontal: Spacing[5], marginBottom: Spacing[2] },
   playerCta: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], borderRadius: BorderRadius['2xl'], padding: Spacing[4] },
@@ -218,9 +263,9 @@ const styles = StyleSheet.create({
   rowBadgeText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 10, color: Colors.primary },
   rowDivider: { height: 1, backgroundColor: Colors.borderLight, marginLeft: Spacing[4] + 34 + Spacing[3] },
 
-  logoutRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: Spacing[5], marginTop: Spacing[4], backgroundColor: '#FFF5F5', borderRadius: BorderRadius['2xl'], paddingHorizontal: Spacing[4], paddingVertical: Spacing[4] },
-  logoutIcon: { width: 34, height: 34, borderRadius: BorderRadius.lg, backgroundColor: '#FED7D7', alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },
-  logoutText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: '#E53E3E' },
+  logoutRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: Spacing[5], marginTop: Spacing[4], backgroundColor: '#FFF7F7', borderRadius: BorderRadius['2xl'], borderWidth: 1, borderColor: '#FECACA', paddingHorizontal: Spacing[4], paddingVertical: Spacing[4], shadowColor: '#991B1B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 1 },
+  logoutIcon: { width: 38, height: 38, borderRadius: BorderRadius.lg, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center', marginRight: Spacing[3] },
+  logoutText: { flex: 1, fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: '#B91C1C', letterSpacing: 0.1 },
 
   version: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, textAlign: 'center', marginTop: Spacing[5] },
 });
