@@ -178,6 +178,10 @@ const ApiDataService = {
     localUris.forEach((uri, i) => formData.append('photos', { uri, name: `photo${i}.jpg`, type: 'image/jpeg' } as any));
     return api.post(`/owner/grounds/${venueId}/photos`, formData).then((r) => r.data.venue);
   },
+  deleteVenuePhoto: (venueId: string, photoUrl: string) =>
+    api.delete(`/owner/grounds/${venueId}/photos`, { data: { photoUrl } }).then((r) => r.data.venue),
+  setVenueCoverImage: (venueId: string, coverImage: string) =>
+    api.put(`/owner/grounds/${venueId}/cover`, { coverImage }).then((r) => r.data.venue),
   createPitch: (venueId: string, data: object) =>
     api.post(`/owner/grounds/${venueId}/pitches`, data).then((r) => r.data.pitch),
   updatePitch: (venueId: string, pitchId: string, data: object) =>

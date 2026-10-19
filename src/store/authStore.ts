@@ -18,6 +18,7 @@ export interface AuthUser {
   totalBookings: number;
   hasOwnerAccount: boolean;
   isVerified: boolean;
+  biometricEnabled?: boolean;
 }
 
 export const isOwnerRole = (role?: UserRole | null): boolean =>

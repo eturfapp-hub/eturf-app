@@ -154,6 +154,48 @@ const mockStaffMembers: StaffMember[] = [
   },
 ];
 
+const mockSecuritySettings = {
+  biometricEnabled: true,
+  phone: '+8801712345678',
+};
+
+const mockSecurityDevices = [
+  {
+    _id: 'dev-curr',
+    deviceId: 'curr-device-id',
+    deviceName: 'iPhone 15 Pro',
+    platform: 'ios' as const,
+    appVersion: '1.4.0',
+    lastSeen: new Date().toISOString(),
+    isCurrent: true,
+    location: 'Dhaka, Bangladesh',
+    ipAddress: '103.205.132.14',
+  },
+  {
+    _id: 'dev-chrome',
+    deviceId: 'chrome-web-id',
+    deviceName: 'Chrome on macOS',
+    platform: 'web' as const,
+    appVersion: 'Web Dashboard v1.4',
+    lastSeen: new Date(Date.now() - 3600000 * 3).toISOString(),
+    isCurrent: false,
+    location: 'Dhaka, Bangladesh',
+    ipAddress: '103.205.132.18',
+  },
+  {
+    _id: 'dev-android',
+    deviceId: 'samsung-s24-id',
+    deviceName: 'Samsung Galaxy S24',
+    platform: 'android' as const,
+    appVersion: '1.3.8',
+    lastSeen: new Date(Date.now() - 86400000 * 2).toISOString(),
+    isCurrent: false,
+    location: 'Chittagong, Bangladesh',
+    ipAddress: '118.179.220.45',
+  },
+];
+
+
 function pitchesForVenue(venueId: string) {
   const vp = pitches.filter((p) => p.venueId === venueId);
   if (vp.length > 0) return vp;
@@ -420,12 +462,25 @@ export const MockDataService = {
   },
 
   // ─── Owner — Security ─────────────────────────────────────────────────────────
-  getSecuritySettings: () => delay({ twoFaEnabled: false, biometricEnabled: true }),
+  getSecuritySettings: () => delay({ ...mockSecuritySettings }),
   toggle2FA: (_enabled: boolean) => delay(undefined),
-  toggleBiometric: (_enabled: boolean) => delay(undefined),
-  getDevices: () => delay([]),
-  revokeDevice: (_deviceId: string) => delay(undefined),
-  revokeAllDevices: () => delay(undefined),
+  toggleBiometric: (enabled: boolean) => {
+    mockSecuritySettings.biometricEnabled = enabled;
+    return delay({ biometricEnabled: enabled });
+  },
+  getDevices: () => delay([...mockSecurityDevices]),
+  revokeDevice: (deviceId: string) => {
+    const idx = mockSecurityDevices.findIndex((d) => d._id === deviceId);
+    if (idx !== -1) mockSecurityDevices.splice(idx, 1);
+    return delay(null);
+  },
+  revokeAllDevices: () => {
+    // Keep only the current session
+    const current = mockSecurityDevices.find((d) => d.isCurrent);
+    mockSecurityDevices.length = 0;
+    if (current) mockSecurityDevices.push(current);
+    return delay(null);
+  },
 
   // ─── Owner — Onboarding ───────────────────────────────────────────────────────
   getMyApplication: () => delay({ application: null }),

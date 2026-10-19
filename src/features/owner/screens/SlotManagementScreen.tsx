@@ -210,7 +210,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
         <View style={styles.slotsHeader}>
           <Text style={styles.slotsTitle}>Time Slots</Text>
           <View style={styles.slotsHeaderRight}>
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.generateBtn}
               activeOpacity={0.8}
               onPress={() => {
@@ -222,7 +222,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
             >
               <Icon name="flash" size={14} color="#D97706" />
               <Text style={styles.generateBtnText}>Auto-Gen</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
             <TouchableOpacity style={styles.addSlotBtn} activeOpacity={0.8} onPress={() => setShowAddModal(true)} disabled={!selectedPitchId}>
               <Icon name="add" size={16} color={Colors.primary} />
               <Text style={styles.addSlotText}>Add Slot</Text>
