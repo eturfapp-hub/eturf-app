@@ -32,6 +32,14 @@ export interface Venue {
   addressDetails?: { street?: string; area?: string; city?: string; landmark?: string };
   location:      { latitude: number; longitude: number };
   city:          string;
+  division?:     string;
+  district?:     string;
+  thana?:        string;
+  street?:       string;
+  autoGenerateSlots?: boolean;
+  slotStartTime?: string;
+  slotEndTime?:   string;
+  pitches?:      Pitch[];
   coverImage:    string;
   images:        string[];
   amenities:     AmenityType[];
@@ -56,7 +64,7 @@ export interface Venue {
   createdAt:     Date;
 }
 
-export type VenueStatus = 'pending' | 'active' | 'suspended' | 'rejected';
+export type VenueStatus = 'pending' | 'active' | 'inactive' | 'suspended' | 'rejected';
 
 // Backend accepts any string (z.array(z.string())) — not a closed enum.
 export type AmenityType = string;

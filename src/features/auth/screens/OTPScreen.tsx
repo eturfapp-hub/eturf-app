@@ -47,12 +47,6 @@ export default function OTPScreen({ navigation, route }: Props) {
     try {
       const { user, isNewUser } = await AuthService.verifyEmailOTP(route.params.contact, digits.join(''));
       if (isNewUser) {
-        // Don't log in yet — the JWT is already stored (set inside verifyEmailOTP), so
-        // ProfileSetupScreen can call the backend, but isLoggedIn must stay false until
-        // they finish setup, otherwise RootNavigator unmounts this Auth stack immediately
-        // and the navigate() below never lands.
-        // replace (not navigate) removes this screen from the stack — the OTP code is
-        // already consumed server-side, so going back must not land here again.
         navigation.replace('ProfileSetup', { contact: route.params.contact });
       } else {
         setUser(user);
