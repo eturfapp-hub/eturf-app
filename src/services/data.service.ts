@@ -58,7 +58,21 @@ function mapBackendReview(r: any): Review {
 }
 
 function mapBackendBooking(b: any): Booking {
-  return { ...b, bookingId: b._id };
+  const pName = b.category === 'maintenance'
+    ? 'Maintenance Block'
+    : (typeof b.playerId === 'object' && b.playerId?.name
+        ? b.playerId.name
+        : (b.playerName || (b.teamName && b.teamName !== 'Walk-in' ? b.teamName : (b.phone ? `Customer (${b.phone})` : (b.teamName || 'Walk-in Customer')))));
+
+  const bookingCode = b.bookingRef || b.code || (b._id ? `BK-${b._id.slice(-6)}` : 'BK-REF');
+
+  return {
+    ...b,
+    bookingId: b.bookingId ?? b._id,
+    bookingRef: b.bookingRef ?? bookingCode,
+    code: bookingCode,
+    playerName: pName,
+  };
 }
 
 function mapBackendNotification(n: any) {

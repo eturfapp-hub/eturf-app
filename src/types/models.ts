@@ -97,6 +97,8 @@ export type PaymentMethod = 'bkash' | 'nagad' | 'card' | 'cash';
 export interface Booking {
   bookingId:     string;
   bookingRef?:   string;
+  code?:         string;
+  playerName?:   string;
   playerId:      string;
   venueId:       string;
   pitchId:       string;
