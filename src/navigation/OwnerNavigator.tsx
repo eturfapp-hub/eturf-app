@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: Colors.card,
     borderTopColor: Colors.borderLight,
-    borderTopWidth: 1,
+    borderTopWidth: 2,
     height: 84,
     paddingBottom: 24,
     paddingTop: 6,

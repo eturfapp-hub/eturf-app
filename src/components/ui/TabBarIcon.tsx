@@ -5,7 +5,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Colors } from '../../theme/colors';
 import { Icon, IconName } from './Icon';
 
 interface TabBarIconProps {
@@ -16,8 +15,7 @@ interface TabBarIconProps {
 }
 
 /**
- * Animated pill background that fades/scales in behind the icon when its tab
- * becomes active, so the current tab reads clearly at a glance.
+ * Animated icon that gently scales when its tab becomes active.
  */
 export function TabBarIcon({ active, inactive, focused, color }: TabBarIconProps) {
   const progress = useSharedValue(focused ? 1 : 0);
@@ -26,14 +24,12 @@ export function TabBarIcon({ active, inactive, focused, color }: TabBarIconProps
     progress.value = withTiming(focused ? 1 : 0, { duration: 200 });
   }, [focused, progress]);
 
-  const pillStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scale: 0.8 + progress.value * 0.2 }],
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 0.95 + progress.value * 0.08 }],
   }));
 
   return (
-    <Animated.View style={styles.wrapper}>
-      <Animated.View style={[styles.pill, pillStyle]} />
+    <Animated.View style={[styles.wrapper, animatedStyle]}>
       <Icon name={focused ? active : inactive} size={22} color={color} />
     </Animated.View>
   );
@@ -41,16 +37,9 @@ export function TabBarIcon({ active, inactive, focused, color }: TabBarIconProps
 
 const styles = StyleSheet.create({
   wrapper: {
-    width: 52,
-    height: 32,
+    width: 28,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pill: {
-    position: 'absolute',
-    width: 52,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.primaryLight,
   },
 });

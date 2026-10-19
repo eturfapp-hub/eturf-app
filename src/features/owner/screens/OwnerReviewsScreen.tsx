@@ -76,13 +76,13 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
 
   // Rating stats calculation
   const stats = useMemo(() => {
-    if (reviews.length === 0) return { avg: 5.0, count: 0, distribution: [0, 0, 0, 0, 0] };
+    if (reviews.length === 0) return { avg: 0, count: 0, distribution: [0, 0, 0, 0, 0] };
     const counts = [0, 0, 0, 0, 0]; // 1..5
     let totalScore = 0;
     reviews.forEach((r) => {
-      const score = Math.max(1, Math.min(5, Math.round(r.overallRating || 5)));
+      const score = Math.max(1, Math.min(5, Math.round(r.overallRating || 0)));
       counts[score - 1]++;
-      totalScore += r.overallRating || 5;
+      totalScore += r.overallRating || 0;
     });
     return {
       avg: Number((totalScore / reviews.length).toFixed(1)),
@@ -168,18 +168,22 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
         {/* Rating Overview Card */}
         <View style={styles.summaryCard}>
           <View style={styles.summaryLeft}>
-            <Text style={styles.summaryScore}>{stats.avg}</Text>
+            <Text style={styles.summaryScore}>
+              {stats.count === 0 ? '0.0' : stats.avg.toFixed(1)}
+            </Text>
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map((s) => (
                 <Icon
                   key={s}
-                  name={s <= Math.round(stats.avg) ? 'star' : 'star-outline'}
+                  name={stats.count > 0 && s <= Math.round(stats.avg) ? 'star' : 'star-outline'}
                   size={16}
-                  color="#F59E0B"
+                  color={stats.count > 0 && s <= Math.round(stats.avg) ? '#F59E0B' : Colors.borderLight}
                 />
               ))}
             </View>
-            <Text style={styles.summaryCount}>{stats.count} Total Reviews</Text>
+            <Text style={styles.summaryCount}>
+              {stats.count === 0 ? '0 Total Reviews' : `${stats.count} Total Reviews`}
+            </Text>
           </View>
 
           <View style={styles.summaryDivider} />
@@ -276,8 +280,14 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
         ) : filteredReviews.length === 0 ? (
           <View style={styles.emptyWrap}>
             <Icon name="chatbubble-outline" size={44} color={Colors.textTertiary} />
-            <Text style={styles.emptyTitle}>No reviews match this filter</Text>
-            <Text style={styles.emptySubtitle}>Reviews from players who booked your ground will appear here.</Text>
+            <Text style={styles.emptyTitle}>
+              {reviews.length === 0 ? 'No Reviews Yet' : 'No reviews match this filter'}
+            </Text>
+            <Text style={styles.emptySubtitle}>
+              {reviews.length === 0
+                ? 'Players who complete bookings at this venue will be invited to leave ratings and feedback.'
+                : 'Reviews from players who booked your ground will appear here.'}
+            </Text>
           </View>
         ) : (
           filteredReviews.map((item, idx) => {
