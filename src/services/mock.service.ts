@@ -42,8 +42,12 @@ export const MockDataService = {
   uploadAvatar: (localUri: string) => delay({ ...currentUser, avatar: { url: localUri, publicId: '' } }),
 
   // ─── Venues ─────────────────────────────────────────────────────────────────
-  getVenues: (_params?: { city?: string; minRating?: number; sort?: string; format?: string; date?: string; time?: string }) =>
-    delay(venues),
+  getVenues: (params?: { city?: string; minRating?: number; sort?: string; format?: string; date?: string; time?: string; lat?: number; lng?: number }) =>
+    delay(
+      params?.format
+        ? venues.filter((v) => pitchesForVenue(v.venueId).some((p) => p.type === params.format))
+        : venues,
+    ),
   getVenue: (venueId: string) => {
     const venue = venues.find((v) => v.venueId === venueId) ?? venues[0];
     return delay({
