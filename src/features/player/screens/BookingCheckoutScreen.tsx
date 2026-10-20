@@ -19,7 +19,6 @@ type Props = PlayerHomeScreenProps<'BookingCheckout'>;
 const METHODS = [
   { id: 'bkash', label: 'bKash', initial: 'b', color: '#E2136E' },
   { id: 'nagad', label: 'Nagad', initial: 'N', color: '#EE7623' },
-  { id: 'card',  label: 'Card',  icon: 'card-outline' as const },
 ];
 
 type CouponResult = { code: string; title: string; discountAmount: number; finalAmount: number };
@@ -164,13 +163,9 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
             return (
               <TouchableOpacity key={m.id} activeOpacity={0.85} onPress={() => setMethod(m.id)} style={[styles.method, sel && styles.methodSel]}>
                 {sel && <View style={styles.methodCheck}><Icon name="checkmark-circle" size={22} color={Colors.success} /></View>}
-                {m.icon ? (
-                  <View style={styles.methodIconNeutral}><Icon name={m.icon} size={22} color={Colors.textPrimary} /></View>
-                ) : (
-                  <View style={[styles.methodCircle, { backgroundColor: m.color }]}>
-                    <Text style={styles.methodInitial}>{m.initial}</Text>
-                  </View>
-                )}
+                <View style={[styles.methodCircle, { backgroundColor: m.color }]}>
+                  <Text style={styles.methodInitial}>{m.initial}</Text>
+                </View>
                 <Text style={styles.methodLabel}>{m.label}</Text>
               </TouchableOpacity>
             );
@@ -294,7 +289,6 @@ const styles = StyleSheet.create({
   methodSel: { borderColor: Colors.primary, backgroundColor: Colors.surfaceAlt },
   methodCheck: { position: 'absolute', top: Spacing[3], right: Spacing[3] },
   methodCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[2] },
-  methodIconNeutral: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.sectionBg, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[2] },
   methodInitial: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.white },
   methodLabel: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
 
