@@ -15,6 +15,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { DataService } from '../../../services/data.service';
+import { useRequireLogin } from '../../../hooks/useRequireLogin';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
 import type { Venue, Pitch, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
 import { AMENITY_LABELS, formatAddress } from '../../../constants';
@@ -108,6 +109,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [timeFilter, setTimeFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening'>('all');
   const [fav, setFav] = useState(false);
+  const requireLogin = useRequireLogin();
   const [slotOverrides, setSlotOverrides] = useState<Record<string, SlotStatus>>({});
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
 
@@ -228,13 +230,14 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
     }).catch(() => {});
   };
 
-  const toggleFavorite = () => {
-    const next = !fav;
-    setFav(next);
-    (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
-      setFav(!next),
-    );
-  };
+  const toggleFavorite = () =>
+    requireLogin('Please sign in to like a ground and save it to your favorites.', () => {
+      const next = !fav;
+      setFav(next);
+      (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
+        setFav(!next),
+      );
+    });
 
   const { latitude, longitude } = venue.location;
   const openMaps = () => {

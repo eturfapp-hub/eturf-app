@@ -9,24 +9,27 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Chip } from '../../../components/ui/Chip';
 import { Button } from '../../../components/ui/Button';
+import { Icon as VectorIcon } from '../../../components/ui/Icon';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { VenueCard } from '../../../components/shared/VenueCard';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { DataService } from '../../../services/data.service';
-import { pitches as mockPitches } from '../../../services/mockData';
 import type { Venue } from '../../../types/models';
 
 type Props = PlayerHomeScreenProps<'Home'>;
 
 const SORTS = ['Recommended', 'Nearest', 'Price: Low to High', 'Top Rated'] as const;
 const SIZES = ['All', '5v5', '7v7', '11v11'] as const;
+// Backend pitch `type` for each size chip — sent as the `format` query param.
+const SIZE_FORMATS: Record<string, string | undefined> = { '5v5': '5-a-side', '7v7': '7-a-side', '11v11': '11-a-side' };
+
+type SortMode = 'recommended' | 'nearest' | 'price-asc' | 'price-desc' | 'rating';
 // TEMP: only Sylhet is live for now — add Dhaka/Chattogram back once they launch.
 const QUICK_CITIES = [{ label: 'Sylhet', query: 'Sylhet, Bangladesh' }];
 
 type IconName =
   | 'location'
   | 'chevron-down'
-  | 'notifications-outline'
   | 'search'
   | 'close-circle'
   | 'options-outline'
@@ -35,7 +38,6 @@ type IconName =
 const ICON_MAP: Record<IconName, string> = {
   location: '📍',
   'chevron-down': '⌄',
-  'notifications-outline': '🔔',
   search: '🔍',
   'close-circle': '✕',
   'options-outline': '⋮',
@@ -63,7 +65,9 @@ export default function HomeScreen({ navigation }: Props) {
   const [appliedPriceRange, setAppliedPriceRange] = useState<string>('all');
   const [appliedSizeFilter, setAppliedSizeFilter] = useState<string>('All');
   const [appliedRatingFilter, setAppliedRatingFilter] = useState<number>(0);
-  const [appliedSort, setAppliedSort] = useState<string>('Recommended');
+  const [appliedSort, setAppliedSort] = useState<string>('Nearest');
+  // Device / picked-location coordinates — sent to the API so each venue gets a distanceKm.
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
 
   // Sheet open state
   const [priceSheetOpen, setPriceSheetOpen] = useState(false);
@@ -78,6 +82,19 @@ export default function HomeScreen({ navigation }: Props) {
   const [draftRatingFilter, setDraftRatingFilter] = useState<number>(0);
   const [draftSort, setDraftSort] = useState<string>('Recommended');
 
+  // Near Me, the price sort and the sort picker all drive the list order, so they are always set
+  // together — the most recent choice wins instead of an earlier one silently overriding it.
+  const applySortMode = (mode: SortMode) => {
+    setNearMe(mode === 'nearest');
+    setAppliedPriceSort(mode === 'price-asc' ? 'asc' : mode === 'price-desc' ? 'desc' : 'none');
+    setAppliedSort(
+      mode === 'nearest' ? 'Nearest'
+        : mode === 'price-asc' ? 'Price: Low to High'
+        : mode === 'rating' ? 'Top Rated'
+        : 'Recommended',
+    );
+  };
+
   // Open sheet handlers (initialize draft from applied state)
   const openPriceSheet = () => {
     setDraftPriceSort(appliedPriceSort);
@@ -86,7 +103,9 @@ export default function HomeScreen({ navigation }: Props) {
   };
 
   const applyPriceSheet = () => {
-    setAppliedPriceSort(draftPriceSort);
+    if (draftPriceSort !== appliedPriceSort) {
+      applySortMode(draftPriceSort === 'asc' ? 'price-asc' : draftPriceSort === 'desc' ? 'price-desc' : 'recommended');
+    }
     setAppliedPriceRange(draftPriceRange);
     setPriceSheetOpen(false);
   };
@@ -119,11 +138,17 @@ export default function HomeScreen({ navigation }: Props) {
   };
 
   const applyFilterSheet = () => {
-    setAppliedSort(draftSort);
+    // Only touch the sort when the user changed it, so applying a size/rating filter doesn't reset the order.
+    if (draftSort !== appliedSort) {
+      applySortMode(
+        draftSort === 'Nearest' ? 'nearest'
+          : draftSort === 'Price: Low to High' ? 'price-asc'
+          : draftSort === 'Top Rated' ? 'rating'
+          : 'recommended',
+      );
+    }
     setAppliedSizeFilter(draftSizeFilter);
     setAppliedRatingFilter(draftRatingFilter);
-    if (draftSort === 'Nearest') setNearMe(true);
-    if (draftSort === 'Price: Low to High') setAppliedPriceSort('asc');
     setFilterOpen(false);
   };
 
@@ -138,12 +163,10 @@ export default function HomeScreen({ navigation }: Props) {
   };
 
   const resetAllFilters = () => {
-    setNearMe(false);
-    setAppliedPriceSort('none');
+    applySortMode('recommended');
     setAppliedPriceRange('all');
     setAppliedSizeFilter('All');
     setAppliedRatingFilter(0);
-    setAppliedSort('Recommended');
     setDraftPriceSort('none');
     setDraftPriceRange('all');
     setDraftSizeFilter('All');
@@ -153,16 +176,24 @@ export default function HomeScreen({ navigation }: Props) {
   };
 
   // Refetch on focus (not just mount) so favoriting a venue on GroundDetails is reflected here on return.
+  // Also refetches when the size filter or location changes: the size filter is applied server-side
+  // (venues don't carry pitch types) and coordinates are what make the API return distanceKm.
+  const sizeFormat = SIZE_FORMATS[appliedSizeFilter];
   useFocusEffect(
     useCallback(() => {
-      DataService.getVenues().then(setVenues).catch(() => {});
-    }, []),
+      let stale = false;
+      DataService.getVenues({ format: sizeFormat, lat: coords?.latitude, lng: coords?.longitude })
+        .then((list) => { if (!stale) setVenues(list); })
+        .catch(() => {});
+      return () => { stale = true; };
+    }, [sizeFormat, coords]),
   );
 
   const applyCoords = async (latitude: number, longitude: number) => {
     const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
     const label = [place?.city ?? place?.subregion, place?.country].filter(Boolean).join(', ');
     if (label) setLocationLabel(label);
+    setCoords({ latitude, longitude });
   };
 
   const useCurrentLocation = async () => {
@@ -245,22 +276,7 @@ export default function HomeScreen({ navigation }: Props) {
       list = list.filter((v) => Math.min(v.dayRate, v.nightRate) > 2500);
     }
 
-    // 4. Pitch size filter
-    if (appliedSizeFilter !== 'All') {
-      const targetType =
-        appliedSizeFilter === '5v5' ? '5-a-side' : appliedSizeFilter === '7v7' ? '7-a-side' : '11-a-side';
-      list = list.filter((v) => {
-        const hasPitch = mockPitches.some((p) => p.venueId === v.venueId && p.type === targetType);
-        if (hasPitch) return true;
-        const text = `${v.name} ${v.description}`.toLowerCase();
-        if (appliedSizeFilter === '5v5' && (text.includes('5-a-side') || text.includes('5v5') || text.includes('futsal') || text.includes('cage'))) return true;
-        if (appliedSizeFilter === '7v7' && (text.includes('7-a-side') || text.includes('7v7'))) return true;
-        if (appliedSizeFilter === '11v11' && (text.includes('11-a-side') || text.includes('11v11') || text.includes('stadium'))) return true;
-        return false;
-      });
-    }
-
-    // 5. Sorting
+    // 4. Sorting (pitch size is filtered server-side — see the fetch above)
     if (appliedPriceSort === 'asc') {
       list.sort((a, b) => Math.min(a.dayRate, a.nightRate) - Math.min(b.dayRate, b.nightRate));
     } else if (appliedPriceSort === 'desc') {
@@ -274,7 +290,7 @@ export default function HomeScreen({ navigation }: Props) {
     }
 
     return list;
-  }, [venues, q, nearMe, appliedPriceSort, appliedPriceRange, appliedSizeFilter, appliedRatingFilter, appliedSort]);
+  }, [venues, q, nearMe, appliedPriceSort, appliedPriceRange, appliedRatingFilter, appliedSort]);
 
   return (
     <View style={styles.screen}>
@@ -298,7 +314,7 @@ export default function HomeScreen({ navigation }: Props) {
                 </TouchableOpacity>
               </View>
               <TouchableOpacity style={styles.bell} activeOpacity={0.7} onPress={() => navigation.navigate('Notifications')}>
-                <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
+                <VectorIcon name="notifications-outline" size={22} color={Colors.textPrimary} />
                 <View style={styles.bellDot} />
               </TouchableOpacity>
             </View>
@@ -341,7 +357,7 @@ export default function HomeScreen({ navigation }: Props) {
                 label="Near Me"
                 active={nearMe}
                 icon="locate"
-                onPress={() => setNearMe((prev) => !prev)}
+                onPress={() => applySortMode(nearMe ? 'recommended' : 'nearest')}
                 style={{ marginRight: Spacing[2] }}
               />
 
