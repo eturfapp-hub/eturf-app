@@ -6,6 +6,7 @@ import { BorderRadius, Spacing } from '../../theme/spacing';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { DataService } from '../../services/data.service';
+import { useRequireLogin } from '../../hooks/useRequireLogin';
 import type { Venue } from '../../types/models';
 import { formatAddress } from '../../constants';
 
@@ -23,13 +24,16 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
 
   useEffect(() => setFav(!!venue.isFavorited), [venue.venueId, venue.isFavorited]);
 
-  const toggleFavorite = () => {
-    const next = !fav;
-    setFav(next);
-    (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
-      setFav(!next),
-    );
-  };
+  const requireLogin = useRequireLogin();
+
+  const toggleFavorite = () =>
+    requireLogin('Please sign in to like a ground and save it to your favorites.', () => {
+      const next = !fav;
+      setFav(next);
+      (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
+        setFav(!next),
+      );
+    });
 
   const images = venue.images?.length ? venue.images : [venue.coverImage];
 

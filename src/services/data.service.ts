@@ -76,7 +76,7 @@ const ApiDataService = {
   },
 
   // ─── Venues ─────────────────────────────────────────────────────────────────
-  getVenues: (params?: { city?: string; minRating?: number; sort?: string; format?: string; date?: string; time?: string }) =>
+  getVenues: (params?: { city?: string; minRating?: number; sort?: string; format?: string; date?: string; time?: string; lat?: number; lng?: number }) =>
     api.get('/venues', { params: { ...params, city: LAUNCH_CITY } }).then((r) => r.data.venues.map(mapBackendVenue)),
   getVenue: (venueId: string) =>
     api.get(`/venues/${venueId}`).then((r) => ({
