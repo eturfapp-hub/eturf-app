@@ -20,6 +20,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
+import { ManualBookingModal } from '../components/ManualBookingModal';
 
 type Props = OwnerScreenProps<'BookingHistory'>;
 
@@ -75,6 +76,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
   // Detail & Action Modal state
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [showManualModal, setShowManualModal] = useState(false);
 
   // Notify Player Modal state
   const [showNotifyModal, setShowNotifyModal] = useState(false);
@@ -254,9 +256,19 @@ export default function BookingHistoryScreen({ navigation }: Props) {
               <Text style={styles.archiveLabel}>BOOKING MANAGEMENT</Text>
               <Text style={styles.pageTitle}>Bookings &amp; History</Text>
             </View>
-            <TouchableOpacity onPress={fetchBookings} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Icon name="refresh" size={20} color={Colors.primary} />
-            </TouchableOpacity>
+            <View style={styles.headerActions}>
+              <TouchableOpacity
+                onPress={() => setShowManualModal(true)}
+                style={styles.headerAddBtn}
+                activeOpacity={0.8}
+              >
+                <Icon name="add" size={15} color="#fff" />
+                <Text style={styles.headerAddBtnText}>New</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={fetchBookings} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Icon name="refresh" size={20} color={Colors.primary} />
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </View>
@@ -696,6 +708,15 @@ export default function BookingHistoryScreen({ navigation }: Props) {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      {/* Manual Booking Modal */}
+      <ManualBookingModal
+        visible={showManualModal}
+        onClose={() => setShowManualModal(false)}
+        onSuccess={() => {
+          fetchBookings();
+        }}
+      />
     </View>
   );
 }
@@ -708,6 +729,21 @@ const styles = StyleSheet.create({
   headerTitles: { flex: 1, alignItems: 'center' },
   archiveLabel: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: Colors.primary, letterSpacing: 1.4 },
   pageTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, letterSpacing: -0.3 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
+  headerAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: 5,
+    borderRadius: BorderRadius.lg,
+  },
+  headerAddBtnText: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.xs,
+    color: '#fff',
+  },
 
   searchWrap: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], paddingHorizontal: Spacing[5], marginTop: Spacing[2], marginBottom: Spacing[3] },
   searchBar: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.card, borderRadius: BorderRadius.xl, paddingHorizontal: Spacing[4], height: 46, gap: Spacing[2], borderWidth: 1, borderColor: Colors.borderLight },

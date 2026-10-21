@@ -18,6 +18,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { user, setUser } = useAuthStore();
   const [name, setName]   = useState(user?.name ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
   const [city, setCity]   = useState(user?.city ?? '');
   const [saving, setSaving] = useState(false);
   const { photo, pickPhoto } = useProfilePhoto(user?.profilePhoto);
@@ -27,6 +28,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
       const mapped = mapBackendUser(u);
       setUser(mapped);
       setName(mapped.name ?? '');
+      setEmail(mapped.email ?? '');
       setCity(mapped.city ?? '');
     }).catch(() => {});
   }, []);
@@ -38,7 +40,11 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
       if (photo && photo !== user.profilePhoto) {
         await DataService.uploadAvatar(photo);
       }
-      const updated = await DataService.updateProfile({ name: name.trim() || user.name, city });
+      const updated = await DataService.updateProfile({
+        name: name.trim() || user.name,
+        email: email.trim(),
+        city: city.trim(),
+      });
       setUser(mapBackendUser(updated));
       navigation.goBack();
     } catch {
@@ -86,9 +92,18 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
           {/* Email */}
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Email Address</Text>
-            <View style={[styles.fieldBox, styles.fieldBoxLocked]}>
-              <Text style={[styles.fieldInput, styles.fieldInputLocked, { flex: 1 }]}>{(user as any)?.email ?? ''}</Text>
-              <Icon name="lock-closed" size={16} color={Colors.textTertiary} />
+            <View style={styles.fieldBox}>
+              <TextInput
+                style={[styles.fieldInput, { flex: 1 }]}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="e.g. owner@example.com"
+                placeholderTextColor={Colors.textTertiary}
+              />
+              <Icon name="mail-outline" size={18} color={Colors.textTertiary} />
             </View>
           </View>
 
@@ -102,11 +117,17 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
             <Text style={styles.helper}>Phone number changes require verification — not available here yet</Text>
           </View>
 
-          {/* City */}
+          {/* City / Location */}
           <View style={styles.fieldWrap}>
-            <Text style={styles.fieldLabel}>City</Text>
+            <Text style={styles.fieldLabel}>City (Location)</Text>
             <View style={styles.fieldBox}>
-              <TextInput style={[styles.fieldInput, { flex: 1 }]} value={city} onChangeText={setCity} />
+              <TextInput
+                style={[styles.fieldInput, { flex: 1 }]}
+                value={city}
+                onChangeText={setCity}
+                placeholder="e.g. Dhaka, Sylhet, Chittagong"
+                placeholderTextColor={Colors.textTertiary}
+              />
               <Icon name="location-outline" size={18} color={Colors.textTertiary} />
             </View>
           </View>

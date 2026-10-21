@@ -29,7 +29,6 @@ export default function OwnerReportsScreen() {
   const [chart, setChart] = useState<ChartPoint[]>([]);
   const [topGrounds, setTopGrounds] = useState<TopGround[]>([]);
   const [transactions, setTransactions] = useState<Booking[]>([]);
-  const [initial, setInitial] = useState('');
 
   useEffect(() => {
     DataService.getReportSummary(period).then(setSummary).catch(() => {});
@@ -40,7 +39,6 @@ export default function OwnerReportsScreen() {
       DataService.getWeeklyChart().then(setChart),
       DataService.getTopGrounds().then(setTopGrounds),
       DataService.getTransactions(1).then((d: { transactions: Booking[] }) => setTransactions(d.transactions)),
-      DataService.getCurrentUser().then((u: { name?: string }) => setInitial(u.name?.[0]?.toUpperCase() ?? '')),
     ])
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -62,9 +60,6 @@ export default function OwnerReportsScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Reports</Text>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
-          </View>
         </View>
 
         {/* Period toggle */}
@@ -183,10 +178,8 @@ export default function OwnerReportsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
 
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[5], marginBottom: Spacing[5] },
+  header: { paddingHorizontal: Spacing[5], marginBottom: Spacing[4] },
   headerTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#fff' },
 
   summaryRow: { flexDirection: 'row', gap: Spacing[3], paddingHorizontal: Spacing[5], marginBottom: Spacing[4] },
   summaryCard: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3 },
