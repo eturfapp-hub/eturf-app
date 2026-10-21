@@ -9,6 +9,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
+import { ManualBookingModal } from '../components/ManualBookingModal';
 
 type Props = OwnerScreenProps<'OwnerDashboard'>;
 
@@ -33,6 +34,23 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
   const [userName, setUserName] = useState('');
   const [venueName, setVenueName] = useState('My Venue');
   const [venueId, setVenueId] = useState('');
+  const [manualBookingModalOpen, setManualBookingModalOpen] = useState(false);
+
+  const refreshDashboard = () => {
+    DataService.getOwnerStats()
+      .then((d) => {
+        setStats({
+          todayBookings: d.today?.bookings ?? 0,
+          todayRevenue: d.today?.revenue ?? 0,
+          weekBookings: d.week?.bookings ?? 0,
+          weekRevenue: d.week?.revenue ?? 0,
+          occupancyRate: d.occupancyRate ?? 0,
+          totalVenues: d.totalVenues ?? 0,
+        });
+      })
+      .catch(() => {});
+    DataService.getOwnerRecentBookings().then(setRecentBookings).catch(() => {});
+  };
 
   useEffect(() => {
     Promise.all([
@@ -142,12 +160,11 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           </View>
         </View>
 
-        {/* CTA: Add New Booking — no specific slot chosen yet, so route through Slot Management to pick one */}
+        {/* CTA: Add New Booking */}
         <TouchableOpacity
           style={styles.addBookingBtn}
           activeOpacity={0.85}
-          onPress={() => venueId && navigation.navigate('SlotManagement', { venueId })}
-          disabled={!venueId}
+          onPress={() => setManualBookingModalOpen(true)}
         >
           <Icon name="add-circle" size={20} color="#fff" />
           <Text style={styles.addBookingText}>Add New Booking</Text>
@@ -205,6 +222,17 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           })
         )}
       </ScrollView>
+
+      {/* Manual Booking Modal */}
+      <ManualBookingModal
+        visible={manualBookingModalOpen}
+        onClose={() => setManualBookingModalOpen(false)}
+        venueId={venueId}
+        onSuccess={(_booking, summary) => {
+          refreshDashboard();
+          navigation.navigate('ManualBookingSuccess', summary);
+        }}
+      />
     </View>
   );
 }

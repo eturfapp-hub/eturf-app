@@ -13,6 +13,7 @@ export function mapBackendUser(u: any): AuthUser {
     uid: u._id,
     phone: u.phone ?? '',
     name: u.name ?? '',
+    email: u.email ?? '',
     profilePhoto: u.avatar?.url,
     role: u.role,
     city: u.city,
