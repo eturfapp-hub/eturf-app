@@ -18,6 +18,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
+import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 import { ManualBookingModal } from '../components/ManualBookingModal';
@@ -66,11 +67,14 @@ function getPlayerName(b: Booking): string {
 
 export default function BookingHistoryScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const scrollRef = React.useRef<ScrollView>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+  const [visibleCount, setVisibleCount] = useState(10);
+  const PAGE_INCREMENT = 10;
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
 
   // Detail & Action Modal state
@@ -145,6 +149,16 @@ export default function BookingHistoryScreen({ navigation }: Props) {
   }, [bookings, search, statusFilter, dateFilter]);
 
   const hasActiveFilter = Boolean(search.trim() || statusFilter !== 'all' || dateFilter !== 'all');
+
+  const visibleBookings = useMemo(() => {
+    return filtered.slice(0, visibleCount);
+  }, [filtered, visibleCount]);
+
+  const hasMoreBookings = visibleCount < filtered.length;
+
+  const handleLoadMoreBookings = () => {
+    setVisibleCount((prev) => prev + PAGE_INCREMENT);
+  };
 
   const viewReceipt = (booking: Booking) => {
     setReceiptLoadingId(booking.bookingId);
@@ -273,7 +287,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing[8] }}>
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing[8] }}>
         {/* Search bar */}
         <View style={styles.searchWrap}>
           <View style={styles.searchBar}>
@@ -283,10 +297,18 @@ export default function BookingHistoryScreen({ navigation }: Props) {
               placeholder="Search by ID or player name…"
               placeholderTextColor={Colors.textTertiary}
               value={search}
-              onChangeText={setSearch}
+              onChangeText={(text) => {
+                setSearch(text);
+                setVisibleCount(10);
+              }}
             />
             {search.length > 0 && (
-              <TouchableOpacity onPress={() => setSearch('')}>
+              <TouchableOpacity
+                onPress={() => {
+                  setSearch('');
+                  setVisibleCount(10);
+                }}
+              >
                 <Icon name="close-circle" size={16} color={Colors.textTertiary} />
               </TouchableOpacity>
             )}
@@ -306,7 +328,10 @@ export default function BookingHistoryScreen({ navigation }: Props) {
               <TouchableOpacity
                 key={tab.key}
                 style={[styles.filterChip, isActive && styles.filterChipActive]}
-                onPress={() => setStatusFilter(tab.key)}
+                onPress={() => {
+                  setStatusFilter(tab.key);
+                  setVisibleCount(10);
+                }}
                 activeOpacity={0.7}
               >
                 <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
@@ -327,7 +352,10 @@ export default function BookingHistoryScreen({ navigation }: Props) {
           <View style={styles.dateSegmentGroup}>
             <TouchableOpacity
               style={[styles.dateSegmentItem, dateFilter === 'all' && styles.dateSegmentItemActive]}
-              onPress={() => setDateFilter('all')}
+              onPress={() => {
+                setDateFilter('all');
+                setVisibleCount(10);
+              }}
               activeOpacity={0.7}
             >
               <Text style={[styles.dateSegmentText, dateFilter === 'all' && styles.dateSegmentTextActive]}>
@@ -336,7 +364,10 @@ export default function BookingHistoryScreen({ navigation }: Props) {
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.dateSegmentItem, dateFilter === 'today' && styles.dateSegmentItemActive]}
-              onPress={() => setDateFilter('today')}
+              onPress={() => {
+                setDateFilter('today');
+                setVisibleCount(10);
+              }}
               activeOpacity={0.7}
             >
               <Text style={[styles.dateSegmentText, dateFilter === 'today' && styles.dateSegmentTextActive]}>
@@ -345,7 +376,10 @@ export default function BookingHistoryScreen({ navigation }: Props) {
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.dateSegmentItem, dateFilter === '7days' && styles.dateSegmentItemActive]}
-              onPress={() => setDateFilter('7days')}
+              onPress={() => {
+                setDateFilter('7days');
+                setVisibleCount(10);
+              }}
               activeOpacity={0.7}
             >
               <Text style={[styles.dateSegmentText, dateFilter === '7days' && styles.dateSegmentTextActive]}>
@@ -361,6 +395,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
                 setSearch('');
                 setStatusFilter('all');
                 setDateFilter('all');
+                setVisibleCount(10);
               }}
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -381,7 +416,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
             <Text style={styles.emptySubtitle}>Try adjusting your search query or filter options.</Text>
           </View>
         ) : (
-          filtered.map((b, idx) => {
+          visibleBookings.map((b, idx) => {
             const isBooked = isBookedStage(b.status);
             const isCompleted = b.status === 'completed';
             const isCancelled = b.status === 'cancelled';
@@ -521,6 +556,13 @@ export default function BookingHistoryScreen({ navigation }: Props) {
               </TouchableOpacity>
             );
           })
+        )}
+
+        {!loading && (
+          <LoadMoreButton
+            hasMore={hasMoreBookings}
+            onLoadMore={handleLoadMoreBookings}
+          />
         )}
       </ScrollView>
 

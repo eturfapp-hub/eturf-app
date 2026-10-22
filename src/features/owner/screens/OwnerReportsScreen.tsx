@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
+import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 
@@ -29,6 +30,28 @@ export default function OwnerReportsScreen() {
   const [chart, setChart] = useState<ChartPoint[]>([]);
   const [topGrounds, setTopGrounds] = useState<TopGround[]>([]);
   const [transactions, setTransactions] = useState<Booking[]>([]);
+  const [txnPage, setTxnPage] = useState(1);
+  const [txnTotal, setTxnTotal] = useState(0);
+  const [txnLoading, setTxnLoading] = useState(false);
+  const TXN_PAGE_SIZE = 10;
+
+  const hasMoreTxns = transactions.length < txnTotal;
+
+  const loadMoreTxns = () => {
+    if (txnLoading || !hasMoreTxns) return;
+    const nextPage = txnPage + 1;
+    setTxnLoading(true);
+    DataService.getTransactions(nextPage, TXN_PAGE_SIZE)
+      .then((d: { transactions: Booking[]; total?: number }) => {
+        setTransactions((prev) => [...prev, ...d.transactions]);
+        if (typeof d.total === 'number') {
+          setTxnTotal(d.total);
+        }
+        setTxnPage(nextPage);
+      })
+      .catch(() => {})
+      .finally(() => setTxnLoading(false));
+  };
 
   useEffect(() => {
     DataService.getReportSummary(period).then(setSummary).catch(() => {});
@@ -38,7 +61,11 @@ export default function OwnerReportsScreen() {
     Promise.all([
       DataService.getWeeklyChart().then(setChart),
       DataService.getTopGrounds().then(setTopGrounds),
-      DataService.getTransactions(1).then((d: { transactions: Booking[] }) => setTransactions(d.transactions)),
+      DataService.getTransactions(1, TXN_PAGE_SIZE).then((d: { transactions: Booking[]; total?: number }) => {
+        setTransactions(d.transactions);
+        setTxnTotal(typeof d.total === 'number' ? d.total : d.transactions.length);
+        setTxnPage(1);
+      }),
     ])
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -143,6 +170,7 @@ export default function OwnerReportsScreen() {
         {/* Transactions */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Transactions</Text>
+          {txnLoading && <ActivityIndicator size="small" color={Colors.primary} />}
         </View>
 
         {transactions.length === 0 ? (
@@ -170,6 +198,12 @@ export default function OwnerReportsScreen() {
             );
           })
         )}
+
+        <LoadMoreButton
+          hasMore={hasMoreTxns}
+          isLoading={txnLoading}
+          onLoadMore={loadMoreTxns}
+        />
       </ScrollView>
     </View>
   );

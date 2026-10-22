@@ -231,8 +231,8 @@ const ApiDataService = {
     api.get('/owner/reports/summary', { params: { period } }).then((r) => r.data),
   getWeeklyChart: () => api.get('/owner/reports/weekly').then((r) => r.data.chart),
   getTopGrounds: () => api.get('/owner/reports/top-grounds').then((r) => r.data.grounds),
-  getTransactions: (page = 1) =>
-    api.get('/owner/reports/transactions', { params: { page } }).then((r) => ({
+  getTransactions: (page = 1, limit = 10) =>
+    api.get('/owner/reports/transactions', { params: { page, limit } }).then((r) => ({
       ...r.data,
       transactions: (r.data.transactions ?? []).map(mapBackendBooking),
     })),

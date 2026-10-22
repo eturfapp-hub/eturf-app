@@ -11,3 +11,5 @@ export { RatingStars }  from './RatingStars';
 export { SectionLabel } from './SectionLabel';
 export { ScreenHeader } from './ScreenHeader';
 export { LoadingSpinner } from './LoadingSpinner';
+export { LoadMoreButton } from './LoadMoreButton';
+export type { LoadMoreButtonProps } from './LoadMoreButton';
