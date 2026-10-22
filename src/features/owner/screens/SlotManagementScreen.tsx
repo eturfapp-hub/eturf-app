@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Switch, TextInput, Modal, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
@@ -8,21 +8,30 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
+import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
 import type { Pitch, Slot as SlotModel } from '../../../types/models';
 
 type Props = OwnerScreenProps<'SlotManagement'>;
 
-function next14Days() {
+function getAvailableDates() {
   const now = new Date();
-  return Array.from({ length: 14 }, (_, i) => {
+  const pastDays = 7;
+  const futureDays = 14;
+  const list = [];
+  for (let i = -pastDays; i <= futureDays; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-    return {
-      label: i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' }),
+    const isToday = i === 0;
+    const isPast = i < 0;
+    list.push({
+      label: isToday ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' }),
       num: d.getDate(),
       iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-    };
-  });
+      isToday,
+      isPast,
+    });
+  }
+  return list;
 }
 
 function fmtTime(t: string) {
@@ -39,12 +48,16 @@ function durationMinutes(start: string, end: string) {
 export default function SlotManagementScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { venueId } = route.params;
-  const dates = next14Days();
+  const dates = useMemo(() => getAvailableDates(), []);
+  const todayIndex = dates.findIndex((d) => d.isToday);
+  const dateScrollRef = useRef<ScrollView>(null);
 
   const [loading, setLoading] = useState(true);
   const [pitches, setPitches] = useState<Pitch[]>([]);
   const [selectedPitchId, setSelectedPitchId] = useState<string | null>(null);
-  const [dateIdx, setDateIdx] = useState(0);
+  const [dateIdx, setDateIdx] = useState(todayIndex >= 0 ? todayIndex : 0);
+  const [visibleSlotCount, setVisibleSlotCount] = useState(8);
+  const SLOTS_INCREMENT = 8;
   const [slots, setSlots] = useState<SlotModel[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newStart, setNewStart] = useState('');
@@ -59,6 +72,25 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
   const [bulkNightRate, setBulkNightRate] = useState('1600');
   const [bulkScope, setBulkScope] = useState<'day' | 'all'>('day');
   const [bulkLoading, setBulkLoading] = useState(false);
+
+  useEffect(() => {
+    if (todayIndex > 0) {
+      const offset = Math.max(0, (todayIndex - 2) * 62);
+      setTimeout(() => {
+        dateScrollRef.current?.scrollTo({ x: offset, animated: false });
+      }, 150);
+    }
+  }, [todayIndex]);
+
+  const visibleSlots = useMemo(() => {
+    return slots.slice(0, visibleSlotCount);
+  }, [slots, visibleSlotCount]);
+
+  const hasMoreSlots = visibleSlotCount < slots.length;
+
+  const handleLoadMoreSlots = () => {
+    setVisibleSlotCount((prev) => prev + SLOTS_INCREMENT);
+  };
 
   useEffect(() => {
     DataService.getVenue(venueId).then(({ pitches: p }) => {
@@ -178,7 +210,14 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
             {pitches.map((p) => {
               const sel = p.pitchId === selectedPitchId;
               return (
-                <TouchableOpacity key={p.pitchId} onPress={() => setSelectedPitchId(p.pitchId)} style={[styles.pitchChip, sel && styles.pitchChipSel]}>
+                <TouchableOpacity
+                  key={p.pitchId}
+                  onPress={() => {
+                    setSelectedPitchId(p.pitchId);
+                    setVisibleSlotCount(8);
+                  }}
+                  style={[styles.pitchChip, sel && styles.pitchChipSel]}
+                >
                   <Text style={[styles.pitchChipText, sel && styles.pitchChipTextSel]}>{p.name}</Text>
                 </TouchableOpacity>
               );
@@ -188,18 +227,46 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
 
         {/* Date strip */}
         <View style={styles.calendarSection}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateStrip}>
+          <ScrollView
+            ref={dateScrollRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.dateStrip}
+          >
             {dates.map((d, i) => {
               const isSelected = i === dateIdx;
               return (
                 <TouchableOpacity
                   key={d.iso}
-                  style={[styles.datePill, isSelected && styles.datePillSelected]}
-                  onPress={() => setDateIdx(i)}
+                  style={[
+                    styles.datePill,
+                    isSelected && styles.datePillSelected,
+                    d.isPast && !isSelected && styles.datePillPast,
+                  ]}
+                  onPress={() => {
+                    setDateIdx(i);
+                    setVisibleSlotCount(8);
+                  }}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.pillDay, isSelected && styles.pillDaySelected]}>{d.label}</Text>
-                  <Text style={[styles.pillNum, isSelected && styles.pillNumSelected]}>{d.num}</Text>
+                  <Text
+                    style={[
+                      styles.pillDay,
+                      isSelected && styles.pillDaySelected,
+                      d.isPast && !isSelected && styles.pillDayPast,
+                    ]}
+                  >
+                    {d.label}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.pillNum,
+                      isSelected && styles.pillNumSelected,
+                      d.isPast && !isSelected && styles.pillNumPast,
+                    ]}
+                  >
+                    {d.num}
+                  </Text>
                 </TouchableOpacity>
               );
             })}
@@ -220,7 +287,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
               }}
               disabled={!selectedPitchId}
             >
-              <Icon name="flash" size={14} color="#D97706" />
+              <Icon name="flash" size={14} color={Colors.primary} />
               <Text style={styles.generateBtnText}>Auto-Gen</Text>
             </TouchableOpacity> */}
             <TouchableOpacity style={styles.addSlotBtn} activeOpacity={0.8} onPress={() => setShowAddModal(true)} disabled={!selectedPitchId}>
@@ -230,20 +297,13 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
           </View>
         </View>
 
-        {/* Rate guide for owner */}
-        <View style={styles.ownerRateGuide}>
-          <Text style={styles.ownerRateGuideText}>
-            ☀️ Day (Light): before 6:00 PM · 🌙 Night (Floodlights): 6:00 PM onwards
-          </Text>
-        </View>
-
         {/* Slot cards */}
         {loading ? (
           <LoadingSpinner message="Loading slots..." style={{ paddingVertical: Spacing[10] }} />
         ) : slots.length === 0 ? (
           <Text style={styles.emptyText}>No slots for this day yet.</Text>
         ) : (
-          slots.map((slot) => {
+          visibleSlots.map((slot) => {
             const active = slot.status === 'available';
             const locked = slot.status === 'booked' || slot.status === 'reserved';
             const isNight = parseInt(slot.startTime.split(':')[0], 10) >= 18;
@@ -251,15 +311,15 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
               <View key={slot.slotId} style={[styles.slotCard, !active && styles.slotCardDisabled]}>
                 <View style={styles.slotTop}>
                   <View style={styles.slotTimeWrap}>
-                    <Icon name="time-outline" size={16} color={active ? (isNight ? '#6366F1' : '#F59E0B') : Colors.textTertiary} />
+                    <Icon name="time-outline" size={16} color={active ? Colors.textPrimary : Colors.textTertiary} />
                     <Text style={[styles.slotTime, !active && styles.slotTimeDisabled]}>
                       {fmtTime(slot.startTime)} – {fmtTime(slot.endTime)}
                     </Text>
-                    <View style={[styles.tierTag, isNight ? styles.tierTagNight : styles.tierTagDay]}>
-                      <Text style={[styles.tierTagText, isNight ? styles.tierTagTextNight : styles.tierTagTextDay]}>
-                        {isNight ? '🌙 Night' : '☀️ Day'}
-                      </Text>
-                    </View>
+                    <Icon
+                      name={isNight ? 'moon-outline' : 'sunny-outline'}
+                      size={15}
+                      color={active ? Colors.textPrimary : Colors.textTertiary}
+                    />
                   </View>
                   <Switch
                     value={active}
@@ -301,6 +361,13 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
               </View>
             );
           })
+        )}
+
+        {!loading && (
+          <LoadMoreButton
+            hasMore={hasMoreSlots}
+            onLoadMore={handleLoadMoreSlots}
+          />
         )}
       </ScrollView>
 
@@ -405,7 +472,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
 
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing[2] }}>
-                <Icon name="flash" size={20} color="#D97706" />
+                <Icon name="flash" size={20} color={Colors.primary} />
                 <Text style={styles.modalTitle}>Auto-Generate Slots</Text>
               </View>
               <TouchableOpacity onPress={() => setShowBulkModal(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -547,10 +614,13 @@ const styles = StyleSheet.create({
   dateStrip: { paddingHorizontal: Spacing[5], paddingTop: Spacing[3], gap: Spacing[2] },
   datePill: { width: 54, paddingVertical: Spacing[2], borderRadius: BorderRadius.xl, alignItems: 'center', backgroundColor: Colors.pageBg, borderWidth: 1, borderColor: Colors.border },
   datePillSelected: { backgroundColor: Colors.primary, borderColor: Colors.primary, shadowColor: Colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 12, elevation: 6 },
+  datePillPast: { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB' },
   pillDay: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9, color: Colors.textSecondary, letterSpacing: 0.6, marginBottom: 2 },
   pillDaySelected: { color: 'rgba(255,255,255,0.75)' },
+  pillDayPast: { color: '#9CA3AF' },
   pillNum: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   pillNumSelected: { color: '#fff' },
+  pillNumPast: { color: '#6B7280' },
 
   slotsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[5], marginTop: Spacing[4], marginBottom: Spacing[3] },
   slotsTitle: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.lg, color: Colors.textPrimary },
@@ -561,17 +631,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: Colors.interactive,
     borderRadius: BorderRadius.lg,
     paddingHorizontal: Spacing[3],
     paddingVertical: Spacing[2],
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: Colors.border,
   },
   generateBtnText: {
     fontFamily: Typography.Fonts.bodyBold,
     fontSize: Typography.fontSize.sm,
-    color: '#D97706',
+    color: Colors.primary,
   },
   addSlotBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.card, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[3], paddingVertical: Spacing[2], borderWidth: 1, borderColor: Colors.border },
   addSlotText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
@@ -627,23 +697,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
 
-  ownerRateGuide: {
-    marginHorizontal: Spacing[5],
-    marginBottom: Spacing[3],
-    paddingHorizontal: Spacing[3],
-    paddingVertical: Spacing[2],
-    backgroundColor: '#F8FAFC',
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-  },
-  ownerRateGuideText: {
-    fontFamily: Typography.Fonts.bodyMedium,
-    fontSize: Typography.fontSize.xs,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-  },
-
   emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, textAlign: 'center', paddingVertical: Spacing[6] },
 
   slotCard: { marginHorizontal: Spacing[5], marginBottom: Spacing[3], backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3 },
@@ -652,30 +705,6 @@ const styles = StyleSheet.create({
   slotTimeWrap: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
   slotTime: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   slotTimeDisabled: { textDecorationLine: 'line-through', color: Colors.textTertiary },
-  tierTag: {
-    paddingHorizontal: Spacing[2],
-    paddingVertical: 2,
-    borderRadius: BorderRadius.full,
-    borderWidth: 1,
-  },
-  tierTagDay: {
-    backgroundColor: '#FEF3C7',
-    borderColor: '#FDE68A',
-  },
-  tierTagNight: {
-    backgroundColor: '#EEF2FF',
-    borderColor: '#C7D2FE',
-  },
-  tierTagText: {
-    fontFamily: Typography.Fonts.bodyBold,
-    fontSize: 10,
-  },
-  tierTagTextDay: {
-    color: '#D97706',
-  },
-  tierTagTextNight: {
-    color: '#4F46E5',
-  },
   slotBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   priceWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.pageBg, borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[3], paddingVertical: Spacing[2], gap: 4, borderWidth: 1, borderColor: Colors.border },
   priceLabel: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textSecondary },
