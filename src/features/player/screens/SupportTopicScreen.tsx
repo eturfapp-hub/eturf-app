@@ -44,7 +44,7 @@ export default function SupportTopicScreen({ route, navigation }: PlayerProfileS
         <View style={styles.group}>
           {articles.map((a, i) => (
             <TouchableOpacity
-              key={a.id}
+              key={a.id || `topic-article-${i}`}
               style={[styles.row, i < articles.length - 1 && styles.rowGap]}
               onPress={() => navigation.navigate('SupportArticle', { articleId: a.id })}
             >

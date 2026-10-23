@@ -40,7 +40,7 @@ export default function FavoritesScreen({ navigation }: Props) {
 
       <FlatList
         data={favorites}
-        keyExtractor={(v) => v.venueId}
+        keyExtractor={(v, index) => v.venueId || (v as any)._id || (v as any).id || `fav-${index}`}
         contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => <VenueCard venue={item} onPress={() => openVenue(item.venueId)} />}

@@ -73,10 +73,11 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
         {gateways.length === 0 && (
           <Text style={styles.emptyText}>No MFS gateways linked yet.</Text>
         )}
-        {gateways.map((gw) => {
+        {gateways.map((gw, idx) => {
           const cfg = GATEWAY_STYLE[gw.type] ?? { color: Colors.primary, initials: '??', label: gw.type };
+          const gwKey = gw._id || (gw as any).id || `gw-${idx}`;
           return (
-            <View key={gw._id} style={styles.gatewayCard}>
+            <View key={gwKey} style={styles.gatewayCard}>
               <View style={styles.cardLeft}>
                 <View style={[styles.gwCircle, { backgroundColor: cfg.color }]}>
                   <Text style={styles.gwInitials}>{cfg.initials}</Text>

@@ -51,7 +51,7 @@ export default function SupportScreen() {
         <View style={styles.group}>
           {SUPPORT_TOPICS.map((t, i) => (
             <TouchableOpacity
-              key={t.id}
+              key={t.id || `topic-${i}`}
               style={[styles.topic, i < SUPPORT_TOPICS.length - 1 && styles.topicGap]}
               onPress={() => navigation.navigate('SupportTopic', { topicId: t.id })}
             >
@@ -70,7 +70,7 @@ export default function SupportScreen() {
         <View style={styles.group}>
           {FEATURED_ARTICLES.map((a, i) => (
             <TouchableOpacity
-              key={a.id}
+              key={a.id || `article-${i}`}
               style={[styles.faq, i < FEATURED_ARTICLES.length - 1 && styles.faqGap]}
               onPress={() => navigation.navigate('SupportArticle', { articleId: a.id })}
             >
