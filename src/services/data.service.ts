@@ -92,6 +92,22 @@ function mapBackendOffer(o: any, i: number): Offer {
   return { ...o, id: o._id, color: OFFER_COLORS[i % OFFER_COLORS.length] };
 }
 
+function mapBackendStaffMember(s: any): StaffMember {
+  return {
+    ...s,
+    id: s.id ?? s._id ?? s.assignmentId ?? `staff-${Math.random().toString(36).substring(2, 9)}`,
+    createdAt: s.createdAt ?? s.joinedAt ?? new Date().toISOString(),
+    permissions: Array.isArray(s.permissions) ? s.permissions : [],
+  };
+}
+
+function mapBackendPayoutTransaction(tx: any): PayoutTransaction {
+  return {
+    ...tx,
+    id: tx.id ?? tx._id ?? `tx-${Math.random().toString(36).substring(2, 9)}`,
+  };
+}
+
 // TEMP: only Sylhet is live for now — remove this override once other cities launch.
 const LAUNCH_CITY = 'Sylhet';
 
@@ -258,19 +274,21 @@ const ApiDataService = {
       currency: 'BDT',
     })),
   getPayoutTransactions: (): Promise<PayoutTransaction[]> =>
-    api.get('/owner/payouts/history').then((r) => r.data.history ?? r.data.transactions ?? []),
+    api
+      .get('/owner/payouts/history')
+      .then((r) => (r.data.history ?? r.data.transactions ?? []).map(mapBackendPayoutTransaction)),
   requestPayout: (data: { amount: number; destination: string; method: string; notes?: string }): Promise<PayoutTransaction> =>
-    api.post('/owner/payouts/request', data).then((r) => r.data.transaction ?? r.data),
+    api.post('/owner/payouts/request', data).then((r) => mapBackendPayoutTransaction(r.data.transaction ?? r.data)),
 
   // ─── Owner — Staff & Team ────────────────────────────────────────────────────
   getStaffMembers: (): Promise<StaffMember[]> =>
-    api.get('/owner/staff').then((r) => r.data.staff ?? []),
+    api.get('/owner/staff').then((r) => (r.data.staff ?? []).map(mapBackendStaffMember)),
   getPermissionOptions: (): Promise<PermissionOption[]> =>
     api.get('/owner/staff/permissions').then((r) => r.data.permissions ?? []),
   inviteStaffMember: (data: { name: string; email: string; phone?: string; permissions?: StaffPermission[] }): Promise<StaffMember> =>
-    api.post('/owner/staff', data).then((r) => r.data.staff),
+    api.post('/owner/staff', data).then((r) => mapBackendStaffMember(r.data.staff ?? r.data)),
   updateStaffPermissions: (staffId: string, permissions: StaffPermission[]): Promise<StaffMember> =>
-    api.put(`/owner/staff/${staffId}/permissions`, { permissions }).then((r) => r.data.staff),
+    api.put(`/owner/staff/${staffId}/permissions`, { permissions }).then((r) => mapBackendStaffMember(r.data.staff ?? r.data)),
   revokeStaffMember: (staffId: string): Promise<null> =>
     api.delete(`/owner/staff/${staffId}`).then(() => null),
 

@@ -377,13 +377,14 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
             </Text>
           </View>
         ) : (
-          filteredTransactions.map((tx) => {
+          filteredTransactions.map((tx, idx) => {
             const isCompleted = tx.status === 'completed';
             const isProcessing = tx.status === 'processing';
             const isPending = tx.status === 'pending';
+            const txKey = tx.id || tx._id || `tx-${idx}`;
 
             return (
-              <View key={tx.id} style={styles.txCard}>
+              <View key={txKey} style={styles.txCard}>
                 <View style={styles.txCardTop}>
                   <View style={styles.txRefBox}>
                     <Text style={styles.txRefText}>{tx.reference}</Text>
@@ -528,11 +529,12 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
               {destinationOptions.length === 0 ? (
                 <Text style={styles.noDestText}>No payout destinations linked. Please add one first.</Text>
               ) : (
-                destinationOptions.map((opt) => {
+                destinationOptions.map((opt, idx) => {
                   const isSelected = selectedDestId === opt.id;
+                  const optKey = opt.id || (opt as any)._id || `dest-${idx}`;
                   return (
                     <TouchableOpacity
-                      key={opt.id}
+                      key={optKey}
                       style={[styles.destOptionCard, isSelected && styles.destOptionCardActive]}
                       onPress={() => setSelectedDestId(opt.id)}
                       activeOpacity={0.7}

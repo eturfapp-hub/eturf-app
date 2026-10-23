@@ -34,8 +34,8 @@ export default function OffersScreen({ navigation }: Props) {
         {loading ? (
           <LoadingSpinner message="Loading offers..." style={{ paddingVertical: Spacing[10] }} />
         ) : (
-          offers.map((o) => (
-          <View key={o.id} style={styles.card}>
+          offers.map((o, idx) => (
+          <View key={o.id || (o as any)._id || `offer-${idx}`} style={styles.card}>
             <View style={[styles.iconWrap, { backgroundColor: o.color }]}>
               <Icon name="pricetag" size={22} color={Colors.white} />
             </View>
