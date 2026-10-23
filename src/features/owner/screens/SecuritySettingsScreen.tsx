@@ -472,9 +472,10 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
                 </Text>
               </View>
             ) : (
-              devices.map((device) => {
+              devices.map((device, idx) => {
                 const isItemCurrent = Boolean(device.isCurrent);
                 const isRevokingThis = revokingId === device._id;
+                const deviceKey = device._id || (device as any).id || device.deviceId || `device-${idx}`;
 
                 const platformIcon =
                   device.platform === 'ios'
@@ -493,7 +494,7 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
 
                 return (
                   <View
-                    key={device._id}
+                    key={deviceKey}
                     style={[
                       styles.deviceRow,
                       isItemCurrent && styles.currentDeviceRow,

@@ -52,7 +52,7 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
         ref={listRef}
         data={offers}
         horizontal
-        keyExtractor={(o) => o.id}
+        keyExtractor={(o, i) => o.id || (o as any)._id || `promo-${i}`}
         showsHorizontalScrollIndicator={false}
         snapToInterval={cardWidth + CARD_GAP}
         decelerationRate="fast"
@@ -114,7 +114,7 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
       />
       <View style={styles.dots}>
         {offers.map((o, i) => (
-          <View key={o.id} style={[styles.dot, i === page && styles.dotActive]} />
+          <View key={o.id || (o as any)._id || `dot-${i}`} style={[styles.dot, i === page && styles.dotActive]} />
         ))}
       </View>
     </View>
