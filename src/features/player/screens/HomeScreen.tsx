@@ -285,7 +285,7 @@ export default function HomeScreen({ navigation }: Props) {
     <View style={styles.screen}>
       <FlatList
         data={filteredVenues}
-        keyExtractor={(v) => v.venueId}
+        keyExtractor={(v, index) => v.venueId || (v as any)._id || (v as any).id || `venue-${index}`}
         contentContainerStyle={{ paddingTop: insets.top + Spacing[2], paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

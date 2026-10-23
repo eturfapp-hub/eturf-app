@@ -236,6 +236,7 @@ export interface Offer {
 
 export interface PayoutTransaction {
   id: string;
+  _id?: string;
   reference: string;
   amount: number;
   method: string;
@@ -267,9 +268,13 @@ export interface PermissionOption {
 
 export interface StaffMember {
   id: string;
+  _id?: string;
+  assignmentId?: string;
   name: string;
   email: string;
   phone?: string;
   permissions: StaffPermission[];
   createdAt: string;
+  joinedAt?: string;
+  status?: 'invited' | 'active' | 'suspended';
 }

@@ -141,11 +141,16 @@ export default function StaffManagementScreen({ navigation }: Props) {
 
   const handleOpenEdit = (member: StaffMember) => {
     setEditingStaff(member);
-    setEditPermissions([...member.permissions]);
+    setEditPermissions([...(member.permissions || [])]);
   };
 
   const handleSaveEdit = async () => {
     if (!editingStaff) return;
+    const staffId = editingStaff.id || editingStaff._id || editingStaff.assignmentId;
+    if (!staffId) {
+      Alert.alert('Error', 'Invalid staff member identifier.');
+      return;
+    }
     if (editPermissions.length === 0) {
       Alert.alert('Selection Required', 'Staff member must have at least one permission.');
       return;
@@ -153,8 +158,10 @@ export default function StaffManagementScreen({ navigation }: Props) {
 
     try {
       setIsSavingEdit(true);
-      const updated = await DataService.updateStaffPermissions(editingStaff.id, editPermissions);
-      setStaffList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+      const updated = await DataService.updateStaffPermissions(staffId, editPermissions);
+      setStaffList((prev) =>
+        prev.map((s) => (s.id === staffId || s._id === staffId ? updated : s)),
+      );
       setEditingStaff(null);
       showToast(`Permissions updated for ${updated.name}.`);
     } catch {
@@ -165,6 +172,11 @@ export default function StaffManagementScreen({ navigation }: Props) {
   };
 
   const handleRevoke = (member: StaffMember) => {
+    const staffId = member.id || member._id || member.assignmentId;
+    if (!staffId) {
+      Alert.alert('Error', 'Invalid staff member identifier.');
+      return;
+    }
     Alert.alert(
       'Revoke Staff Access',
       `Are you sure you want to remove ${member.name}? They will immediately lose access to your turf management panel.`,
@@ -175,8 +187,8 @@ export default function StaffManagementScreen({ navigation }: Props) {
           style: 'destructive',
           onPress: async () => {
             try {
-              await DataService.revokeStaffMember(member.id);
-              setStaffList((prev) => prev.filter((s) => s.id !== member.id));
+              await DataService.revokeStaffMember(staffId);
+              setStaffList((prev) => prev.filter((s) => s.id !== staffId && s._id !== staffId));
               showToast(`Access revoked for ${member.name}.`);
             } catch {
               Alert.alert('Error', 'Could not revoke staff access. Please try again.');
@@ -252,64 +264,67 @@ export default function StaffManagementScreen({ navigation }: Props) {
             </Text>
           </View>
         ) : (
-          staffList.map((member) => (
-            <View key={member.id} style={styles.memberCard}>
-              {/* Member Top Row */}
-              <View style={styles.memberTopRow}>
-                <View style={styles.avatarBox}>
-                  <Text style={styles.avatarText}>{member.name.charAt(0).toUpperCase()}</Text>
+          staffList.map((member, index) => {
+            const memberKey = member.id || member._id || member.assignmentId || `staff-${index}`;
+            return (
+              <View key={memberKey} style={styles.memberCard}>
+                {/* Member Top Row */}
+                <View style={styles.memberTopRow}>
+                  <View style={styles.avatarBox}>
+                    <Text style={styles.avatarText}>{member.name.charAt(0).toUpperCase()}</Text>
+                  </View>
+                  <View style={styles.memberMeta}>
+                    <Text style={styles.memberName}>{member.name}</Text>
+                    <Text style={styles.memberDate}>Added on {formatDate(member.createdAt)}</Text>
+                  </View>
+                  <TouchableOpacity
+                    style={styles.revokeBtn}
+                    onPress={() => handleRevoke(member)}
+                    activeOpacity={0.7}
+                  >
+                    <Icon name="close" size={16} color="#DC2626" />
+                  </TouchableOpacity>
                 </View>
-                <View style={styles.memberMeta}>
-                  <Text style={styles.memberName}>{member.name}</Text>
-                  <Text style={styles.memberDate}>Added on {formatDate(member.createdAt)}</Text>
+
+                {/* Contact Information */}
+                <View style={styles.contactRow}>
+                  <View style={styles.contactItem}>
+                    <Icon name="mail-outline" size={14} color={Colors.textTertiary} />
+                    <Text style={styles.contactText}>{member.email}</Text>
+                  </View>
+                  {member.phone ? (
+                    <View style={styles.contactItem}>
+                      <Icon name="call-outline" size={14} color={Colors.textTertiary} />
+                      <Text style={styles.contactText}>{member.phone}</Text>
+                    </View>
+                  ) : null}
                 </View>
+
+                <View style={styles.cardDivider} />
+
+                {/* Permissions Tags */}
+                <Text style={styles.permSectionLabel}>DELEGATED PERMISSIONS</Text>
+                <View style={styles.permTagsWrap}>
+                  {(member.permissions || []).map((perm, pIdx) => (
+                    <View key={`${perm}-${pIdx}`} style={styles.permTag}>
+                      <Icon name="checkmark" size={10} color={Colors.primary} />
+                      <Text style={styles.permTagText}>{getPermissionLabel(perm)}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                {/* Bottom Actions */}
                 <TouchableOpacity
-                  style={styles.revokeBtn}
-                  onPress={() => handleRevoke(member)}
+                  style={styles.editPermBtn}
+                  onPress={() => handleOpenEdit(member)}
                   activeOpacity={0.7}
                 >
-                  <Icon name="close" size={16} color="#DC2626" />
+                  <Icon name="options-outline" size={15} color={Colors.primary} />
+                  <Text style={styles.editPermText}>Edit Permissions</Text>
                 </TouchableOpacity>
               </View>
-
-              {/* Contact Information */}
-              <View style={styles.contactRow}>
-                <View style={styles.contactItem}>
-                  <Icon name="mail-outline" size={14} color={Colors.textTertiary} />
-                  <Text style={styles.contactText}>{member.email}</Text>
-                </View>
-                {member.phone ? (
-                  <View style={styles.contactItem}>
-                    <Icon name="call-outline" size={14} color={Colors.textTertiary} />
-                    <Text style={styles.contactText}>{member.phone}</Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <View style={styles.cardDivider} />
-
-              {/* Permissions Tags */}
-              <Text style={styles.permSectionLabel}>DELEGATED PERMISSIONS</Text>
-              <View style={styles.permTagsWrap}>
-                {member.permissions.map((perm) => (
-                  <View key={perm} style={styles.permTag}>
-                    <Icon name="checkmark" size={10} color={Colors.primary} />
-                    <Text style={styles.permTagText}>{getPermissionLabel(perm)}</Text>
-                  </View>
-                ))}
-              </View>
-
-              {/* Bottom Actions */}
-              <TouchableOpacity
-                style={styles.editPermBtn}
-                onPress={() => handleOpenEdit(member)}
-                activeOpacity={0.7}
-              >
-                <Icon name="options-outline" size={15} color={Colors.primary} />
-                <Text style={styles.editPermText}>Edit Permissions</Text>
-              </TouchableOpacity>
-            </View>
-          ))
+            );
+          })
         )}
       </ScrollView>
 
@@ -391,11 +406,11 @@ export default function StaffManagementScreen({ navigation }: Props) {
               {/* Permissions Selector */}
               <View style={styles.fieldWrap}>
                 <Text style={styles.fieldLabel}>Delegated Permissions</Text>
-                {options.map((opt) => {
+                {options.map((opt, oIdx) => {
                   const isChecked = selectedPermissions.includes(opt.key);
                   return (
                     <TouchableOpacity
-                      key={opt.key}
+                      key={opt.key || `perm-invite-${oIdx}`}
                       style={[styles.permChoiceCard, isChecked && styles.permChoiceCardActive]}
                       onPress={() => toggleInvitePermission(opt.key)}
                       activeOpacity={0.7}
@@ -457,11 +472,11 @@ export default function StaffManagementScreen({ navigation }: Props) {
             <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 380 }}>
               <View style={styles.fieldWrap}>
                 <Text style={styles.fieldLabel}>Modify Delegated Roles</Text>
-                {options.map((opt) => {
+                {options.map((opt, oIdx) => {
                   const isChecked = editPermissions.includes(opt.key);
                   return (
                     <TouchableOpacity
-                      key={opt.key}
+                      key={opt.key || `perm-edit-${oIdx}`}
                       style={[styles.permChoiceCard, isChecked && styles.permChoiceCardActive]}
                       onPress={() => toggleEditPermission(opt.key)}
                       activeOpacity={0.7}
