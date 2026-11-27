@@ -14,6 +14,7 @@ import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { VenueCard } from '../../../components/shared/VenueCard';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { DataService } from '../../../services/data.service';
+import { useNotificationStore } from '../../../store/notificationStore';
 import { pitches as mockPitches } from '../../../services/mockData';
 import type { Venue } from '../../../types/models';
 
@@ -282,7 +283,7 @@ export default function HomeScreen({ navigation }: Props) {
               </View>
               <TouchableOpacity style={styles.bell} activeOpacity={0.7} onPress={() => navigation.navigate('Notifications')}>
                 <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
-                <View style={styles.bellDot} />
+                {useNotificationStore((s) => s.unreadCount) > 0 && <View style={styles.bellDot} />}
               </TouchableOpacity>
             </View>
 

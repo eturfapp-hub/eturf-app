@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
@@ -9,7 +9,7 @@ import { Icon, IconName } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
-import { DataService } from '../../../services/data.service';
+import { useNotificationStore } from '../../../store/notificationStore';
 import type { Notification as NotifModel } from '../../../types/models';
 
 function timeLabel(createdAt: Date | string): string {
@@ -46,21 +46,18 @@ const DEFAULT_META: { icon: IconName; color: string; bg: string } = {
 
 export default function OwnerNotificationsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [loading, setLoading] = useState(true);
-  const [items, setItems] = useState<NotifModel[]>([]);
+  const items = useNotificationStore((s) => s.items);
+  const loading = useNotificationStore((s) => s.loading);
+  const fetchNotifications = useNotificationStore((s) => s.fetchNotifications);
+  const markReadInStore = useNotificationStore((s) => s.markRead);
+  const markAllInStore = useNotificationStore((s) => s.markAllRead);
 
   useEffect(() => {
-    DataService.getOwnerNotifications()
-      .then(setItems)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+    fetchNotifications(true);
+  }, [fetchNotifications]);
 
-  const markRead = (id: string) => setItems((list) => list.map((n) => (n.notifId === id ? { ...n, isRead: true } : n)));
-  const markAll = () => {
-    DataService.markOwnerNotificationsRead().catch(() => {});
-    setItems((list) => list.map((n) => ({ ...n, isRead: true })));
-  };
+  const markRead = (id: string) => markReadInStore(id, true);
+  const markAll = () => markAllInStore(true);
 
   const unread = items.filter((n) => !n.isRead);
   const earlier = items.filter((n) => n.isRead);

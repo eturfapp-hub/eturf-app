@@ -10,7 +10,8 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
-import type { Pitch, Slot as SlotModel } from '../../../types/models';
+import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
+import type { Pitch, Slot as SlotModel, SlotStatus } from '../../../types/models';
 
 type Props = OwnerScreenProps<'SlotManagement'>;
 
@@ -112,6 +113,22 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
   };
 
   useEffect(refreshSlots, [selectedPitchId, dateIdx]);
+
+  useEffect(() => {
+    if (!venueId) return;
+    joinVenueRoom(venueId);
+    const activeDate = dates[dateIdx]?.iso;
+    const unsub = onSlotUpdate(({ slotId, status, date }) => {
+      if (date && activeDate && date !== activeDate) return;
+      setSlots((prev) =>
+        prev.map((s) => (s.slotId === slotId ? { ...s, status: status as SlotStatus } : s))
+      );
+    });
+    return () => {
+      leaveVenueRoom(venueId);
+      unsub();
+    };
+  }, [venueId, dateIdx]);
 
   const selectedPitch = pitches.find((p) => p.pitchId === selectedPitchId);
 

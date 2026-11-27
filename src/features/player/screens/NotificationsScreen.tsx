@@ -18,7 +18,7 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { Button } from '../../../components/ui/Button';
-import { DataService } from '../../../services/data.service';
+import { useNotificationStore } from '../../../store/notificationStore';
 import type { Notification as NotifModel } from '../../../types/models';
 
 function timeLabel(createdAt: Date | string): string {
@@ -58,22 +58,20 @@ const DEFAULT_META: { icon: IconName; color: string; bg: string } = {
 
 export default function NotificationsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [items, setItems] = useState<NotifModel[]>([]);
   const [tab, setTab] = useState<FilterTab>('all');
+  const items = useNotificationStore((s) => s.items);
+  const loading = useNotificationStore((s) => s.loading);
+  const fetchNotifications = useNotificationStore((s) => s.fetchNotifications);
+  const markReadInStore = useNotificationStore((s) => s.markRead);
+  const markAllInStore = useNotificationStore((s) => s.markAllRead);
 
   const fetchNotifs = useCallback(async () => {
-    try {
-      const data = await DataService.getNotifications();
-      setItems(data ?? []);
-    } catch {
-      // Fallback
-    }
-  }, []);
+    await fetchNotifications(false);
+  }, [fetchNotifications]);
 
   useEffect(() => {
-    fetchNotifs().finally(() => setLoading(false));
+    fetchNotifs();
   }, [fetchNotifs]);
 
   const onRefresh = useCallback(async () => {
@@ -83,12 +81,11 @@ export default function NotificationsScreen({ navigation }: Props) {
   }, [fetchNotifs]);
 
   const markRead = (id: string) => {
-    setItems((list) => list.map((n) => (n.notifId === id ? { ...n, isRead: true } : n)));
+    markReadInStore(id, false);
   };
 
   const markAll = () => {
-    DataService.markNotificationsRead().catch(() => {});
-    setItems((list) => list.map((n) => ({ ...n, isRead: true })));
+    markAllInStore(false);
   };
 
   const handleNotificationPress = (notif: NotifModel) => {
