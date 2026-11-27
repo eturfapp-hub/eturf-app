@@ -144,7 +144,10 @@ const ApiDataService = {
   createBooking: (slotId: string, paymentMethod: string, couponCode?: string) =>
     api.post('/bookings', { slotId, paymentMethod, couponCode }).then((r) => mapBackendBooking(r.data.booking)),
   payBooking: (bookingId: string, paymentRef?: string) =>
-    api.post(`/bookings/${bookingId}/pay`, { paymentRef }).then((r) => mapBackendBooking(r.data.booking)),
+    api.post(`/bookings/${bookingId}/pay`, { paymentRef }).then((r) => ({
+      booking: mapBackendBooking(r.data.booking),
+      receiptEmailSent: r.data.receiptEmailSent === true,
+    })),
   cancelBooking: (bookingId: string, reason?: string) =>
     api.put(`/bookings/${bookingId}/cancel`, { reason }).then((r) => mapBackendBooking(r.data.booking)),
   validateCoupon: (slotId: string, code: string) =>
