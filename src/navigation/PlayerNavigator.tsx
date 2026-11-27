@@ -27,7 +27,6 @@ import UserProfileScreen     from '../features/player/screens/UserProfileScreen'
 import EditProfileScreen     from '../features/player/screens/EditProfileScreen';
 import PointsScreen          from '../features/player/screens/PointsScreen';
 import ReferralCodeScreen    from '../features/player/screens/ReferralCodeScreen';
-import OffersScreen          from '../features/player/screens/OffersScreen';
 import FavoritesScreen       from '../features/player/screens/FavoritesScreen';
 import SupportScreen         from '../features/player/screens/SupportScreen';
 import LegalDocumentsScreen  from '../features/player/screens/LegalDocumentsScreen';
@@ -87,7 +86,6 @@ function ProfileStackNavigator() {
       {/* <ProfileStack.Screen name="Friends"      component={FriendsScreen} /> */}
       <ProfileStack.Screen name="Points"       component={PointsScreen} />
       <ProfileStack.Screen name="ReferralCode" component={ReferralCodeScreen} />
-      <ProfileStack.Screen name="Offers"       component={OffersScreen} />
       <ProfileStack.Screen name="Favorites"    component={FavoritesScreen} />
       <ProfileStack.Screen name="Support"        component={SupportScreen} />
       <ProfileStack.Screen name="SupportTopic"   component={SupportTopicScreen} />
