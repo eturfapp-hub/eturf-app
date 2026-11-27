@@ -86,7 +86,7 @@ export const SUPPORT_ARTICLES: SupportArticle[] = [
     question: 'Where can I find my receipt?',
     answer: [
       'Open the booking from the Bookings tab — the confirmation screen shows the full payment breakdown, including any promo discount.',
-      'A receipt is also sent to the email on your profile after every successful payment.',
+      'When email delivery succeeds, a receipt is sent to the address on your profile. If it is not in your inbox, check your spam folder or print/share it from the confirmation screen.',
     ],
   },
   {

@@ -246,7 +246,10 @@ export const MockDataService = {
   createBooking: (slotId: string, paymentMethod: string) =>
     delay({ ...bookings[0], slotId, paymentMethod, status: 'pending_payment' as const }),
   payBooking: (bookingId: string, _paymentRef?: string) =>
-    delay({ ...(bookings.find((b) => b.bookingId === bookingId) ?? bookings[0]), status: 'confirmed' as const }),
+    delay({
+      booking: { ...(bookings.find((b) => b.bookingId === bookingId) ?? bookings[0]), status: 'confirmed' as const },
+      receiptEmailSent: false,
+    }),
   cancelBooking: (bookingId: string, _reason?: string) =>
     delay({ ...(bookings.find((b) => b.bookingId === bookingId) ?? bookings[0]), status: 'cancelled' as const }),
 
