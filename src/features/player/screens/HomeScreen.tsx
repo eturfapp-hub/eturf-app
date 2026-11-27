@@ -67,10 +67,7 @@ export default function HomeScreen({ navigation }: Props) {
   const [appliedRatingFilter, setAppliedRatingFilter] = useState<number>(0);
   const [appliedSort, setAppliedSort] = useState<string>('Recommended');
 
-  // Sheet open state
-  const [priceSheetOpen, setPriceSheetOpen] = useState(false);
-  const [sizeSheetOpen, setSizeSheetOpen] = useState(false);
-  const [ratingSheetOpen, setRatingSheetOpen] = useState(false);
+  // Unified Filter Sheet state
   const [filterOpen, setFilterOpen] = useState(false);
 
   // Staged draft filter states (only mutated while sheet is open, committed on Apply)
@@ -80,43 +77,13 @@ export default function HomeScreen({ navigation }: Props) {
   const [draftRatingFilter, setDraftRatingFilter] = useState<number>(0);
   const [draftSort, setDraftSort] = useState<string>('Recommended');
 
-  // Open sheet handlers (initialize draft from applied state)
-  const openPriceSheet = () => {
-    setDraftPriceSort(appliedPriceSort);
-    setDraftPriceRange(appliedPriceRange);
-    setPriceSheetOpen(true);
-  };
-
-  const applyPriceSheet = () => {
-    setAppliedPriceSort(draftPriceSort);
-    setAppliedPriceRange(draftPriceRange);
-    setPriceSheetOpen(false);
-  };
-
-  const openSizeSheet = () => {
-    setDraftSizeFilter(appliedSizeFilter);
-    setSizeSheetOpen(true);
-  };
-
-  const applySizeSheet = () => {
-    setAppliedSizeFilter(draftSizeFilter);
-    setSizeSheetOpen(false);
-  };
-
-  const openRatingSheet = () => {
-    setDraftRatingFilter(appliedRatingFilter);
-    setRatingSheetOpen(true);
-  };
-
-  const applyRatingSheet = () => {
-    setAppliedRatingFilter(draftRatingFilter);
-    setRatingSheetOpen(false);
-  };
-
+  // Unified Filter Sheet handlers
   const openFilterSheet = () => {
     setDraftSort(appliedSort);
     setDraftSizeFilter(appliedSizeFilter);
     setDraftRatingFilter(appliedRatingFilter);
+    setDraftPriceSort(appliedPriceSort);
+    setDraftPriceRange(appliedPriceRange);
     setFilterOpen(true);
   };
 
@@ -124,19 +91,30 @@ export default function HomeScreen({ navigation }: Props) {
     setAppliedSort(draftSort);
     setAppliedSizeFilter(draftSizeFilter);
     setAppliedRatingFilter(draftRatingFilter);
+    setAppliedPriceSort(draftPriceSort);
+    setAppliedPriceRange(draftPriceRange);
     if (draftSort === 'Nearest') setNearMe(true);
-    if (draftSort === 'Price: Low to High') setAppliedPriceSort('asc');
     setFilterOpen(false);
   };
 
+  // Active filter count (for badge display)
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (appliedSort !== 'Recommended') count++;
+    if (appliedSizeFilter !== 'All') count++;
+    if (appliedPriceRange !== 'all' || appliedPriceSort !== 'none') count++;
+    if (appliedRatingFilter > 0) count++;
+    return count;
+  }, [appliedSort, appliedSizeFilter, appliedPriceRange, appliedPriceSort, appliedRatingFilter]);
+
   // Dynamic price button label
   const getPriceLabel = () => {
-    if (appliedPriceSort === 'asc') return 'Price: Low-High';
-    if (appliedPriceSort === 'desc') return 'Price: High-Low';
+    if (appliedPriceSort === 'asc') return 'Low-High';
+    if (appliedPriceSort === 'desc') return 'High-Low';
     if (appliedPriceRange === 'under-1500') return '< ৳1,500';
     if (appliedPriceRange === '1500-2500') return '৳1.5k–2.5k';
     if (appliedPriceRange === 'above-2500') return '> ৳2,500';
-    return 'Price';
+    return 'Budget';
   };
 
   const resetAllFilters = () => {
@@ -326,17 +304,28 @@ export default function HomeScreen({ navigation }: Props) {
                   <Icon name="close-circle" size={18} color={Colors.textTertiary} />
                 </TouchableOpacity>
               )}
-              <TouchableOpacity style={styles.filterBtn} activeOpacity={0.7} onPress={openFilterSheet}>
-                <Icon name="options-outline" size={18} color={Colors.primary} />
+              <TouchableOpacity
+                style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
+                activeOpacity={0.7}
+                onPress={openFilterSheet}
+              >
+                <Icon
+                  name="options-outline"
+                  size={18}
+                  color={activeFilterCount > 0 ? Colors.white : Colors.primary}
+                />
+                {activeFilterCount > 0 && (
+                  <View style={styles.filterCountBadge}>
+                    <Text style={styles.filterCountText}>{activeFilterCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
             </View>
 
             {/* Promotional banners */}
-            <PromoBannerSlider
-              onPressOffer={() => (navigation.getParent() as any)?.navigate('ProfileTab', { screen: 'Offers' })}
-            />
+            <PromoBannerSlider />
 
-            {/* Filter chips */}
+            {/* Quick Filter chips */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -350,34 +339,39 @@ export default function HomeScreen({ navigation }: Props) {
                 style={{ marginRight: Spacing[2] }}
               />
 
+              {SIZES.map((size) => (
+                <Chip
+                  key={size}
+                  label={size === 'All' ? 'All Formats' : size}
+                  active={appliedSizeFilter === size}
+                  onPress={() => setAppliedSizeFilter(size)}
+                  style={{ marginRight: Spacing[2] }}
+                />
+              ))}
+
               <Chip
-                label={getPriceLabel()}
-                active={appliedPriceSort !== 'none' || appliedPriceRange !== 'all'}
-                trailingIcon="chevron-down"
-                onPress={openPriceSheet}
+                label="Top Rated (4.5+ ★)"
+                active={appliedRatingFilter === 4.5}
+                onPress={() => setAppliedRatingFilter((prev) => (prev === 4.5 ? 0 : 4.5))}
                 style={{ marginRight: Spacing[2] }}
               />
 
               <Chip
-                label={appliedSizeFilter === 'All' ? 'Size' : `Size (${appliedSizeFilter})`}
-                active={appliedSizeFilter !== 'All'}
+                label={appliedPriceRange !== 'all' || appliedPriceSort !== 'none' ? getPriceLabel() : 'Budget'}
+                active={appliedPriceRange !== 'all' || appliedPriceSort !== 'none'}
                 trailingIcon="chevron-down"
-                onPress={openSizeSheet}
-                style={{ marginRight: Spacing[2] }}
-              />
-
-              <Chip
-                label={appliedRatingFilter === 0 ? 'Rating' : `Rating (${appliedRatingFilter}+)`}
-                active={appliedRatingFilter > 0}
-                trailingIcon="chevron-down"
-                onPress={openRatingSheet}
+                onPress={openFilterSheet}
                 style={{ marginRight: Spacing[2] }}
               />
             </ScrollView>
           </View>
         }
         renderItem={({ item }) => (
-          <VenueCard venue={item} onPress={() => navigation.navigate('GroundDetails', { venueId: item.venueId })} />
+          <VenueCard
+            venue={item}
+            onPress={() => navigation.navigate('GroundDetails', { venueId: item.venueId })}
+            showImageCarousel={false}
+          />
         )}
         ListEmptyComponent={
           loading ? (
@@ -402,240 +396,82 @@ export default function HomeScreen({ navigation }: Props) {
         }
       />
 
-      {/* Price filter sheet */}
-      <Modal transparent visible={priceSheetOpen} animationType="slide" onRequestClose={() => setPriceSheetOpen(false)}>
-        <View style={styles.backdrop}>
-          <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setPriceSheetOpen(false)} />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing[5]) }]}>
-            <View style={styles.sheetGrabber} />
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Price & Budget</Text>
-              <TouchableOpacity onPress={() => setPriceSheetOpen(false)} hitSlop={hit}>
-                <Icon name="close" size={22} color={Colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-
-            <SectionLabel style={styles.groupLabel}>Sort by price</SectionLabel>
-            <View style={styles.optionWrap}>
-              <Chip
-                label="Default"
-                active={draftPriceSort === 'none'}
-                onPress={() => setDraftPriceSort('none')}
-                style={styles.option}
-              />
-              <Chip
-                label="Price: Low to High"
-                active={draftPriceSort === 'asc'}
-                onPress={() => setDraftPriceSort('asc')}
-                style={styles.option}
-              />
-              <Chip
-                label="Price: High to Low"
-                active={draftPriceSort === 'desc'}
-                onPress={() => setDraftPriceSort('desc')}
-                style={styles.option}
-              />
-            </View>
-
-            <SectionLabel style={styles.groupLabel}>Budget per hour</SectionLabel>
-            <View style={styles.optionWrap}>
-              <Chip
-                label="All Prices"
-                active={draftPriceRange === 'all'}
-                onPress={() => setDraftPriceRange('all')}
-                style={styles.option}
-              />
-              <Chip
-                label="Under ৳1,500"
-                active={draftPriceRange === 'under-1500'}
-                onPress={() => setDraftPriceRange('under-1500')}
-                style={styles.option}
-              />
-              <Chip
-                label="৳1,500 – ৳2,500"
-                active={draftPriceRange === '1500-2500'}
-                onPress={() => setDraftPriceRange('1500-2500')}
-                style={styles.option}
-              />
-              <Chip
-                label="Above ৳2,500"
-                active={draftPriceRange === 'above-2500'}
-                onPress={() => setDraftPriceRange('above-2500')}
-                style={styles.option}
-              />
-            </View>
-
-            <View style={styles.sheetActions}>
-              <View style={styles.resetBtn}>
-                <Button
-                  label="Reset"
-                  variant="secondary"
-                  onPress={() => {
-                    setDraftPriceSort('none');
-                    setDraftPriceRange('all');
-                  }}
-                />
-              </View>
-              <View style={styles.applyBtn}>
-                <Button label="Apply" onPress={applyPriceSheet} />
-              </View>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Pitch size sheet */}
-      <Modal transparent visible={sizeSheetOpen} animationType="slide" onRequestClose={() => setSizeSheetOpen(false)}>
-        <View style={styles.backdrop}>
-          <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setSizeSheetOpen(false)} />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing[5]) }]}>
-            <View style={styles.sheetGrabber} />
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Pitch Size</Text>
-              <TouchableOpacity onPress={() => setSizeSheetOpen(false)} hitSlop={hit}>
-                <Icon name="close" size={22} color={Colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-
-            <SectionLabel style={styles.groupLabel}>Select format</SectionLabel>
-            <View style={styles.optionWrap}>
-              <Chip
-                label="All Sizes"
-                active={draftSizeFilter === 'All'}
-                onPress={() => setDraftSizeFilter('All')}
-                style={styles.option}
-              />
-              <Chip
-                label="5v5 (5-a-side)"
-                active={draftSizeFilter === '5v5'}
-                onPress={() => setDraftSizeFilter('5v5')}
-                style={styles.option}
-              />
-              <Chip
-                label="7v7 (7-a-side)"
-                active={draftSizeFilter === '7v7'}
-                onPress={() => setDraftSizeFilter('7v7')}
-                style={styles.option}
-              />
-              <Chip
-                label="11v11 (11-a-side)"
-                active={draftSizeFilter === '11v11'}
-                onPress={() => setDraftSizeFilter('11v11')}
-                style={styles.option}
-              />
-            </View>
-
-            <View style={styles.sheetActions}>
-              <View style={styles.resetBtn}>
-                <Button
-                  label="Reset"
-                  variant="secondary"
-                  onPress={() => setDraftSizeFilter('All')}
-                />
-              </View>
-              <View style={styles.applyBtn}>
-                <Button label="Apply" onPress={applySizeSheet} />
-              </View>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Rating sheet */}
-      <Modal transparent visible={ratingSheetOpen} animationType="slide" onRequestClose={() => setRatingSheetOpen(false)}>
-        <View style={styles.backdrop}>
-          <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setRatingSheetOpen(false)} />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing[5]) }]}>
-            <View style={styles.sheetGrabber} />
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Minimum Rating</Text>
-              <TouchableOpacity onPress={() => setRatingSheetOpen(false)} hitSlop={hit}>
-                <Icon name="close" size={22} color={Colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-
-            <SectionLabel style={styles.groupLabel}>Select rating</SectionLabel>
-            <View style={styles.optionWrap}>
-              <Chip
-                label="All Ratings"
-                active={draftRatingFilter === 0}
-                onPress={() => setDraftRatingFilter(0)}
-                style={styles.option}
-              />
-              <Chip
-                label="4.5+ ★ (Top Rated)"
-                active={draftRatingFilter === 4.5}
-                onPress={() => setDraftRatingFilter(4.5)}
-                style={styles.option}
-              />
-              <Chip
-                label="4.0+ ★ (Very Good)"
-                active={draftRatingFilter === 4.0}
-                onPress={() => setDraftRatingFilter(4.0)}
-                style={styles.option}
-              />
-              <Chip
-                label="3.5+ ★ (Good)"
-                active={draftRatingFilter === 3.5}
-                onPress={() => setDraftRatingFilter(3.5)}
-                style={styles.option}
-              />
-            </View>
-
-            <View style={styles.sheetActions}>
-              <View style={styles.resetBtn}>
-                <Button
-                  label="Reset"
-                  variant="secondary"
-                  onPress={() => setDraftRatingFilter(0)}
-                />
-              </View>
-              <View style={styles.applyBtn}>
-                <Button label="Apply" onPress={applyRatingSheet} />
-              </View>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Filter sheet */}
+      {/* Unified Master Filter sheet */}
       <Modal transparent visible={filterOpen} animationType="slide" onRequestClose={() => setFilterOpen(false)}>
         <View style={styles.backdrop}>
           <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setFilterOpen(false)} />
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing[5]) }]}>
             <View style={styles.sheetGrabber} />
             <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Filters</Text>
-              <TouchableOpacity onPress={() => setFilterOpen(false)} hitSlop={hit}><Icon name="close" size={22} color={Colors.textPrimary} /></TouchableOpacity>
+              <Text style={styles.sheetTitle}>Filters & Sorting</Text>
+              <TouchableOpacity onPress={() => setFilterOpen(false)} hitSlop={hit}>
+                <Icon name="close" size={22} color={Colors.textPrimary} />
+              </TouchableOpacity>
             </View>
 
-            <SectionLabel style={styles.groupLabel}>Sort by</SectionLabel>
-            <View style={styles.optionWrap}>
-              {SORTS.map((s) => (
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
+              <SectionLabel style={styles.groupLabel}>Sort by</SectionLabel>
+              <View style={styles.optionWrap}>
+                {SORTS.map((s) => (
+                  <Chip
+                    key={s}
+                    label={s}
+                    active={draftSort === s}
+                    onPress={() => setDraftSort(s)}
+                    style={styles.option}
+                  />
+                ))}
+              </View>
+
+              <SectionLabel style={styles.groupLabel}>Budget per hour</SectionLabel>
+              <View style={styles.optionWrap}>
                 <Chip
-                  key={s}
-                  label={s}
-                  active={draftSort === s}
-                  onPress={() => setDraftSort(s)}
+                  label="All Prices"
+                  active={draftPriceRange === 'all'}
+                  onPress={() => setDraftPriceRange('all')}
                   style={styles.option}
                 />
-              ))}
-            </View>
+                <Chip
+                  label="Under ৳1,500"
+                  active={draftPriceRange === 'under-1500'}
+                  onPress={() => setDraftPriceRange('under-1500')}
+                  style={styles.option}
+                />
+                <Chip
+                  label="৳1,500 – ৳2,500"
+                  active={draftPriceRange === '1500-2500'}
+                  onPress={() => setDraftPriceRange('1500-2500')}
+                  style={styles.option}
+                />
+                <Chip
+                  label="Above ৳2,500"
+                  active={draftPriceRange === 'above-2500'}
+                  onPress={() => setDraftPriceRange('above-2500')}
+                  style={styles.option}
+                />
+              </View>
 
-            <SectionLabel style={styles.groupLabel}>Pitch size</SectionLabel>
-            <View style={styles.optionWrap}>
-              {SIZES.map((s) => (
-                <Chip key={s} label={s} active={draftSizeFilter === s} onPress={() => setDraftSizeFilter(s)} style={styles.option} />
-              ))}
-            </View>
+              <SectionLabel style={styles.groupLabel}>Pitch Format</SectionLabel>
+              <View style={styles.optionWrap}>
+                {SIZES.map((s) => (
+                  <Chip
+                    key={s}
+                    label={s === 'All' ? 'All Sizes' : s}
+                    active={draftSizeFilter === s}
+                    onPress={() => setDraftSizeFilter(s)}
+                    style={styles.option}
+                  />
+                ))}
+              </View>
 
-            <SectionLabel style={styles.groupLabel}>Minimum Rating</SectionLabel>
-            <View style={styles.optionWrap}>
-              <Chip label="All" active={draftRatingFilter === 0} onPress={() => setDraftRatingFilter(0)} style={styles.option} />
-              <Chip label="4.5+ ★" active={draftRatingFilter === 4.5} onPress={() => setDraftRatingFilter(4.5)} style={styles.option} />
-              <Chip label="4.0+ ★" active={draftRatingFilter === 4.0} onPress={() => setDraftRatingFilter(4.0)} style={styles.option} />
-              <Chip label="3.5+ ★" active={draftRatingFilter === 3.5} onPress={() => setDraftRatingFilter(3.5)} style={styles.option} />
-            </View>
+              <SectionLabel style={styles.groupLabel}>Minimum Rating</SectionLabel>
+              <View style={styles.optionWrap}>
+                <Chip label="All Ratings" active={draftRatingFilter === 0} onPress={() => setDraftRatingFilter(0)} style={styles.option} />
+                <Chip label="4.5+ ★ (Top Rated)" active={draftRatingFilter === 4.5} onPress={() => setDraftRatingFilter(4.5)} style={styles.option} />
+                <Chip label="4.0+ ★ (Very Good)" active={draftRatingFilter === 4.0} onPress={() => setDraftRatingFilter(4.0)} style={styles.option} />
+                <Chip label="3.5+ ★ (Good)" active={draftRatingFilter === 3.5} onPress={() => setDraftRatingFilter(3.5)} style={styles.option} />
+              </View>
+            </ScrollView>
 
             <View style={styles.sheetActions}>
               <View style={styles.resetBtn}>
@@ -646,11 +482,13 @@ export default function HomeScreen({ navigation }: Props) {
                     setDraftSort('Recommended');
                     setDraftSizeFilter('All');
                     setDraftRatingFilter(0);
+                    setDraftPriceSort('none');
+                    setDraftPriceRange('all');
                   }}
                 />
               </View>
               <View style={styles.applyBtn}>
-                <Button label="Apply" onPress={applyFilterSheet} />
+                <Button label="Apply Filters" onPress={applyFilterSheet} />
               </View>
             </View>
           </View>
@@ -736,7 +574,37 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   clearBtn: { padding: Spacing[1] },
-  filterBtn: { width: 34, height: 34, borderRadius: BorderRadius.md, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  filterBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  filterBtnActive: {
+    backgroundColor: Colors.primary,
+  },
+  filterCountBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: Colors.primaryDark,
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: Colors.white,
+  },
+  filterCountText: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: 9,
+    color: Colors.white,
+  },
 
   empty: { alignItems: 'center', paddingTop: Spacing[6], gap: Spacing[3], paddingHorizontal: Spacing[4] },
   emptyText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.base, color: Colors.textSecondary, textAlign: 'center' },
