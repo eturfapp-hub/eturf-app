@@ -1,29 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, FlatList, Pressable } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Colors } from '../../theme/colors';
 import { Typography } from '../../theme/typography';
 import { BorderRadius, Spacing } from '../../theme/spacing';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { DataService } from '../../services/data.service';
+import { useAuthStore } from '../../store/authStore';
+import { AuthGateModal } from './AuthGateModal';
 import type { Venue } from '../../types/models';
 import { formatAddress } from '../../constants';
 
 interface VenueCardProps {
   venue:    Venue;
   onPress:  () => void;
+  showImageCarousel?: boolean;
 }
 
 const badgeText: Record<string, string> = { popular: 'POPULAR', open_now: 'OPEN NOW' };
 
-export function VenueCard({ venue, onPress }: VenueCardProps) {
+export function VenueCard({ venue, onPress, showImageCarousel = true }: VenueCardProps) {
+  const { isLoggedIn } = useAuthStore();
+  const navigation = useNavigation<any>();
   const [fav, setFav] = useState(!!venue.isFavorited);
+  const [authModalVisible, setAuthModalVisible] = useState(false);
   const [imageWidth, setImageWidth] = useState(0);
   const [activeImage, setActiveImage] = useState(0);
 
   useEffect(() => setFav(!!venue.isFavorited), [venue.venueId, venue.isFavorited]);
 
   const toggleFavorite = () => {
+    if (!isLoggedIn) {
+      setAuthModalVisible(true);
+      return;
+    }
     const next = !fav;
     setFav(next);
     (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
@@ -37,7 +48,11 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={styles.card}>
       {/* ── Image header ── */}
       <View style={styles.imageWrap} onLayout={(e) => setImageWidth(e.nativeEvent.layout.width)}>
-        {imageWidth > 0 && (
+        {!showImageCarousel ? (
+          <Pressable onPress={onPress}>
+            <Image source={{ uri: venue.coverImage }} style={styles.singleImage} />
+          </Pressable>
+        ) : imageWidth > 0 ? (
           <FlatList
             data={images}
             keyExtractor={(uri, i) => `${i}-${uri}`}
@@ -55,7 +70,7 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
               </Pressable>
             )}
           />
-        )}
+        ) : null}
 
         {venue.badge && (
           <View style={styles.badge} pointerEvents="none">
@@ -68,11 +83,20 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
           <Text style={styles.ratingText}>{venue.avgRating.toFixed(1)}</Text>
         </View>
 
-        <TouchableOpacity style={styles.heart} onPress={toggleFavorite} hitSlop={hit}>
-          <Icon name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? Colors.error : Colors.white} />
+        <TouchableOpacity
+          style={[styles.bookmarkBtn, fav && styles.bookmarkBtnSaved]}
+          onPress={toggleFavorite}
+          hitSlop={hit}
+          activeOpacity={0.8}
+        >
+          <Icon
+            name={fav ? 'bookmark' : 'bookmark-outline'}
+            size={18}
+            color={fav ? '#4ADE80' : Colors.white}
+          />
         </TouchableOpacity>
 
-        {images.length > 1 && (
+        {showImageCarousel && images.length > 1 && (
           <View style={styles.dots} pointerEvents="none">
             {images.map((_, i) => (
               <View key={i} style={[styles.dot, i === activeImage && styles.dotActive]} />
@@ -107,6 +131,18 @@ export function VenueCard({ venue, onPress }: VenueCardProps) {
           <Button label="View Details" onPress={onPress} size="sm" fullWidth={false} />
         </View>
       </View>
+
+      {/* ── Sign-in Modal for Guest Players ── */}
+      <AuthGateModal
+        visible={authModalVisible}
+        onClose={() => setAuthModalVisible(false)}
+        onSignIn={() => {
+          setAuthModalVisible(false);
+          navigation.navigate('Auth');
+        }}
+        title="Sign in to Save Ground"
+        subtitle="Create a free account or sign in to save your favorite turfs and view them anytime."
+      />
     </TouchableOpacity>
   );
 }
@@ -127,6 +163,7 @@ const styles = StyleSheet.create({
   },
   imageWrap: { height: 180, backgroundColor: Colors.interactive },
   image:     { height: '100%' },
+  singleImage: { width: '100%', height: '100%' },
 
   badge: {
     position: 'absolute', top: Spacing[3], left: Spacing[3],
@@ -143,10 +180,15 @@ const styles = StyleSheet.create({
   },
   ratingText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
 
-  heart: {
+  bookmarkBtn: {
     position: 'absolute', bottom: Spacing[3], right: Spacing[3],
     width: 36, height: 36, borderRadius: BorderRadius.full,
-    backgroundColor: 'rgba(0,0,0,0.28)', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.32)', alignItems: 'center', justifyContent: 'center',
+  },
+  bookmarkBtnSaved: {
+    backgroundColor: 'rgba(26, 107, 58, 0.75)',
+    borderWidth: 1,
+    borderColor: '#4ADE80',
   },
   dots: {
     position: 'absolute', bottom: Spacing[3], left: 0, right: 0,
