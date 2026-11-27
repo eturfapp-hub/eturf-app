@@ -5,7 +5,7 @@
 import type { IconName } from '../components/ui/Icon';
 
 export const SUPPORT_PHONE    = '+8809612345678';
-export const SUPPORT_WHATSAPP = 'https://wa.me/8801712345678';
+export const SUPPORT_WHATSAPP = 'https://wa.me/8801322100483';
 export const SUPPORT_HOURS    = '9am – 11pm, every day';
 export const SUPPORT_EMAIL    = 'support@eturf.app';
 
