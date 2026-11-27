@@ -187,8 +187,8 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
       setIsModalOpen(false);
       setSuccessBanner(`Withdrawal request of ${formatCurrency(parsedAmount)} submitted successfully!`);
       setTimeout(() => setSuccessBanner(null), 5000);
-    } catch {
-      setErrorMsg('Could not submit payout request. Please try again.');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not submit payout request. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
