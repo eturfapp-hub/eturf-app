@@ -9,6 +9,7 @@ import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
+import { BookingDetailModal } from '../components/BookingDetailModal';
 
 const BAR_CONTAINER_H = 160;
 
@@ -16,8 +17,9 @@ type Summary = { revenue: number; bookings: number; revenueTrend: number; bookin
 type ChartPoint = { day: string; revenue: number; bookings: number };
 type TopGround = { venueId: string; name: string; coverImage: string; totalRevenue: number; totalBookings: number; avgRating: number };
 
-function fmtDate(iso: string) {
-  const d = new Date(`${iso}T00:00:00`);
+function fmtDate(iso?: string) {
+  if (!iso) return 'N/A';
+  const d = new Date(iso.includes('T') ? iso : `${iso}T00:00:00`);
   if (isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
@@ -30,6 +32,7 @@ export default function OwnerReportsScreen() {
   const [chart, setChart] = useState<ChartPoint[]>([]);
   const [topGrounds, setTopGrounds] = useState<TopGround[]>([]);
   const [transactions, setTransactions] = useState<Booking[]>([]);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [txnPage, setTxnPage] = useState(1);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnLoading, setTxnLoading] = useState(false);
@@ -179,22 +182,28 @@ export default function OwnerReportsScreen() {
           transactions.map((txn, idx) => {
             const paid = txn.paymentStatus === 'paid';
             const itemKey = txn.bookingId ?? (txn as any)._id ?? txn.bookingRef ?? `txn-${idx}`;
+            const amountVal = txn.totalAmount ?? (txn as any).amount ?? 0;
             return (
-              <View key={itemKey} style={styles.txnCard}>
+              <TouchableOpacity
+                key={itemKey}
+                style={styles.txnCard}
+                activeOpacity={0.7}
+                onPress={() => setSelectedBooking(txn)}
+              >
                 <View style={[styles.txnIconBox, { backgroundColor: paid ? Colors.primaryLight : '#FFF7ED' }]}>
                   <Icon name={paid ? 'checkmark-circle' : 'time'} size={18} color={paid ? Colors.primary : '#DD6B20'} />
                 </View>
                 <View style={styles.txnInfo}>
                   <Text style={styles.txnId}>#{txn.bookingRef ?? txn.bookingId ?? (txn as any)._id}</Text>
-                  <Text style={styles.txnVenueTime}>{txn.venueName} · {fmtDate(txn.date)}</Text>
+                  <Text style={styles.txnVenueTime}>{txn.venueName || 'Turf Arena'} · {fmtDate(txn.date)}</Text>
                 </View>
                 <View style={styles.txnRight}>
-                  <Text style={[styles.txnAmount, { color: paid ? Colors.primary : Colors.textPrimary }]}>৳{txn.totalAmount.toLocaleString()}</Text>
+                  <Text style={[styles.txnAmount, { color: paid ? Colors.primary : Colors.textPrimary }]}>৳{amountVal.toLocaleString()}</Text>
                   <View style={[styles.txnBadge, { backgroundColor: paid ? '#E8F5EE' : '#FFF7ED' }]}>
                     <Text style={[styles.txnBadgeText, { color: paid ? '#2D9B5A' : '#DD6B20' }]}>{paid ? 'PAID' : 'UNPAID'}</Text>
                   </View>
                 </View>
-              </View>
+              </TouchableOpacity>
             );
           })
         )}
@@ -205,6 +214,25 @@ export default function OwnerReportsScreen() {
           onLoadMore={loadMoreTxns}
         />
       </ScrollView>
+
+      {/* Booking Detail Modal (Same as Booking History) */}
+      <BookingDetailModal
+        booking={selectedBooking}
+        visible={!!selectedBooking}
+        onClose={() => setSelectedBooking(null)}
+        onStatusUpdated={(updated) => {
+          setTransactions((prev) =>
+            prev.map((t) => {
+              const tId = t.bookingId ?? (t as any)._id;
+              const uId = updated.bookingId ?? (updated as any)._id;
+              return tId === uId ? { ...t, ...updated } : t;
+            })
+          );
+          setSelectedBooking((prev) => (prev ? { ...prev, ...updated } : null));
+          // Refresh report summary to reflect updated revenue/bookings
+          DataService.getReportSummary(period).then(setSummary).catch(() => {});
+        }}
+      />
     </View>
   );
 }

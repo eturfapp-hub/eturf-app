@@ -361,7 +361,7 @@ export const MockDataService = {
   getTopGrounds: () =>
     delay(venues.slice(0, 3).map((v) => ({ venueId: v.venueId, name: v.name, bookings: 42, revenue: 84500 }))),
   getTransactions: (_page = 1) =>
-    delay({ transactions: ownerStats.recent, total: ownerStats.recent.length }),
+    delay({ transactions: bookings, total: bookings.length }),
 
   // ─── Owner — Payouts ──────────────────────────────────────────────────────────
   getPayoutMethods: () => delay([...mockPayoutMethods]),
