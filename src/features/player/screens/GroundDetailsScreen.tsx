@@ -1,8 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Dimensions, Share, Linking, Platform, useWindowDimensions,
+  View,
+  Text,
+  Image,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  Share,
+  Linking,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -10,19 +20,18 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
-import { Chip } from '../../../components/ui/Chip';
 import { Avatar } from '../../../components/ui/Avatar';
 import { RatingStars } from '../../../components/ui/RatingStars';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
+import { AuthGateModal } from '../../../components/shared/AuthGateModal';
 import { DataService } from '../../../services/data.service';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
+import { useAuthStore } from '../../../store/authStore';
 import type { Venue, Pitch, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
 import { AMENITY_LABELS, formatAddress } from '../../../constants';
 
 type Props = PlayerHomeScreenProps<'GroundDetails'>;
-
-const { width } = Dimensions.get('window');
 
 const normalizeAmenityKey = (a: string) =>
   a.toLowerCase().trim().replace(/[\s-]+/g, '_');
@@ -69,14 +78,19 @@ function haversineKm(a: { latitude: number; longitude: number }, b: { latitude: 
   return 2 * 6371 * Math.asin(Math.sqrt(s));
 }
 
-// Rough ETA from straight-line distance — no Directions API wired up, so this assumes
-// a ~20km/h average city driving speed (Dhaka traffic) rather than showing a fake fixed value.
 function estimateTravelEta(distanceKm: number) {
   const minutes = Math.max(1, Math.round((distanceKm / 20) * 60));
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return `${minutes} mins`;
   const hours = Math.floor(minutes / 60);
   const remMin = minutes % 60;
   return remMin > 0 ? `${hours}h ${remMin}m` : `${hours}h`;
+}
+
+function formatSlotTime(startTime: string): string {
+  const h = parseInt(startTime.split(':')[0], 10);
+  const hour12 = h > 12 ? h - 12 : h === 0 ? 12 : h;
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  return `${hour12}:00 ${ampm}`;
 }
 
 const REVIEWS_PAGE_SIZE = 4;
@@ -97,6 +111,7 @@ function next7Days() {
 export default function GroundDetailsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
+  const { isLoggedIn } = useAuthStore();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [pitches, setPitches] = useState<Pitch[]>([]);
   const [selectedPitchId, setSelectedPitchId] = useState<string | null>(null);
@@ -107,42 +122,24 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const [activeImg, setActiveImg] = useState(0);
   const [dateIdx, setDateIdx] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
-  const [timeFilter, setTimeFilter] = useState<'all' | 'morning' | 'afternoon' | 'evening'>('all');
   const [fav, setFav] = useState(false);
+  const [authModalVisible, setAuthModalVisible] = useState(false);
   const [slotOverrides, setSlotOverrides] = useState<Record<string, SlotStatus>>({});
   const [distanceKm, setDistanceKm] = useState<number | null>(null);
+
+  // Auto-scroll gallery refs
+  const galleryScrollRef = useRef<ScrollView>(null);
+  const isUserInteractingRef = useRef(false);
+  const activeImgRef = useRef(0);
 
   const dates = useMemo(next7Days, []);
   const dateStr = dates[dateIdx]?.iso ?? dates[0].iso;
 
-  // Responsive slot layout: 3 columns on standard/larger devices, 2 on narrow devices, filling 100% width
+  // Responsive slot layout: 3 columns with balanced gap
   const contentWidth = windowWidth - Spacing[5] * 2;
   const numColumns = contentWidth < 320 ? 2 : 3;
-  const slotGap = 10;
+  const slotGap = 8;
   const slotWidth = Math.floor((contentWidth - (numColumns - 1) * slotGap) / numColumns);
-
-  // Time segment slot counts & filter
-  const slotCounts = useMemo(() => ({
-    all: slots.length,
-    morning: slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) < 12).length,
-    afternoon: slots.filter((s) => {
-      const h = parseInt(s.startTime.split(':')[0], 10);
-      return h >= 12 && h < 17;
-    }).length,
-    evening: slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) >= 17).length,
-  }), [slots]);
-
-  const filteredSlots = useMemo(() => {
-    if (timeFilter === 'morning') return slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) < 12);
-    if (timeFilter === 'afternoon') {
-      return slots.filter((s) => {
-        const h = parseInt(s.startTime.split(':')[0], 10);
-        return h >= 12 && h < 17;
-      });
-    }
-    if (timeFilter === 'evening') return slots.filter((s) => parseInt(s.startTime.split(':')[0], 10) >= 17);
-    return slots;
-  }, [slots, timeFilter]);
 
   useEffect(() => {
     DataService.getVenue(route.params.venueId)
@@ -173,7 +170,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
       .finally(() => setLoadingMoreReviews(false));
   };
 
-  // Re-fetch slots whenever the player switches pitch (each pitch has its own slot grid/pricing) or date.
+  // Re-fetch slots whenever pitch or date changes
   useEffect(() => {
     if (!venue || !selectedPitchId) return;
     DataService.getSlots(venue.venueId, selectedPitchId, dateStr)
@@ -181,9 +178,11 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
       .catch(() => {});
   }, [venue?.venueId, selectedPitchId, dateStr]);
 
+  // Automatically select the first genuinely available slot
   useEffect(() => {
-    setSelectedSlot(slots.find((s) => s.status === 'available')?.slotId ?? slots[0]?.slotId ?? null);
-  }, [slots]);
+    const firstAvailable = slots.find((s) => (slotOverrides[s.slotId] ?? s.status) === 'available');
+    setSelectedSlot(firstAvailable ? firstAvailable.slotId : null);
+  }, [slots, slotOverrides]);
 
   useEffect(() => {
     if (!venue) return;
@@ -197,8 +196,6 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
     };
   }, [venue?.venueId]);
 
-  // Distance uses the device's current location — the backend only computes distanceKm
-  // when lat/lng query params are sent, which this screen doesn't have a reason to plumb through.
   useEffect(() => {
     if (!venue) return;
     (async () => {
@@ -211,10 +208,38 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
         const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         setDistanceKm(haversineKm({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }, venue.location));
       } catch {
-        // Simulator / GPS unavailable — just hide the distance row below.
+        // Location optional
       }
     })();
   }, [venue?.venueId]);
+
+  const galleryImages = (venue?.gallery && venue.gallery.length > 0)
+    ? venue.gallery
+    : (venue?.images && venue.images.length > 0)
+      ? venue.images
+      : ['https://images.unsplash.com/photo-1529900240041-dd2a1c676f18?auto=format&fit=crop&w=800&q=80'];
+
+  // Keep activeImgRef in sync
+  useEffect(() => {
+    activeImgRef.current = activeImg;
+  }, [activeImg]);
+
+  // Gallery Auto-Scroll Engine
+  useEffect(() => {
+    if (galleryImages.length <= 1) return;
+
+    const interval = setInterval(() => {
+      if (isUserInteractingRef.current) return;
+      const nextIndex = (activeImgRef.current + 1) % galleryImages.length;
+      galleryScrollRef.current?.scrollTo({
+        x: nextIndex * windowWidth,
+        animated: true,
+      });
+      setActiveImg(nextIndex);
+    }, 3800);
+
+    return () => clearInterval(interval);
+  }, [galleryImages.length, windowWidth]);
 
   if (!venue) {
     return (
@@ -224,20 +249,25 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
     );
   }
 
-  const selectedPitch = pitches.find((p) => p.pitchId === selectedPitchId);
-  const dayRate = selectedPitch?.defaultDayRate ?? venue.dayRate;
-  const nightRate = selectedPitch?.defaultNightRate ?? venue.nightRate;
+  const selectedPitch = pitches.find((p) => p.pitchId === selectedPitchId) ?? pitches[0];
   const chosen = slots.find((s) => s.slotId === selectedSlot);
+  const chosenStatus = chosen ? (slotOverrides[chosen.slotId] ?? chosen.status) : null;
+  const isChosenAvailable = chosenStatus === 'available';
 
   const onShare = () => {
     const shareUrl = `https://eturf.app/v/${venue.venueId}`;
     Share.share({
       message: `Check out ${venue.name} on Eturf — ${venue.address}. Book your slot now! ⚽\n${shareUrl}`,
-      url: shareUrl, // iOS-only: shows a rich link preview alongside the message
+      url: shareUrl,
     }).catch(() => {});
   };
 
   const toggleFavorite = () => {
+    if (!isLoggedIn) {
+      setAuthModalVisible(true);
+      return;
+    }
+
     const next = !fav;
     setFav(next);
     (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
@@ -256,189 +286,211 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
       Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`).catch(() => {}),
     );
   };
+
   const openDirections = () =>
     Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`).catch(() => {});
 
+  const availableSlotsCount = slots.filter((s) => (slotOverrides[s.slotId] ?? s.status) === 'available').length;
+
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
-        {/* ── Image carousel ── */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 110 }}>
+        {/* ── Redesigned Gallery Header with Auto-Scroll ── */}
         <View style={styles.gallery}>
           <ScrollView
-            horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(e) => setActiveImg(Math.round(e.nativeEvent.contentOffset.x / width))}
+            ref={galleryScrollRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onScrollBeginDrag={() => {
+              isUserInteractingRef.current = true;
+            }}
+            onScrollEndDrag={() => {
+              setTimeout(() => {
+                isUserInteractingRef.current = false;
+              }, 2000);
+            }}
+            onMomentumScrollEnd={(e) => {
+              const idx = Math.round(e.nativeEvent.contentOffset.x / windowWidth);
+              setActiveImg(idx);
+              setTimeout(() => {
+                isUserInteractingRef.current = false;
+              }, 1500);
+            }}
           >
-            {(venue.gallery ?? venue.images ?? []).map((uri, i) => (
-              <Image key={i} source={{ uri }} style={styles.galleryImg} />
+            {galleryImages.map((uri, i) => (
+              <Image key={i} source={{ uri }} style={[styles.galleryImg, { width: windowWidth }]} resizeMode="cover" />
             ))}
           </ScrollView>
 
+          {/* Gradients for text & button clarity */}
+          <LinearGradient
+            colors={['rgba(0,0,0,0.55)', 'transparent']}
+            style={[styles.galleryTopGradient, { height: insets.top + 60 }]}
+            pointerEvents="none"
+          />
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.6)']}
+            style={styles.galleryBottomGradient}
+            pointerEvents="none"
+          />
+
+          {/* Top navigation actions */}
           <View style={[styles.galleryTop, { top: insets.top + Spacing[2] }]}>
-            <TouchableOpacity style={styles.circleBtn} onPress={() => navigation.goBack()}>
+            <TouchableOpacity style={styles.circleBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
               <Icon name="arrow-back" size={22} color={Colors.white} />
             </TouchableOpacity>
             <View style={styles.galleryActions}>
-              <TouchableOpacity style={styles.circleBtn} onPress={onShare}><Icon name="share-social-outline" size={20} color={Colors.white} /></TouchableOpacity>
-              <TouchableOpacity style={styles.circleBtn} onPress={toggleFavorite}>
-                <Icon name={fav ? 'heart' : 'heart-outline'} size={20} color={fav ? Colors.error : Colors.white} />
+              <TouchableOpacity style={styles.circleBtn} onPress={onShare} activeOpacity={0.8}>
+                <Icon name="share-social-outline" size={20} color={Colors.white} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.circleBtn, fav && styles.circleBtnSaved]}
+                onPress={toggleFavorite}
+                activeOpacity={0.8}
+              >
+                <Icon
+                  name={fav ? 'bookmark' : 'bookmark-outline'}
+                  size={20}
+                  color={fav ? '#4ADE80' : Colors.white}
+                />
               </TouchableOpacity>
             </View>
           </View>
 
-          <View style={styles.counter}>
-            <Icon name="camera-outline" size={13} color={Colors.white} />
-            <Text style={styles.counterText}>{activeImg + 1}/{(venue.gallery ?? venue.images ?? []).length}</Text>
+          {/* Bottom Bar: Animated Dots & Photo Counter */}
+          <View style={styles.galleryBottomBar}>
+            {galleryImages.length > 1 && (
+              <View style={styles.dotsRow}>
+                {galleryImages.map((_, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      styles.dotIndicator,
+                      i === activeImg ? styles.dotIndicatorActive : styles.dotIndicatorInactive,
+                    ]}
+                  />
+                ))}
+              </View>
+            )}
+            <View style={styles.counter}>
+              <Icon name="camera-outline" size={12} color={Colors.white} />
+              <Text style={styles.counterText}>
+                {activeImg + 1}/{galleryImages.length}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* ── Body ── */}
+        {/* ── Content Body ── */}
         <View style={styles.body}>
+          {/* Ground Name & Quick Stats */}
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{venue.name}</Text>
-            <View style={styles.ratingCol}>
-              <View style={styles.ratingPill}>
-                <Icon name="star" size={13} color={Colors.success} />
-                <Text style={styles.ratingText}>{venue.avgRating.toFixed(1)}</Text>
-              </View>
-              <Text style={styles.reviewsText}>({venue.totalReviews}+ Reviews)</Text>
+            <View style={{ flex: 1, marginRight: Spacing[2] }}>
+              <Text style={styles.title}>{venue.name}</Text>
+              {pitches.length === 1 && (
+                <Text style={styles.pitchSubtitle}>
+                  {pitches[0].name} · {pitches[0].type} · {pitches[0].surface}
+                </Text>
+              )}
+            </View>
+            <View style={styles.ratingBadge}>
+              <Icon name="star" size={14} color="#F59E0B" />
+              <Text style={styles.ratingText}>{venue.avgRating.toFixed(1)}</Text>
+              <Text style={styles.reviewsCount}>({venue.totalReviews})</Text>
             </View>
           </View>
 
-          <View style={styles.locRow}>
+          {/* Location & Real-time ETA */}
+          <TouchableOpacity style={styles.locRow} onPress={openMaps} activeOpacity={0.7}>
             <Icon name="location-outline" size={16} color={Colors.primary} />
-            <Text style={styles.locLink}>{formatAddress(venue.address)}</Text>
-          </View>
-          {distanceKm !== null && (
-            <Text style={styles.distance}>
-              {distanceKm > 1000 ? `${Math.round(distanceKm).toLocaleString()} km away` : `${distanceKm.toFixed(1)} km away`}
+            <Text style={styles.locText} numberOfLines={1}>
+              {formatAddress(venue.address)}
             </Text>
+            {distanceKm !== null && (
+              <View style={styles.etaPill}>
+                <Text style={styles.etaText}>
+                  {distanceKm > 500 ? `${Math.round(distanceKm)} km` : `${estimateTravelEta(distanceKm)}`}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          {/* ── Core Booking Flow ── */}
+
+          {/* Pitch Selection (Rendered when ground has multiple pitches) */}
+          {pitches.length > 1 && (
+            <View style={styles.pitchSection}>
+              <SectionLabel style={styles.sectionTitle}>Select Pitch</SectionLabel>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pitchRow}>
+                {pitches.map((p) => {
+                  const sel = p.pitchId === selectedPitchId;
+                  return (
+                    <TouchableOpacity
+                      key={p.pitchId}
+                      onPress={() => setSelectedPitchId(p.pitchId)}
+                      style={[styles.pitchCard, sel && styles.pitchCardSel]}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.pitchName, sel && styles.textWhite]}>{p.name}</Text>
+                      <Text style={[styles.pitchMeta, sel && styles.textWhite70]}>
+                        {p.type} · {p.surface}
+                      </Text>
+                      <Text style={[styles.pitchPriceTag, sel && styles.textWhite]}>
+                        From ৳{p.defaultDayRate.toLocaleString()}/hr
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
           )}
 
-          {/* Amenities */}
-          <SectionLabel style={styles.section}>Amenities</SectionLabel>
-          <View style={styles.amenities}>
-            {venue.amenities.map((a) => (
-              <View key={a} style={styles.amenity}>
-                <View style={styles.amenityIcon}>
-                  <Icon name={amenityIcon(a)} size={20} color={Colors.primary} />
-                </View>
-                <Text style={styles.amenityLabel} numberOfLines={2}>{amenityLabel(a)}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Pitch picker */}
-          <SectionLabel style={styles.section}>Select Pitch</SectionLabel>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pitchRow}>
-            {pitches.map((p) => {
-              const sel = p.pitchId === selectedPitchId;
-              return (
-                <TouchableOpacity
-                  key={p.pitchId}
-                  onPress={() => setSelectedPitchId(p.pitchId)}
-                  style={[styles.pitchCard, sel && styles.pitchCardSel]}
-                >
-                  <Text style={[styles.pitchName, sel && styles.dateTextSel]}>{p.name}</Text>
-                  <Text style={[styles.pitchType, sel && styles.dateTextSel]}>{p.type} · {p.surface}</Text>
-                  <View style={styles.pitchRatesRow}>
-                    <Text style={[styles.pitchRateDay, sel && styles.dateTextSel]}>☀️ ৳{p.defaultDayRate.toLocaleString()}</Text>
-                    <Text style={[styles.pitchRateSep, sel && styles.dateTextSel]}>·</Text>
-                    <Text style={[styles.pitchRateNight, sel && styles.dateTextSel]}>🌙 ৳{p.defaultNightRate.toLocaleString()}</Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          {/* Date picker */}
+          {/* Date Selector */}
           <View style={styles.sectionHeaderRow}>
-            <SectionLabel>Select Date</SectionLabel>
-            <View style={styles.monthBtn}>
-              <Text style={styles.monthText}>{new Date(dateStr).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</Text>
-            </View>
+            <SectionLabel style={styles.sectionTitle}>Select Date</SectionLabel>
+            <Text style={styles.monthLabel}>
+              {new Date(dateStr).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+            </Text>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dateRow}>
             {dates.map((d, i) => {
               const sel = i === dateIdx;
               return (
-                <TouchableOpacity key={i} onPress={() => setDateIdx(i)} style={[styles.dateCard, sel && styles.dateCardSel]}>
-                  <Text style={[styles.dateLabel, sel && styles.dateTextSel]}>{i === 0 ? 'Today' : d.day}</Text>
-                  <Text style={[styles.dateNum, sel && styles.dateTextSel]}>{d.date}</Text>
-                  <Text style={[styles.dateDay, sel && styles.dateTextSel]}>{d.month}</Text>
+                <TouchableOpacity
+                  key={i}
+                  onPress={() => setDateIdx(i)}
+                  style={[styles.dateCard, sel && styles.dateCardSel]}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.dateDay, sel && styles.textWhite70]}>{i === 0 ? 'Today' : d.day}</Text>
+                  <Text style={[styles.dateNum, sel && styles.textWhite]}>{d.date}</Text>
+                  <Text style={[styles.dateMonth, sel && styles.textWhite70]}>{d.month}</Text>
                 </TouchableOpacity>
               );
             })}
           </ScrollView>
 
-          {/* Day & Night Rate Comparison Banner */}
-          <View style={styles.rateCard}>
-            <View style={styles.rateCol}>
-              <View style={styles.rateBadgeDay}>
-                <Text style={styles.rateBadgeDayText}>☀️ DAY (LIGHT)</Text>
-              </View>
-              <Text style={styles.ratePrice}>৳{dayRate.toLocaleString()}<Text style={styles.ratePriceUnit}>/hr</Text></Text>
-              <Text style={styles.rateTimeWindow}>6:00 AM – 6:00 PM</Text>
-            </View>
-            <View style={styles.rateColDivider} />
-            <View style={styles.rateCol}>
-              <View style={styles.rateBadgeNight}>
-                <Text style={styles.rateBadgeNightText}>🌙 NIGHT (FLOODLIGHTS)</Text>
-              </View>
-              <Text style={styles.ratePrice}>৳{nightRate.toLocaleString()}<Text style={styles.ratePriceUnit}>/hr</Text></Text>
-              <Text style={styles.rateTimeWindow}>6:00 PM – 12:00 AM</Text>
-            </View>
-          </View>
-
-          {/* Slots */}
+          {/* Slots Header */}
           <View style={styles.sectionHeaderRow}>
-            <SectionLabel>Available Slots</SectionLabel>
-            <Text style={styles.slotSummaryText}>
-              {slots.filter((s) => (slotOverrides[s.slotId] ?? s.status) === 'available').length} free
-            </Text>
+            <SectionLabel style={styles.sectionTitle}>Available Slots</SectionLabel>
+            <View style={styles.slotCountBadge}>
+              <View style={[styles.dot, { backgroundColor: availableSlotsCount > 0 ? Colors.success : Colors.error }]} />
+              <Text style={styles.slotSummaryText}>
+                {availableSlotsCount} {availableSlotsCount === 1 ? 'slot' : 'slots'} available
+              </Text>
+            </View>
           </View>
 
-          {/* Time of day tabs */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.timeTabs}>
-            <Chip
-              label={`All (${slotCounts.all})`}
-              active={timeFilter === 'all'}
-              onPress={() => setTimeFilter('all')}
-              style={styles.timeTab}
-            />
-            {slotCounts.morning > 0 && (
-              <Chip
-                label={`Morning (${slotCounts.morning})`}
-                active={timeFilter === 'morning'}
-                onPress={() => setTimeFilter('morning')}
-                style={styles.timeTab}
-              />
-            )}
-            {slotCounts.afternoon > 0 && (
-              <Chip
-                label={`Afternoon (${slotCounts.afternoon})`}
-                active={timeFilter === 'afternoon'}
-                onPress={() => setTimeFilter('afternoon')}
-                style={styles.timeTab}
-              />
-            )}
-            {slotCounts.evening > 0 && (
-              <Chip
-                label={`Evening (${slotCounts.evening})`}
-                active={timeFilter === 'evening'}
-                onPress={() => setTimeFilter('evening')}
-                style={styles.timeTab}
-              />
-            )}
-          </ScrollView>
-
+          {/* Direct Chronological Slot Matrix (No Segment Filter Friction) */}
           <View style={[styles.slotGrid, { gap: slotGap }]}>
-            {filteredSlots.map((s) => {
+            {slots.map((s) => {
               const liveStatus = slotOverrides[s.slotId] ?? s.status;
               const booked = liveStatus === 'booked' || liveStatus === 'reserved';
               const sel = s.slotId === selectedSlot;
               const h = parseInt(s.startTime.split(':')[0], 10);
-              const label = `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'PM' : 'AM'}`;
               const isNight = h >= 18;
+
               return (
                 <TouchableOpacity
                   key={s.slotId}
@@ -450,21 +502,25 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                     { width: slotWidth },
                     booked && styles.slotBooked,
                     sel && styles.slotSel,
-                    !booked && !sel && (isNight ? styles.slotAvailNight : styles.slotAvailDay),
+                    !booked && !sel && styles.slotAvail,
                   ]}
                 >
-                  {sel && (
-                    <View style={styles.slotCheck}>
-                      <Icon name="checkmark" size={10} color={Colors.white} />
-                    </View>
-                  )}
-                  <View style={[styles.slotTierPill, isNight ? styles.slotTierNight : styles.slotTierDay, sel && styles.slotTierSel]}>
-                    <Text style={[styles.slotTierText, isNight ? styles.slotTierTextNight : styles.slotTierTextDay, sel && styles.dateTextSel]}>
-                      {isNight ? '🌙 Night' : '☀️ Day'}
+                  <View style={styles.slotTimeRow}>
+                    <Text style={[styles.slotTime, booked && styles.slotTextMuted, sel && styles.textWhite]}>
+                      {formatSlotTime(s.startTime)}
                     </Text>
+                    {isNight && !booked && (
+                      <Icon name="moon" size={11} color={sel ? Colors.white : Colors.interactive} />
+                    )}
                   </View>
-                  <Text style={[styles.slotTime, booked && styles.slotMuted, sel && styles.slotTimeSel]}>{label}</Text>
-                  <Text style={[styles.slotPrice, booked && styles.slotMuted, sel && styles.slotPriceSel, !booked && !sel && (isNight ? styles.slotPriceNight : styles.slotPriceDay)]}>
+                  <Text
+                    style={[
+                      styles.slotPrice,
+                      booked && styles.slotTextMuted,
+                      sel && styles.textWhite70,
+                      !booked && !sel && styles.slotPriceActive,
+                    ]}
+                  >
                     {booked ? 'Booked' : `৳${s.price.toLocaleString()}`}
                   </Text>
                 </TouchableOpacity>
@@ -472,81 +528,85 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             })}
           </View>
 
-          {filteredSlots.length === 0 && (
+          {slots.length === 0 && (
             <View style={styles.emptySlots}>
-              <Text style={styles.emptySlotsText}>No slots match this time category.</Text>
+              <Icon name="calendar-outline" size={24} color={Colors.textTertiary} />
+              <Text style={styles.emptySlotsText}>No slots available for this date. Please choose another date.</Text>
             </View>
           )}
 
-          <View style={styles.legend}>
-            <Legend color={Colors.interactive} label="Booked" filled />
-            <Legend color={Colors.primary} label="Available" />
-            <Legend color={Colors.primary} label="Selected" filled />
-          </View>
-
-          <View style={styles.rateLegendBar}>
-            <Text style={styles.rateLegendText}>
-              <Text style={{ fontFamily: Typography.Fonts.bodyBold, color: '#B45309' }}>☀️ Day Rate: </Text>৳{dayRate.toLocaleString()}/hr (before 6 PM)
-              {'  •  '}
-              <Text style={{ fontFamily: Typography.Fonts.bodyBold, color: '#4338CA' }}>🌙 Night Rate: </Text>৳{nightRate.toLocaleString()}/hr (6 PM onwards)
-            </Text>
-          </View>
-
-          {/* Location */}
-          <SectionLabel style={styles.section}>Location</SectionLabel>
-          <TouchableOpacity activeOpacity={0.85} onPress={openMaps} style={styles.map}>
-            <Icon name="location" size={26} color={Colors.primary} style={{ marginBottom: Spacing[2] }} />
-            <View style={styles.mapBtn}>
-              <Icon name="map-outline" size={16} color={Colors.primary} />
-              <Text style={styles.mapBtnText}>Open in Google Maps</Text>
-            </View>
-          </TouchableOpacity>
-          <View style={styles.dirRow}>
-            {distanceKm !== null ? (
-              <View style={styles.dirLeft}>
-                <Icon name="car-outline" size={15} color={Colors.textSecondary} />
-                <Text style={styles.dirText}>
-                  {distanceKm > 500
-                    ? `${Math.round(distanceKm).toLocaleString()} km from current location`
-                    : `~${estimateTravelEta(distanceKm)} from current location`}
-                </Text>
+          {/* ── Amenities ── */}
+          <SectionLabel style={styles.sectionTitleSpaced}>Facilities & Amenities</SectionLabel>
+          <View style={styles.amenitiesWrap}>
+            {venue.amenities.map((a) => (
+              <View key={a} style={styles.amenityChip}>
+                <Icon name={amenityIcon(a)} size={16} color={Colors.primary} />
+                <Text style={styles.amenityChipText}>{amenityLabel(a)}</Text>
               </View>
-            ) : (
-              <View />
-            )}
-            <TouchableOpacity onPress={openDirections} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Text style={styles.dirLink}>Get Directions</Text>
-            </TouchableOpacity>
+            ))}
           </View>
 
-          {/* Reviews */}
+          {/* ── Location & Navigation Card ── */}
+          <SectionLabel style={styles.sectionTitleSpaced}>Location & Directions</SectionLabel>
+          <View style={styles.locationCard}>
+            <View style={styles.locCardTop}>
+              <View style={styles.locPinIcon}>
+                <Icon name="location" size={20} color={Colors.primary} />
+              </View>
+              <View style={{ flex: 1, marginLeft: Spacing[3] }}>
+                <Text style={styles.locCardTitle}>{venue.name}</Text>
+                <Text style={styles.locCardAddress}>{formatAddress(venue.address)}</Text>
+                {distanceKm !== null && (
+                  <Text style={styles.locCardMeta}>
+                    🚗 ~{estimateTravelEta(distanceKm)} away ({distanceKm.toFixed(1)} km)
+                  </Text>
+                )}
+              </View>
+            </View>
+            <View style={styles.locCardActions}>
+              <TouchableOpacity style={styles.locActionBtn} onPress={openMaps} activeOpacity={0.8}>
+                <Icon name="map-outline" size={16} color={Colors.primary} />
+                <Text style={styles.locActionBtnText}>View on Map</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.locActionBtn, styles.locActionPrimary]} onPress={openDirections} activeOpacity={0.8}>
+                <Icon name="navigate-outline" size={16} color={Colors.white} />
+                <Text style={styles.locActionPrimaryText}>Get Directions</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* ── Player Reviews ── */}
           <View style={styles.sectionHeaderRow}>
-            <SectionLabel>Reviews ({venue.totalReviews})</SectionLabel>
-            <View style={styles.reviewScore}>
-              <Icon name="star" size={14} color="#F5A623" />
+            <SectionLabel style={styles.sectionTitle}>Reviews ({venue.totalReviews})</SectionLabel>
+            <View style={styles.reviewScoreBadge}>
+              <Icon name="star" size={14} color="#F59E0B" />
               <Text style={styles.reviewScoreText}>{venue.avgRating.toFixed(1)}</Text>
             </View>
           </View>
+
           {venueReviews.length === 0 ? (
             <View style={styles.noReviews}>
-              <Icon name="chatbubble-ellipses-outline" size={22} color={Colors.textTertiary} />
-              <Text style={styles.noReviewsText}>No reviews yet — be the first to play and rate.</Text>
+              <Icon name="chatbubble-ellipses-outline" size={20} color={Colors.textTertiary} />
+              <Text style={styles.noReviewsText}>No reviews yet — be the first to play and rate!</Text>
             </View>
           ) : (
             venueReviews.map((r) => (
               <View key={r.reviewId} style={styles.reviewCard}>
                 <View style={styles.reviewHead}>
-                  <Avatar name={r.playerName} size={40} />
-                  <View style={{ flex: 1, marginLeft: Spacing[3] }}>
+                  <Avatar name={r.playerName} size={36} />
+                  <View style={{ flex: 1, marginLeft: Spacing[2.5] }}>
                     <Text style={styles.reviewName}>{r.playerName}</Text>
-                    <Text style={styles.reviewMeta}>{r.matchType} · {r.matchDate}</Text>
+                    <Text style={styles.reviewMeta}>
+                      {r.matchType} · {r.matchDate}
+                    </Text>
                   </View>
-                  <RatingStars value={r.overallRating} size={13} />
+                  <RatingStars value={r.overallRating} size={12} />
                 </View>
                 <Text style={styles.reviewComment}>{r.comment}</Text>
               </View>
             ))
           )}
+
           {venueReviews.length < venue.totalReviews && (
             <Button
               label={loadingMoreReviews ? 'Loading…' : 'See More Reviews'}
@@ -560,198 +620,607 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
         </View>
       </ScrollView>
 
-      {/* ── Sticky book bar ── */}
-      <View style={[styles.bookBar, { paddingBottom: Math.max(insets.bottom - Spacing[4], Spacing[3]) }]}>
-        <View>
-          <Text style={styles.totalLabel}>Total Price</Text>
-          <Text style={styles.totalPrice}>৳{(chosen?.price ?? selectedPitch?.defaultDayRate ?? venue.dayRate).toLocaleString()}<Text style={styles.totalUnit}> /1 hour</Text></Text>
+      {/* ── Smart Sticky Booking Footer ── */}
+      <View style={[styles.bookBar, { paddingBottom: Math.max(insets.bottom, Spacing[3]) }]}>
+        <View style={styles.bookBarPriceCol}>
+          <Text style={styles.totalLabel}>
+            {isChosenAvailable ? 'Selected Slot' : 'Standard Rate'}
+          </Text>
+          <View style={styles.priceRow}>
+            <Text style={styles.totalPrice}>
+              ৳{(chosen?.price ?? selectedPitch?.defaultDayRate ?? venue.dayRate).toLocaleString()}
+            </Text>
+            <Text style={styles.totalUnit}>
+              {chosen ? ` / ${formatSlotTime(chosen.startTime)}` : ' / hour'}
+            </Text>
+          </View>
         </View>
         <Button
-          label="Book Now"
-          onPress={() => navigation.navigate('BookingCheckout', {
-            venueId: venue.venueId,
-            pitchId: selectedPitchId ?? '',
-            slotId: chosen?.slotId ?? slots[0]?.slotId ?? '',
-            date: dateStr,
-          })}
+          label={isChosenAvailable ? 'Book Slot' : 'Select a Slot'}
+          disabled={!isChosenAvailable}
+          onPress={() => {
+            if (!chosen || !isChosenAvailable) return;
+            navigation.navigate('BookingCheckout', {
+              venueId: venue.venueId,
+              pitchId: selectedPitchId ?? pitches[0]?.pitchId ?? '',
+              slotId: chosen.slotId,
+              date: dateStr,
+            });
+          }}
           fullWidth={false}
           size="lg"
-          rightIcon={<Icon name="arrow-forward" size={18} color={Colors.white} />}
+          style={styles.bookBtn}
+          rightIcon={isChosenAvailable ? <Icon name="arrow-forward" size={18} color={Colors.white} /> : undefined}
         />
       </View>
+
+      {/* ── Sign-in Modal for Guest Players ── */}
+      <AuthGateModal
+        visible={authModalVisible}
+        onClose={() => setAuthModalVisible(false)}
+        onSignIn={() => {
+          setAuthModalVisible(false);
+          (navigation as any).navigate('Auth');
+        }}
+        title="Sign in to Save Ground"
+        subtitle="Create a free account or sign in to save this ground to your favorites and view it anytime."
+      />
     </View>
   );
 }
-
-function Legend({ color, label, filled }: { color: string; label: string; filled?: boolean }) {
-  return (
-    <View style={styles.legendItem}>
-      <View style={[styles.legendDot, { borderColor: color, backgroundColor: filled ? color : 'transparent' }]} />
-      <Text style={styles.legendText}>{label}</Text>
-    </View>
-  );
-}
-
-const AMENITY_W = (width - Spacing[5] * 2 - Spacing[4] * 3) / 4;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.pageBg },
-
-  gallery: { height: 280, backgroundColor: Colors.interactive },
-  galleryImg: { width, height: 280 },
-  galleryTop: { position: 'absolute', left: Spacing[4], right: Spacing[4], flexDirection: 'row', justifyContent: 'space-between' },
-  galleryActions: { flexDirection: 'row', gap: Spacing[2] },
-  circleBtn: { width: 40, height: 40, borderRadius: BorderRadius.full, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
-  counter: { position: 'absolute', bottom: Spacing[10], right: Spacing[4], flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: BorderRadius.md, paddingHorizontal: Spacing[2.5], paddingVertical: Spacing[1] },
-  counterText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.xs, color: Colors.white },
-
-  body: { backgroundColor: Colors.pageBg, borderTopLeftRadius: BorderRadius['3xl'], borderTopRightRadius: BorderRadius['3xl'], marginTop: -24, paddingTop: Spacing[6], paddingHorizontal: Spacing[5] },
-
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  title: { flex: 1, fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['3xl'], color: Colors.textPrimary, letterSpacing: -0.8, marginRight: Spacing[3] },
-  ratingCol: { alignItems: 'flex-end' },
-  ratingPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: Colors.successLight, borderRadius: BorderRadius.md, paddingHorizontal: Spacing[2.5], paddingVertical: Spacing[1] },
-  ratingText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.success },
-  reviewsText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 4 },
-
-  locRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: Spacing[3] },
-  locLink: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary, textDecorationLine: 'underline' },
-  distance: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary, marginTop: 2, marginLeft: 20 },
-
-  section: { marginTop: Spacing[7], marginBottom: Spacing[4] },
-  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing[7], marginBottom: Spacing[4] },
-  monthBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  monthText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
-
-  amenities: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing[4] },
-  amenity: { alignItems: 'center', width: AMENITY_W },
-  amenityIcon: { width: 56, height: 56, borderRadius: BorderRadius.full, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing[2] },
-  amenityLabel: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textSecondary, textAlign: 'center' },
-
-  pitchRow: { gap: Spacing[3], paddingRight: Spacing[4] },
-  pitchCard: { minWidth: 130, paddingVertical: Spacing[3], paddingHorizontal: Spacing[4], borderRadius: BorderRadius.lg, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.borderLight },
-  pitchCardSel: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  pitchName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
-  pitchType: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 2, textTransform: 'capitalize' },
-  pitchPrice: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary, marginTop: Spacing[2] },
-  pitchRatesRow: { flexDirection: 'row', alignItems: 'center', marginTop: Spacing[1.5], gap: 3 },
-  pitchRateDay: { fontFamily: Typography.Fonts.bodyBold, fontSize: 11, color: '#D97706' },
-  pitchRateSep: { fontSize: 9, color: Colors.textTertiary },
-  pitchRateNight: { fontFamily: Typography.Fonts.bodyBold, fontSize: 11, color: '#4F46E5' },
-
-  rateCard: {
-    flexDirection: 'row',
-    backgroundColor: Colors.card,
-    borderRadius: BorderRadius.xl,
-    padding: Spacing[3],
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-    marginTop: Spacing[4],
-    marginBottom: Spacing[2],
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.pageBg,
   },
-  rateCol: { flex: 1, alignItems: 'center' },
-  rateColDivider: { width: 1, backgroundColor: Colors.borderLight, marginHorizontal: Spacing[2] },
-  rateBadgeDay: { backgroundColor: '#FEF3C7', paddingHorizontal: Spacing[2.5], paddingVertical: 2, borderRadius: BorderRadius.full, marginBottom: 4 },
-  rateBadgeDayText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: '#92400E' },
-  rateBadgeNight: { backgroundColor: '#EDE9FE', paddingHorizontal: Spacing[2.5], paddingVertical: 2, borderRadius: BorderRadius.full, marginBottom: 4 },
-  rateBadgeNightText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: '#4338CA' },
-  ratePrice: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
-  ratePriceUnit: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 10, color: Colors.textTertiary },
-  rateTimeWindow: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
 
-  dateRow: { gap: Spacing[2], paddingRight: Spacing[4] },
-  dateCard: { width: 64, paddingVertical: Spacing[3], borderRadius: BorderRadius.lg, backgroundColor: Colors.card, alignItems: 'center', borderWidth: 1, borderColor: Colors.borderLight },
-  dateCardSel: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  dateLabel: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 10, color: Colors.textTertiary, letterSpacing: 0.5 },
-  dateNum: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.xl, color: Colors.textPrimary, marginVertical: 2 },
-  dateDay: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 11, color: Colors.textTertiary },
-  dateTextSel: { color: Colors.white },
-
-  timeTabs: { paddingBottom: Spacing[3], paddingRight: Spacing[4] },
-  timeTab: { marginRight: Spacing[2] },
-  slotGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  slot: {
-    paddingVertical: Spacing[2],
-    paddingHorizontal: Spacing[1.5],
-    borderRadius: BorderRadius.lg,
+  // ── Redesigned Gallery ──
+  gallery: {
+    height: 295,
+    backgroundColor: Colors.interactive,
+    position: 'relative',
+  },
+  galleryImg: {
+    height: 295,
+  },
+  galleryTopGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  galleryBottomGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 80,
+  },
+  galleryTop: {
+    position: 'absolute',
+    left: Spacing[4],
+    right: Spacing[4],
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    zIndex: 10,
+  },
+  galleryActions: {
+    flexDirection: 'row',
+    gap: Spacing[2],
+  },
+  circleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.full,
+    backgroundColor: 'rgba(0,0,0,0.38)',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 58,
   },
-  slotAvail: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.primary },
-  slotAvailDay: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: '#F59E0B' },
-  slotAvailNight: { backgroundColor: Colors.card, borderWidth: 1.5, borderColor: '#6366F1' },
-  slotBooked: { backgroundColor: Colors.sectionBg, opacity: 0.65 },
-  slotSel: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  slotCheck: {
-    position: 'absolute', top: 4, right: 4, width: 14, height: 14, borderRadius: 7,
-    backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center',
+  circleBtnSaved: {
+    backgroundColor: 'rgba(26, 107, 58, 0.75)',
+    borderWidth: 1,
+    borderColor: '#4ADE80',
   },
-  slotTierPill: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: BorderRadius.full, marginBottom: 2 },
-  slotTierDay: { backgroundColor: '#FEF3C7' },
-  slotTierNight: { backgroundColor: '#EDE9FE' },
-  slotTierSel: { backgroundColor: 'rgba(255,255,255,0.25)' },
-  slotTierText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9 },
-  slotTierTextDay: { color: '#B45309' },
-  slotTierTextNight: { color: '#4338CA' },
-  slotTime: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
-  slotTimeSel: { color: Colors.white },
-  slotPrice: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 11, color: Colors.primary, marginTop: 1 },
-  slotPriceDay: { color: '#B45309' },
-  slotPriceNight: { color: '#4338CA' },
-  slotPriceSel: { color: 'rgba(255,255,255,0.9)' },
-  slotMuted: { color: Colors.textTertiary },
-  slotSummaryText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.success },
-  emptySlots: { paddingVertical: Spacing[6], alignItems: 'center' },
-  emptySlotsText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary },
-
-  legend: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[5], marginTop: Spacing[4] },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  legendDot: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5 },
-  legendText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textSecondary },
-
-  rateLegendBar: {
-    marginTop: Spacing[3],
-    backgroundColor: Colors.sectionBg,
-    borderRadius: BorderRadius.lg,
-    paddingVertical: Spacing[2.5],
-    paddingHorizontal: Spacing[3],
+  galleryBottomBar: {
+    position: 'absolute',
+    bottom: Spacing[8],
+    left: Spacing[4],
+    right: Spacing[4],
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 10,
   },
-  rateLegendText: {
+  dotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: 5,
+  },
+  dotIndicator: {
+    height: 5,
+    borderRadius: 3,
+  },
+  dotIndicatorActive: {
+    width: 16,
+    backgroundColor: Colors.white,
+  },
+  dotIndicatorInactive: {
+    width: 5,
+    backgroundColor: 'rgba(255,255,255,0.4)',
+  },
+  counter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: Spacing[1],
+  },
+  counterText: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.white,
+  },
+
+  // ── Body ──
+  body: {
+    backgroundColor: Colors.pageBg,
+    borderTopLeftRadius: BorderRadius['2xl'],
+    borderTopRightRadius: BorderRadius['2xl'],
+    marginTop: -20,
+    paddingTop: Spacing[5],
+    paddingHorizontal: Spacing[5],
+  },
+
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  title: {
+    fontFamily: Typography.Fonts.displayBold,
+    fontSize: Typography.fontSize['2xl'],
+    color: Colors.textPrimary,
+    letterSpacing: -0.5,
+  },
+  pitchSubtitle: {
     fontFamily: Typography.Fonts.bodyRegular,
     fontSize: Typography.fontSize.xs,
     color: Colors.textSecondary,
-    textAlign: 'center',
+    marginTop: 2,
+    textTransform: 'capitalize',
+  },
+  ratingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#FEF3C7',
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: Spacing[1],
+  },
+  ratingText: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: Typography.fontSize.sm,
+    color: '#92400E',
+  },
+  reviewsCount: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.xs,
+    color: '#B45309',
   },
 
-  map: { height: 150, borderRadius: BorderRadius['2xl'], backgroundColor: Colors.sectionBg, alignItems: 'center', justifyContent: 'center' },
-  mapBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Colors.card, borderRadius: BorderRadius.full, paddingHorizontal: Spacing[4], paddingVertical: Spacing[2.5], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 2 },
-  mapBtnText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
-  dirRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing[3] },
-  dirLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dirText: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
-  dirLink: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
+  locRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: Spacing[2.5],
+  },
+  locText: {
+    flex: 1,
+    fontFamily: Typography.Fonts.bodyMedium,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textSecondary,
+  },
+  etaPill: {
+    backgroundColor: Colors.primaryLight,
+    paddingHorizontal: Spacing[2],
+    paddingVertical: 2,
+    borderRadius: BorderRadius.full,
+  },
+  etaText: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: 11,
+    color: Colors.primary,
+  },
 
-  reviewScore: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  reviewScoreText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
-  noReviews: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], backgroundColor: Colors.card, borderRadius: BorderRadius.xl, padding: Spacing[4] },
-  noReviewsText: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
-  reviewCard: { backgroundColor: Colors.card, borderRadius: BorderRadius.xl, padding: Spacing[4], marginBottom: Spacing[3] },
-  reviewHead: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing[3] },
-  reviewName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
-  reviewMeta: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: 1 },
-  reviewComment: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, lineHeight: 20 },
-  seeMoreBtn: { marginTop: Spacing[2] },
+  // ── Sections ──
+  sectionTitle: {
+    marginVertical: 0,
+  },
+  sectionTitleSpaced: {
+    marginTop: Spacing[6],
+    marginBottom: Spacing[3],
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: Spacing[5],
+    marginBottom: Spacing[3],
+  },
+  monthLabel: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textSecondary,
+  },
 
+  // ── Pitch Selector ──
+  pitchSection: {
+    marginTop: Spacing[5],
+  },
+  pitchRow: {
+    gap: Spacing[2.5],
+    paddingTop: Spacing[2.5],
+    paddingRight: Spacing[4],
+  },
+  pitchCard: {
+    minWidth: 140,
+    paddingVertical: Spacing[2.5],
+    paddingHorizontal: Spacing[4],
+    borderRadius: BorderRadius.xl,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  pitchCardSel: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  pitchName: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textPrimary,
+  },
+  pitchMeta: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: 11,
+    color: Colors.textTertiary,
+    marginTop: 2,
+    textTransform: 'capitalize',
+  },
+  pitchPriceTag: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: 11,
+    color: Colors.primary,
+    marginTop: Spacing[1.5],
+  },
+
+  // ── Date Row ──
+  dateRow: {
+    gap: Spacing[2],
+    paddingRight: Spacing[4],
+  },
+  dateCard: {
+    width: 60,
+    paddingVertical: Spacing[2.5],
+    borderRadius: BorderRadius.xl,
+    backgroundColor: Colors.card,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  dateCardSel: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  dateDay: {
+    fontFamily: Typography.Fonts.bodyMedium,
+    fontSize: 11,
+    color: Colors.textTertiary,
+  },
+  dateNum: {
+    fontFamily: Typography.Fonts.displayBold,
+    fontSize: Typography.fontSize.lg,
+    color: Colors.textPrimary,
+    marginVertical: 1,
+  },
+  dateMonth: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: 10,
+    color: Colors.textTertiary,
+  },
+
+  // ── Slot Badges & Summary ──
+  slotCountBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  slotSummaryText: {
+    fontFamily: Typography.Fonts.bodyMedium,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textSecondary,
+  },
+
+  // ── Slot Grid ──
+  slotGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  slot: {
+    paddingVertical: Spacing[2.5],
+    paddingHorizontal: Spacing[2],
+    borderRadius: BorderRadius.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+  },
+  slotTimeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  slotAvail: {
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  slotBooked: {
+    backgroundColor: Colors.sectionBg,
+    opacity: 0.6,
+  },
+  slotSel: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  slotTime: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textPrimary,
+  },
+  slotPrice: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  slotPriceActive: {
+    color: Colors.primary,
+  },
+  slotTextMuted: {
+    color: Colors.textTertiary,
+  },
+  emptySlots: {
+    paddingVertical: Spacing[6],
+    alignItems: 'center',
+    gap: Spacing[2],
+  },
+  emptySlotsText: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textTertiary,
+  },
+
+  // ── Amenities ──
+  amenitiesWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing[2],
+  },
+  amenityChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing[3],
+    paddingVertical: Spacing[2],
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  amenityChipText: {
+    fontFamily: Typography.Fonts.bodyMedium,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textSecondary,
+  },
+
+  // ── Location Card ──
+  locationCard: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius['2xl'],
+    padding: Spacing[4],
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  locCardTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  locPinIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locCardTitle: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textPrimary,
+  },
+  locCardAddress: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textSecondary,
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  locCardMeta: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: 11,
+    color: Colors.primary,
+    marginTop: 4,
+  },
+  locCardActions: {
+    flexDirection: 'row',
+    gap: Spacing[2.5],
+    marginTop: Spacing[4],
+    paddingTop: Spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
+  },
+  locActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: Spacing[2.5],
+    borderRadius: BorderRadius.xl,
+    backgroundColor: Colors.sectionBg,
+  },
+  locActionBtnText: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.primary,
+  },
+  locActionPrimary: {
+    backgroundColor: Colors.primary,
+  },
+  locActionPrimaryText: {
+    fontFamily: Typography.Fonts.bodySemiBold,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.white,
+  },
+
+  // ── Reviews ──
+  reviewScoreBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing[2.5],
+    paddingVertical: Spacing[1],
+  },
+  reviewScoreText: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: Typography.fontSize.xs,
+    color: '#92400E',
+  },
+  noReviews: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[2],
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing[4],
+  },
+  noReviewsText: {
+    flex: 1,
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textSecondary,
+  },
+  reviewCard: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing[4],
+    marginBottom: Spacing[2.5],
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+  },
+  reviewHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing[2],
+  },
+  reviewName: {
+    fontFamily: Typography.Fonts.bodyBold,
+    fontSize: Typography.fontSize.sm,
+    color: Colors.textPrimary,
+  },
+  reviewMeta: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: 11,
+    color: Colors.textTertiary,
+    marginTop: 1,
+  },
+  reviewComment: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+  seeMoreBtn: {
+    marginTop: Spacing[2],
+  },
+
+  // ── Sticky Book Bar ──
   bookBar: {
-    position: 'absolute', bottom: 0, left: 0, right: 0,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: Colors.card, paddingHorizontal: Spacing[5], paddingTop: Spacing[3],
-    borderTopLeftRadius: BorderRadius['2xl'], borderTopRightRadius: BorderRadius['2xl'],
-    shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 8,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.card,
+    paddingHorizontal: Spacing[5],
+    paddingTop: Spacing[3],
+    borderTopLeftRadius: BorderRadius['2xl'],
+    borderTopRightRadius: BorderRadius['2xl'],
+    shadowColor: Colors.textPrimary,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 10,
   },
-  totalLabel: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary },
-  totalPrice: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.primary },
-  totalUnit: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textTertiary },
+  bookBarPriceCol: {
+    flex: 1,
+    marginRight: Spacing[3],
+  },
+  totalLabel: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textTertiary,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginTop: 1,
+  },
+  totalPrice: {
+    fontFamily: Typography.Fonts.displayBold,
+    fontSize: Typography.fontSize.xl,
+    color: Colors.primary,
+  },
+  totalUnit: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.xs,
+    color: Colors.textTertiary,
+  },
+  bookBtn: {
+    minWidth: 140,
+  },
+
+  // Helpers
+  textWhite: {
+    color: Colors.white,
+  },
+  textWhite70: {
+    color: 'rgba(255,255,255,0.75)',
+  },
 });
