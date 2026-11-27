@@ -64,7 +64,6 @@ export type PlayerProfileStackParamList = {
   // Friends:        undefined;  // Friends feature on hold
   Points:         undefined;
   ReferralCode:   undefined;
-  Offers:         undefined;
   Favorites:      undefined;
   Support:        undefined;
   SupportTopic:   { topicId: string };

@@ -13,6 +13,7 @@ import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { DataService } from '../../../services/data.service';
 import type { Venue, Slot as SlotModel } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
+import { usePromoStore } from '../../../store/promoStore';
 
 type Props = PlayerHomeScreenProps<'BookingCheckout'>;
 
@@ -46,11 +47,27 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   }, []);
 
   const [method, setMethod] = useState('bkash');
+  const activePromoCode = usePromoStore((s) => s.activeCode);
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<CouponResult | null>(null);
   const [couponChecking, setCouponChecking] = useState(false);
   const [couponError, setCouponError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Auto-apply active promo from session
+  useEffect(() => {
+    if (activePromoCode && route.params.slotId && !coupon) {
+      setCouponChecking(true);
+      DataService.validateCoupon(route.params.slotId, activePromoCode)
+        .then((result: CouponResult) => {
+          setCoupon(result);
+        })
+        .catch(() => {
+          setCouponInput(activePromoCode);
+        })
+        .finally(() => setCouponChecking(false));
+    }
+  }, [activePromoCode, route.params.slotId]);
 
   const fee = slot?.price ?? venue?.dayRate ?? 0;
   const serviceCharge = 100;
@@ -76,7 +93,11 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
     setSubmitting(true);
     DataService.createBooking(slot.slotId, method, coupon?.code)
       .then((booking: { bookingId: string }) => DataService.payBooking(booking.bookingId, `DUMMY-${Date.now()}`))
-      .then((paid: { bookingId: string }) => navigation.navigate('BookingConfirm', { bookingId: paid.bookingId }))
+      .then((result: { booking: { bookingId: string }; receiptEmailSent: boolean }) =>
+        navigation.navigate('BookingConfirm', {
+          bookingId: result.booking.bookingId,
+          receiptEmailSent: result.receiptEmailSent,
+        }))
       .catch(() => Alert.alert('Booking failed', 'Please try again.'))
       .finally(() => setSubmitting(false));
   };
