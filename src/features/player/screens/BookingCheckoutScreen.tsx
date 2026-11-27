@@ -11,7 +11,7 @@ import { Input } from '../../../components/ui/Input';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { DataService } from '../../../services/data.service';
-import type { Venue, Slot as SlotModel } from '../../../types/models';
+import type { Pitch, Venue, Slot as SlotModel } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
 import { usePromoStore } from '../../../store/promoStore';
 
@@ -31,15 +31,28 @@ function fmtDate(iso: string) {
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+function fmtDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return [
+    hours ? `${hours} hr${hours === 1 ? '' : 's'}` : '',
+    remainingMinutes ? `${remainingMinutes} min` : '',
+  ].filter(Boolean).join(' ');
+}
+
 export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { isLoggedIn } = useAuthStore();
   const [venue, setVenue] = useState<Venue | null>(null);
+  const [pitch, setPitch] = useState<Pitch | null>(null);
   const [slot, setSlot] = useState<SlotModel | null>(null);
 
   useEffect(() => {
     DataService.getVenue(route.params.venueId)
-      .then(({ venue: v }) => setVenue(v))
+      .then(({ venue: v, pitches }) => {
+        setVenue(v);
+        setPitch(pitches.find((item: Pitch) => item.pitchId === route.params.pitchId) ?? null);
+      })
       .catch(() => {});
     DataService.getSlots(route.params.venueId, route.params.pitchId, route.params.date)
       .then((slots: SlotModel[]) => setSlot(slots.find((s) => s.slotId === route.params.slotId) ?? slots[0] ?? null))
@@ -70,6 +83,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   }, [activePromoCode, route.params.slotId]);
 
   const fee = slot?.price ?? venue?.dayRate ?? 0;
+  const durationMinutes = slot?.durationMinutes ?? 60;
   const serviceCharge = 100;
   const discount = coupon?.discountAmount ?? 0;
   const total = fee + serviceCharge - discount;
@@ -104,8 +118,11 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
 
   const fmtTime = (t?: string) => {
     if (!t) return '';
-    const h = parseInt(t.split(':')[0], 10);
-    return `${String(h > 12 ? h - 12 : h).padStart(2, '0')}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+    const [hourPart, minutePart = '00'] = t.split(':');
+    const hour = parseInt(hourPart, 10);
+    if (Number.isNaN(hour)) return t;
+    const displayHour = hour % 12 || 12;
+    return `${String(displayHour).padStart(2, '0')}:${minutePart.padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
   };
 
   if (!isLoggedIn) {
@@ -170,6 +187,20 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
             <View>
               <SectionLabel>Time</SectionLabel>
               <Text style={styles.detailValue}>{fmtTime(slot?.startTime ?? '20:00')} - {fmtTime(slot?.endTime ?? '21:00')}</Text>
+            </View>
+          </View>
+          <View style={styles.detailRow}>
+            <View style={styles.detailIcon}><Icon name="football-outline" size={18} color={Colors.primary} /></View>
+            <View>
+              <SectionLabel>Pitch</SectionLabel>
+              <Text style={styles.detailValue}>{pitch?.name ?? pitch?.type ?? 'Selected pitch'}</Text>
+            </View>
+          </View>
+          <View style={styles.detailRow}>
+            <View style={styles.detailIcon}><Icon name="hourglass-outline" size={18} color={Colors.primary} /></View>
+            <View>
+              <SectionLabel>Duration</SectionLabel>
+              <Text style={styles.detailValue}>{fmtDuration(durationMinutes)}</Text>
             </View>
           </View>
         </View>
@@ -247,7 +278,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           <Text style={styles.sectionTitle}>Price Breakdown</Text>
         </View>
         <View style={styles.breakdown}>
-          <Row label="Booking Fee (1 Hour)" value={`BDT ${fee.toLocaleString()}`} />
+          <Row label={`Booking Fee (${fmtDuration(durationMinutes)})`} value={`BDT ${fee.toLocaleString()}`} />
           <Row label="Platform Service Charge" value={`BDT ${serviceCharge}`} />
           {coupon && (
             <Row
