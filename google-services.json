@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "587392130461",
+    "project_id": "turf-b2bd5",
+    "storage_bucket": "turf-b2bd5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:587392130461:android:a0a9a0ec2fab1cb8f56374",
+        "android_client_info": {
+          "package_name": "com.eturf.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7x52oIdO3Mf_7vmWS4-Yz8XbrEYK-rHo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

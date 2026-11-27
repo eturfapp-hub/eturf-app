@@ -5,11 +5,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import type { RootStackParamList } from '../types/navigation';
 import { useAuthStore, isOwnerRole } from '../store/authStore';
+import { useNotificationStore } from '../store/notificationStore';
+import {
+  reconnectSocketWithAuth,
+  onNewNotification,
+  onSocketConnect,
+  disconnectSocket,
+} from '../services/socket';
+import { registerForPushNotificationsAsync } from '../services/pushNotifications';
 import { DataService } from '../services/data.service';
 import { AuthService, mapBackendUser } from '../services/auth.service';
 import { Colors } from '../theme/colors';
 import { MOCK_MODE } from '../config';
 import BiometricLockScreen from '../components/security/BiometricLockScreen';
+import { InAppNotificationBanner } from '../components/shared/InAppNotificationBanner';
+import type { Notification as NotifModel } from '../types/models';
 
 import AuthNavigator   from './AuthNavigator';
 import PlayerNavigator from './PlayerNavigator';
@@ -25,6 +35,7 @@ export default function RootNavigator() {
   const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [biometricLabel, setBiometricLabel] = useState(Platform.OS === 'ios' ? 'Face ID' : 'Biometrics');
+  const [bannerNotif, setBannerNotif] = useState<NotifModel | null>(null);
   const appState = useRef<AppStateStatus>(AppState.currentState);
 
   // Check biometric capability & user preference
@@ -73,6 +84,12 @@ export default function RootNavigator() {
         if (enabled === 'true' && useAuthStore.getState().isLoggedIn) {
           setIsLocked(true);
         }
+        const authState = useAuthStore.getState();
+        if (!MOCK_MODE && authState.isLoggedIn && authState.token) {
+          useNotificationStore
+            .getState()
+            .fetchNotifications(isOwnerRole(authState.role), true);
+        }
       }
       appState.current = nextState;
     });
@@ -109,6 +126,34 @@ export default function RootNavigator() {
     };
   }, [isLoggedIn, token]);
 
+  // Realtime notification socket + initial/reconnect sync
+  useEffect(() => {
+    if (MOCK_MODE) return;
+    if (!isLoggedIn || !token) {
+      disconnectSocket();
+      useNotificationStore.getState().reset();
+      return;
+    }
+
+    const ownerMode = isOwnerRole(role);
+    reconnectSocketWithAuth();
+    registerForPushNotificationsAsync();
+    useNotificationStore.getState().fetchNotifications(ownerMode, true);
+
+    const unsubNotif = onNewNotification((notif) => {
+      useNotificationStore.getState().prependNotification(notif);
+      setBannerNotif(notif);
+    });
+    const unsubConnect = onSocketConnect(() => {
+      useNotificationStore.getState().fetchNotifications(ownerMode, true);
+    });
+
+    return () => {
+      unsubNotif();
+      unsubConnect();
+    };
+  }, [isLoggedIn, token, role]);
+
   if (!isHydrated) {
     return (
       <View style={styles.loadingContainer}>
@@ -135,6 +180,12 @@ export default function RootNavigator() {
           />
         )}
       </Root.Navigator>
+
+      {/* Live In-App Notification Banner */}
+      <InAppNotificationBanner
+        notification={bannerNotif}
+        onDismiss={() => setBannerNotif(null)}
+      />
 
       {/* Biometric App Lock Screen Overlay */}
       {isLoggedIn && isBiometricEnabled && isLocked && (

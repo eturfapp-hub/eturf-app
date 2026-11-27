@@ -18,6 +18,7 @@
       "associatedDomains": ["applinks:eturf.app"]
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#155C2C"
@@ -37,6 +38,13 @@
     },
     "plugins": [
       "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#155C2C"
+        }
+      ],
       [
         "expo-image-picker",
         {

@@ -8,6 +8,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { useNotificationStore } from '../../../store/notificationStore';
 import type { Booking } from '../../../types/models';
 import { ManualBookingModal } from '../components/ManualBookingModal';
 
@@ -97,6 +98,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           <View style={styles.headerRight}>
             <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7} onPress={() => navigation.navigate('OwnerNotifications')}>
               <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
+              {useNotificationStore((s) => s.unreadCount) > 0 && <View style={styles.bellDot} />}
             </TouchableOpacity>
           </View>
         </View>
@@ -246,6 +248,7 @@ const styles = StyleSheet.create({
   headerGreeting: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], marginLeft: Spacing[3] },
   bellBtn: { width: 44, height: 44, borderRadius: BorderRadius.lg, backgroundColor: Colors.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
+  bellDot: { position: 'absolute', top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.error, borderWidth: 1.5, borderColor: Colors.card },
 
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], marginHorizontal: Spacing[5], marginBottom: Spacing[4], backgroundColor: Colors.primaryLight, borderRadius: BorderRadius.xl, paddingHorizontal: Spacing[4], paddingVertical: Spacing[2] },
   pulseDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary },
