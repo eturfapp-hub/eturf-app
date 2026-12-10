@@ -286,6 +286,7 @@ const ApiDataService = {
   getPayoutTransactions: (): Promise<PayoutTransaction[]> =>
     api
       .get('/owner/payouts/history')
+<<<<<<< HEAD
       .then((r) => (r.data.history ?? r.data.transactions ?? []).map(mapBackendPayoutTransaction))
       .catch(() => []),
   requestPayout: (data: { amount: number; destination: string; method: string; notes?: string }): Promise<PayoutTransaction> =>
@@ -314,6 +315,11 @@ const ApiDataService = {
         }
         throw err;
       }),
+=======
+      .then((r) => (r.data.history ?? r.data.transactions ?? []).map(mapBackendPayoutTransaction)),
+  requestPayout: (data: { amount: number; destination: string; method: string; notes?: string }): Promise<PayoutTransaction> =>
+    api.post('/owner/payouts/request', data).then((r) => mapBackendPayoutTransaction(r.data.transaction ?? r.data)),
+>>>>>>> 18867fc457f63ab134f4d723e9587b2337f93271
 
   // ─── Owner — Staff & Team ────────────────────────────────────────────────────
   getStaffMembers: (): Promise<StaffMember[]> =>
