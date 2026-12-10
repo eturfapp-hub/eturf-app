@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Linking, Alert, useWindowDimensions } from 'react-native';
+import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { printBookingInvoice } from '../../../utils/bookingInvoice';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
@@ -38,6 +39,7 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
   const { height } = useWindowDimensions();
   const { user } = useAuthStore();
   const [booking, setBooking] = useState<any>(null);
+  const [imageFailed, setImageFailed] = useState(false);
   const compact = height < 740;
 
   useEffect(() => {
@@ -86,7 +88,11 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.content, { paddingTop: insets.top + (compact ? Spacing[3] : Spacing[5]), paddingBottom: insets.bottom + (compact ? Spacing[2] : Spacing[4]) }]}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + (compact ? Spacing[3] : Spacing[5]), paddingBottom: insets.bottom + (compact ? Spacing[2] : Spacing[4]) }]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={[styles.successHeader, compact && styles.successHeaderCompact]}>
           <View style={[styles.markGlow, compact && styles.markGlowCompact]}>
             <View style={styles.mark}>
@@ -94,8 +100,11 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
             </View>
           </View>
           <View style={styles.successCopy}>
-            <Text style={styles.title}>Booking confirmed</Text>
-            <Text style={styles.subtitle}>You're all set for your game.</Text>
+            <View style={styles.confirmedBadge}>
+              <Text style={styles.confirmedBadgeText}>BOOKING CONFIRMED</Text>
+            </View>
+            <Text style={styles.title}>You're booked!</Text>
+            <Text style={styles.subtitle}>Your next game is all set.</Text>
           </View>
         </View>
 
@@ -114,7 +123,25 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
 
         <View style={[styles.receipt, compact && styles.receiptCompact]}>
           <View style={[styles.receiptImgWrap, compact && styles.receiptImgWrapCompact]}>
-            <Image source={{ uri: booking.venueCoverImage ?? undefined }} style={styles.receiptImg} />
+            {booking.venueCoverImage && !imageFailed ? (
+              <Image
+                source={{ uri: booking.venueCoverImage }}
+                style={styles.receiptImg}
+                resizeMode="cover"
+                onError={() => setImageFailed(true)}
+              />
+            ) : null}
+            <LinearGradient
+              colors={['rgba(13,59,32,0.12)', 'rgba(13,59,32,0.92)']}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={styles.receiptGradient}
+            />
+            {(!booking.venueCoverImage || imageFailed) && (
+              <View style={styles.receiptImageFallback}>
+                <Icon name="football" size={38} color="rgba(255,255,255,0.45)" />
+              </View>
+            )}
             <View style={styles.receiptOverlay}>
               <Text style={styles.receiptVenue} numberOfLines={1}>{booking.venueName}</Text>
               <View style={styles.receiptLoc}>
@@ -132,8 +159,14 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
               </View>
               <View style={styles.dtBox}>
                 <Text style={styles.detailLabel}>TIME</Text>
-                <View style={styles.dtVal}><Icon name="time-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>{formatTime(booking.startTime)}</Text></View>
+                <View style={styles.dtVal}><Icon name="time-outline" size={15} color={Colors.primary} /><Text style={styles.dtText}>{formatTime(booking.startTime)} – {formatTime(booking.endTime)}</Text></View>
               </View>
+            </View>
+
+            <View style={styles.pitchRow}>
+              <Icon name="football-outline" size={16} color={Colors.primary} />
+              <Text style={styles.pitchLabel}>Pitch</Text>
+              <Text style={styles.pitchName} numberOfLines={1}>{booking.pitchName || 'Selected pitch'}</Text>
             </View>
 
             <View style={[styles.divider, compact && styles.dividerCompact]} />
@@ -175,33 +208,37 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
         <TouchableOpacity onPress={goHome} style={styles.homeLink}>
           <Text style={styles.homeLinkText}>Back to Home</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
-  content: { flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing[5] },
+  content: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: Spacing[5], gap: Spacing[4] },
   successHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing[4] },
   successHeaderCompact: { gap: Spacing[3] },
   markGlow: { width: 68, height: 68, borderRadius: 34, backgroundColor: Colors.successLight, alignItems: 'center', justifyContent: 'center' },
   markGlowCompact: { width: 56, height: 56, borderRadius: 28 },
   mark: { width: 48, height: 48, borderRadius: 24, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center' },
   successCopy: { flex: 1 },
-  title: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.5 },
+  confirmedBadge: { alignSelf: 'flex-start', backgroundColor: Colors.successLight, borderRadius: 999, paddingHorizontal: Spacing[2], paddingVertical: 3, marginBottom: 3 },
+  confirmedBadgeText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9, color: Colors.primary, letterSpacing: 0.8 },
+  title: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.7 },
   subtitle: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 2 },
-  emailNotice: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], borderRadius: BorderRadius.lg, paddingHorizontal: Spacing[4], paddingVertical: Spacing[3] },
+  emailNotice: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], borderRadius: BorderRadius.xl, paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], borderWidth: 1, borderColor: Colors.borderLight },
   emailNoticeSuccess: { backgroundColor: Colors.successLight },
   emailNoticeWarning: { backgroundColor: Colors.sectionBg },
   emailNoticeText: { flex: 1, fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.textPrimary, lineHeight: 19 },
 
-  receipt: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], overflow: 'hidden', shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 3 },
+  receipt: { backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], overflow: 'hidden', borderWidth: 1, borderColor: Colors.borderLight, shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 3 },
   receiptCompact: { borderRadius: BorderRadius.xl },
-  receiptImgWrap: { height: 112, backgroundColor: Colors.interactive },
-  receiptImgWrapCompact: { height: 88 },
-  receiptImg: { width: '100%', height: '100%' },
-  receiptOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], backgroundColor: 'rgba(0,0,0,0.42)' },
+  receiptImgWrap: { height: 120, backgroundColor: Colors.primaryDark },
+  receiptImgWrapCompact: { height: 100 },
+  receiptImg: { ...StyleSheet.absoluteFillObject },
+  receiptGradient: { ...StyleSheet.absoluteFillObject },
+  receiptImageFallback: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  receiptOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: Spacing[4], paddingVertical: Spacing[3] },
   receiptVenue: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.lg, color: Colors.white },
   receiptLoc: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   receiptLocText: { flex: 1, fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.white },
@@ -212,6 +249,9 @@ const styles = StyleSheet.create({
   detailLabel: { fontFamily: Typography.Fonts.bodyBold, fontSize: 10, color: Colors.textSecondary, letterSpacing: 0.7 },
   dtVal: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   dtText: { flexShrink: 1, fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
+  pitchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], marginTop: Spacing[3], paddingHorizontal: Spacing[3], paddingVertical: Spacing[2], backgroundColor: Colors.surfaceAlt, borderRadius: BorderRadius.lg },
+  pitchLabel: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
+  pitchName: { flex: 1, textAlign: 'right', fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.textPrimary },
   divider: { height: 1, backgroundColor: Colors.borderLight, marginVertical: Spacing[3] },
   dividerCompact: { marginVertical: Spacing[2] },
   bookingMeta: { gap: Spacing[2] },

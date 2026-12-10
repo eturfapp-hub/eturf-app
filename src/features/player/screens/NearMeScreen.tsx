@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, Linking } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, Linking, Platform, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
@@ -36,9 +36,19 @@ function shortPrice(rate: number) {
   return rate >= 1000 ? `৳${(rate / 1000).toFixed(1).replace(/\.0$/, '')}k` : `৳${rate}`;
 }
 
+function hasValidCoords(loc?: LatLng | null): loc is LatLng {
+  return Boolean(
+    loc &&
+      Number.isFinite(loc.latitude) &&
+      Number.isFinite(loc.longitude) &&
+      (loc.latitude !== 0 || loc.longitude !== 0),
+  );
+}
+
 export default function NearMeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
+  const lastMarkerPressRef = useRef(0);
   const [gate, setGate] = useState<Gate>('checking');
   const [coords, setCoords] = useState<LatLng | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
@@ -50,10 +60,16 @@ export default function NearMeScreen({ navigation }: Props) {
   // Skip the gate entirely if permission was already granted.
   useEffect(() => {
     (async () => {
-      const { status } = await Location.getForegroundPermissionsAsync();
+      if (Platform.OS === 'web') {
+        setGate('map');
+        return;
+      }
+      const { status, canAskAgain } = await Location.getForegroundPermissionsAsync();
       if (status === 'granted') {
         setGate('map');
         locate();
+      } else if (!canAskAgain) {
+        setGate('blocked');
       } else {
         setGate('ask');
       }
@@ -74,8 +90,10 @@ export default function NearMeScreen({ navigation }: Props) {
   const framed = useRef(false);
   useEffect(() => {
     if (framed.current || !coords || venues.length === 0) return;
+    const valid = venues.filter((v) => hasValidCoords(v.location));
+    if (valid.length === 0) return;
     framed.current = true;
-    const nearestKm = Math.min(...venues.map((v) => haversineKm(coords, v.location)));
+    const nearestKm = Math.min(...valid.map((v) => haversineKm(coords, v.location)));
     if (nearestKm <= 50) {
       mapRef.current?.animateToRegion({ ...coords, ...NEAR_DELTA }, 600);
     }
@@ -91,26 +109,46 @@ export default function NearMeScreen({ navigation }: Props) {
     }
   };
 
+  const handleRecenter = async () => {
+    if (coords) {
+      mapRef.current?.animateToRegion({ ...coords, ...NEAR_DELTA }, 600);
+      return;
+    }
+    const { status, canAskAgain } = await Location.getForegroundPermissionsAsync();
+    if (status === 'granted') {
+      locate();
+    } else if (canAskAgain) {
+      requestAccess();
+    } else {
+      Linking.openSettings();
+    }
+  };
+
   const q = query.trim().toLowerCase();
   const visible = useMemo(
-    () => (q
-      ? venues.filter((v) =>
+    () =>
+      venues.filter((v) => {
+        if (!hasValidCoords(v.location)) return false;
+        if (!q) return true;
+        return (
           v.name.toLowerCase().includes(q) ||
           v.address.toLowerCase().includes(q) ||
-          v.city.toLowerCase().includes(q))
-      : venues),
+          v.city.toLowerCase().includes(q)
+        );
+      }),
     [venues, q],
   );
 
   const selected = visible.find((v) => v.venueId === selectedId) ?? null;
 
   const selectVenue = (v: Venue) => {
+    lastMarkerPressRef.current = Date.now();
     setSelectedId(v.venueId);
     mapRef.current?.animateToRegion({ ...v.location, ...NEAR_DELTA }, 400);
   };
 
   const distanceFor = (v: Venue) =>
-    coords ? haversineKm(coords, v.location) : v.distanceKm;
+    coords && hasValidCoords(v.location) ? haversineKm(coords, v.location) : v.distanceKm;
 
   // ── Permission gate (shown until the user decides) ─────────────────────────
   if (gate !== 'map') {
@@ -150,6 +188,32 @@ export default function NearMeScreen({ navigation }: Props) {
     );
   }
 
+  // ── Web fallback (react-native-maps is native-only) ─────────────────────────
+  if (Platform.OS === 'web') {
+    return (
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{ padding: Spacing[5], paddingTop: insets.top + Spacing[4], gap: Spacing[3] }}
+      >
+        <Text style={styles.gateTitle}>Grounds Near You</Text>
+        {visible.map((v) => (
+          <TouchableOpacity
+            key={v.venueId}
+            activeOpacity={0.9}
+            style={[styles.card, { position: 'relative', left: 0, right: 0 }]}
+            onPress={() => navigation.navigate('GroundDetails', { venueId: v.venueId })}
+          >
+            <View style={styles.cardBody}>
+              <Text style={styles.cardName} numberOfLines={1}>{v.name}</Text>
+              <Text style={styles.cardAddress} numberOfLines={1}>{v.address}</Text>
+            </View>
+            <Text style={styles.cardPrice}>{shortPrice(v.dayRate)}/hr</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    );
+  }
+
   // ── Map ─────────────────────────────────────────────────────────────────────
   return (
     <View style={styles.screen}>
@@ -159,7 +223,12 @@ export default function NearMeScreen({ navigation }: Props) {
         initialRegion={{ ...(coords ?? DHAKA), ...CITY_DELTA }}
         showsUserLocation
         showsMyLocationButton={false}
-        onPress={(e) => { if (e.nativeEvent.action !== 'marker-press') setSelectedId(null); }}
+        showsCompass={false}
+        toolbarEnabled={false}
+        onPress={(e) => {
+          if (Date.now() - lastMarkerPressRef.current < 300) return;
+          if (e.nativeEvent.action !== 'marker-press') setSelectedId(null);
+        }}
       >
         {visible.map((v) => {
           const isSelected = v.venueId === selectedId;
@@ -168,6 +237,7 @@ export default function NearMeScreen({ navigation }: Props) {
               key={v.venueId}
               coordinate={v.location}
               anchor={{ x: 0.5, y: 0.5 }}
+              tracksViewChanges={isSelected}
               onPress={(e) => { e.stopPropagation(); selectVenue(v); }}
             >
               <View style={[styles.pin, isSelected && styles.pinSelected]}>
@@ -218,7 +288,7 @@ export default function NearMeScreen({ navigation }: Props) {
       <TouchableOpacity
         style={[styles.fab, { bottom: (selected ? 148 : 0) + Spacing[5] }]}
         activeOpacity={0.85}
-        onPress={() => (coords ? mapRef.current?.animateToRegion({ ...coords, ...NEAR_DELTA }, 600) : requestAccess())}
+        onPress={handleRecenter}
       >
         <Icon name="locate" size={20} color={Colors.primary} />
       </TouchableOpacity>
@@ -230,7 +300,13 @@ export default function NearMeScreen({ navigation }: Props) {
           style={[styles.card, { bottom: Spacing[5] }]}
           onPress={() => navigation.navigate('GroundDetails', { venueId: selected.venueId })}
         >
-          <Image source={{ uri: selected.coverImage }} style={styles.cardImage} />
+          {selected.coverImage ? (
+            <Image source={{ uri: selected.coverImage }} style={styles.cardImage} />
+          ) : (
+            <View style={[styles.cardImage, styles.cardImageFallback]}>
+              <Icon name="football" size={24} color={Colors.textTertiary} />
+            </View>
+          )}
           <View style={styles.cardBody}>
             <Text style={styles.cardName} numberOfLines={1}>{selected.name}</Text>
             <View style={styles.cardMetaRow}>
@@ -239,7 +315,7 @@ export default function NearMeScreen({ navigation }: Props) {
             </View>
             <View style={styles.cardMetaRow}>
               <Icon name="star" size={13} color="#F5A623" />
-              <Text style={styles.cardMeta}>{selected.avgRating.toFixed(1)}</Text>
+              <Text style={styles.cardMeta}>{(selected.avgRating ?? 0).toFixed(1)}</Text>
               {distanceFor(selected) != null && (
                 <Text style={styles.cardMeta}>· {distanceFor(selected)!.toFixed(1)} km away</Text>
               )}
@@ -333,6 +409,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16, shadowRadius: 20, elevation: 8,
   },
   cardImage: { width: 84, height: 84, borderRadius: BorderRadius.xl, backgroundColor: Colors.interactive },
+  cardImageFallback: { alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1, gap: 3 },
   cardName: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   cardMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

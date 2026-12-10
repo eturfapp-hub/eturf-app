@@ -1,70 +1,31 @@
-# PitchPerfect BD — React Native App
+# Eturf Mobile App
 
-Football turf booking marketplace for Bangladesh.
+Expo + React Native + TypeScript client for Player and Owner workflows.
 
-## Stack
-- **Expo** (managed workflow) + TypeScript
-- **React Navigation v6** (Stack + Bottom Tabs)
-- **Zustand** for state management
-- **Firebase** *(not wired yet — see `src/services/firebase.ts`)*
+## Project documentation
 
-## Getting Started
+- [Approved product decisions](../PROJECT_DECISIONS.md)
+- [Shared project overview and audit findings](../PROJECT_OVERVIEW.md)
+- [Implementation roadmap](../IMPLEMENTATION_ROADMAP.md)
+- [Task tracker](../TASK_TRACKER.md)
+- [Backend API contract](../eturf-backend/API_DOCUMENTATION.md)
+
+The overview is the current cross-project implementation reference. This README intentionally does not duplicate API endpoint documentation.
+
+## Current implementation notes
+
+- Player and Owner navigators, screens, API services, and an offline mock mode are present.
+- The API base URL comes from `EXPO_PUBLIC_API_URL`; the source default is `http://localhost:4000`.
+- Email OTP is selected by default in the current app configuration. The phone-input toggle is not wired to the backend phone OTP routes; approved launch authentication requirements are not yet settled.
+- Mock-mode behavior is not evidence that a workflow is integrated with the backend.
+- Staff is not an approved initial mobile role. A current routing defect sends Staff accounts to the Owner navigation; see the project overview and tracker.
+- Presence of a screen or successful build does not mean that workflow is tested or launch-ready.
+
+## Local development
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Start Expo dev server
 npm start
-
-# 3. Open on device
-#    iOS:     press i  (or scan QR with Expo Go)
-#    Android: press a  (or scan QR with Expo Go)
 ```
 
-## Folder Structure
-
-```
-src/
-├── components/
-│   ├── ui/           # Button, AppText, Input, Badge — primitive components
-│   └── shared/       # PlaceholderScreen, VenueCard (coming)
-├── features/
-│   ├── auth/screens/ # WelcomeScreen ✅  |  PhoneLogin, OTP, RoleSelect, ProfileSetup 🚧
-│   ├── player/screens/ # Home, GroundDetails, MyBookings, Friends, Profile… 🚧
-│   └── owner/screens/  # OwnerDashboard, SlotManagement, AddGround… 🚧
-├── navigation/       # RootNavigator → AuthNavigator / PlayerNavigator / OwnerNavigator
-├── store/            # authStore (Zustand)
-├── theme/            # colors, typography, spacing — single source of truth
-├── types/            # navigation params + domain model types
-├── hooks/            # useTheme
-├── services/         # firebase.ts (placeholder), auth.service.ts (placeholder)
-└── constants/        # app-wide constants
-```
-
-## Status
-
-| Screen | Status |
-|--------|--------|
-| Welcome Screen | ✅ Implemented |
-| Phone Login | 🚧 Placeholder |
-| OTP Verification | 🚧 Placeholder |
-| Role Selection | 🚧 Placeholder |
-| Profile Setup | 🚧 Placeholder |
-| Home / Marketplace | 🚧 Placeholder |
-| Ground Details | 🚧 Placeholder |
-| My Bookings | 🚧 Placeholder |
-| Rate Your Match | 🚧 Placeholder |
-| Friends | 🚧 Placeholder |
-| Profile | 🚧 Placeholder |
-| Owner Dashboard | 🚧 Placeholder |
-| Slot Management | 🚧 Placeholder |
-| Add Ground | 🚧 Placeholder |
-
-## Connecting Firebase (later)
-
-1. Create Firebase project at console.firebase.google.com
-2. Add iOS + Android apps, download config files
-3. Run: `expo install @react-native-firebase/app @react-native-firebase/auth @react-native-firebase/firestore`
-4. Update `src/services/firebase.ts` with your config
-5. Flip `FIREBASE_READY = true`
+Configure the API URL for the target environment before testing against the backend. Do not use a local default for a release build.
