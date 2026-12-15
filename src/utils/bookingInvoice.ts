@@ -3,6 +3,16 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import type { Booking } from '../types/models';
 
+/** Venue, pitch and payment-reference text is user-controlled, so it must never be written into the HTML as markup. */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function formatInvoiceDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   if (isNaN(d.getTime())) return iso;
@@ -47,7 +57,7 @@ export function buildInvoiceHtml(booking: Booking): string {
             <table style="width: 100%;"><tr>
               <td>
                 <h1 style="margin: 0; font-size: 22px;">Payment Invoice</h1>
-                <p style="margin: 6px 0 0; opacity: 0.9; font-size: 13px;">Invoice #${booking.bookingId}${issuedText ? ` &middot; Issued ${issuedText}` : ''}</p>
+                <p style="margin: 6px 0 0; opacity: 0.9; font-size: 13px;">Invoice #${escapeHtml(booking.bookingId)}${issuedText ? ` &middot; Issued ${issuedText}` : ''}</p>
               </td>
               <td style="text-align: right; vertical-align: top;">
                 <span style="background: ${badge.bg}; color: ${badge.fg}; font-size: 12px; font-weight: bold; padding: 4px 12px; border-radius: 999px;">${badge.label}</span>
@@ -55,14 +65,14 @@ export function buildInvoiceHtml(booking: Booking): string {
             </tr></table>
           </div>
           <div style="padding: 24px;">
-            <h2 style="margin: 0 0 4px; font-size: 18px;">${booking.venueName ?? ''}</h2>
-            <p style="margin: 0 0 20px; color: #666; font-size: 13px;">${booking.venueAddress ?? ''}</p>
+            <h2 style="margin: 0 0 4px; font-size: 18px;">${escapeHtml(booking.venueName)}</h2>
+            <p style="margin: 0 0 20px; color: #666; font-size: 13px;">${escapeHtml(booking.venueAddress)}</p>
 
             <table style="width: 100%; font-size: 14px; border-collapse: collapse; margin-bottom: 20px;">
-              <tr><td style="padding: 6px 0; color: #666;">Pitch</td><td style="padding: 6px 0; text-align: right;">${booking.pitchName ?? '-'}</td></tr>
+              <tr><td style="padding: 6px 0; color: #666;">Pitch</td><td style="padding: 6px 0; text-align: right;">${escapeHtml(booking.pitchName ?? '-')}</td></tr>
               <tr><td style="padding: 6px 0; color: #666;">Date</td><td style="padding: 6px 0; text-align: right;">${formatInvoiceDate(booking.date)}</td></tr>
               <tr><td style="padding: 6px 0; color: #666;">Time</td><td style="padding: 6px 0; text-align: right;">${formatInvoiceTime(booking.startTime)} &ndash; ${formatInvoiceTime(booking.endTime)}</td></tr>
-              <tr><td style="padding: 6px 0; color: #666;">Payment Method</td><td style="padding: 6px 0; text-align: right;">${method}${booking.paymentRef ? ` (${booking.paymentRef})` : ''}</td></tr>
+              <tr><td style="padding: 6px 0; color: #666;">Payment Method</td><td style="padding: 6px 0; text-align: right;">${escapeHtml(method)}${booking.paymentRef ? ` (${escapeHtml(booking.paymentRef)})` : ''}</td></tr>
             </table>
 
             <table style="width: 100%; font-size: 14px; border-collapse: collapse; background: #f9fafb; border-radius: 12px;">
