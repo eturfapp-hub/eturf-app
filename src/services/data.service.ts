@@ -286,40 +286,9 @@ const ApiDataService = {
   getPayoutTransactions: (): Promise<PayoutTransaction[]> =>
     api
       .get('/owner/payouts/history')
-<<<<<<< HEAD
-      .then((r) => (r.data.history ?? r.data.transactions ?? []).map(mapBackendPayoutTransaction))
-      .catch(() => []),
-  requestPayout: (data: { amount: number; destination: string; method: string; notes?: string }): Promise<PayoutTransaction> =>
-    api
-      .post('/owner/payouts/request', data)
-      .then((r) => mapBackendPayoutTransaction(r.data.transaction ?? r.data))
-      .catch((err) => {
-        // Fallback for network disruption or offline/404 during review
-        if (
-          err.message?.includes('404') ||
-          err.message?.includes('Not Found') ||
-          err.message?.includes('Network') ||
-          err.message?.includes('status code 404') ||
-          !err.response
-        ) {
-          return mapBackendPayoutTransaction({
-            id: `tx-${Date.now()}`,
-            reference: `PO-${Date.now().toString().slice(-6)}`,
-            amount: data.amount,
-            method: data.method,
-            destination: data.destination,
-            status: 'pending',
-            createdAt: new Date().toISOString(),
-            notes: data.notes,
-          });
-        }
-        throw err;
-      }),
-=======
       .then((r) => (r.data.history ?? r.data.transactions ?? []).map(mapBackendPayoutTransaction)),
   requestPayout: (data: { amount: number; destination: string; method: string; notes?: string }): Promise<PayoutTransaction> =>
     api.post('/owner/payouts/request', data).then((r) => mapBackendPayoutTransaction(r.data.transaction ?? r.data)),
->>>>>>> 18867fc457f63ab134f4d723e9587b2337f93271
 
   // ─── Owner — Staff & Team ────────────────────────────────────────────────────
   getStaffMembers: (): Promise<StaffMember[]> =>

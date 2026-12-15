@@ -234,7 +234,6 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
           );
         }}
       />
-<<<<<<< HEAD
 
       {/* ── Dynamic Pagination Dots ── */}
       {offers.length > 1 && (
@@ -247,13 +246,6 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
           ))}
         </View>
       )}
-=======
-      <View style={styles.dots}>
-        {offers.map((o, i) => (
-          <View key={o.id || (o as any)._id || `dot-${i}`} style={[styles.dot, i === page && styles.dotActive]} />
-        ))}
-      </View>
->>>>>>> 18867fc457f63ab134f4d723e9587b2337f93271
     </View>
   );
 }
