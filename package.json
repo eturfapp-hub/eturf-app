@@ -9,7 +9,8 @@
     "web": "expo start --web",
     "lint": "eslint src --ext .ts,.tsx",
     "type-check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./tests/register-ts.mjs --test \"tests/*.test.mjs\""
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./tests/register-ts.mjs --test \"tests/*.test.mjs\"",
+    "contract:sync": "node -e \"require('fs').copyFileSync('../eturf-backend/contract/routes.json','tests/contract/backend-routes.json')\""
   },
   "dependencies": {
     "@expo-google-fonts/manrope": "^0.4.2",
