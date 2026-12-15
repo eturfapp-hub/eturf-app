@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { PlayerProfileScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
@@ -13,7 +12,8 @@ import { ErrorState } from '../../../components/shared/ErrorState';
 import { errorMessage } from '../../../utils/errors';
 import type { Offer } from '../../../types/models';
 
-type Props = PlayerProfileScreenProps<'Offers'>;
+// NOTE: this screen is not registered in any navigator yet (unreachable); it only needs goBack().
+type Props = { navigation: { goBack: () => void } };
 
 export default function OffersScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
