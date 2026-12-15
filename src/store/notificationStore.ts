@@ -53,7 +53,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
   markRead: (id, isOwner) => {
     if (isOwner) {
-      DataService.markOwnerNotificationRead(id).catch(() => {});
+      // If the server did not record it, re-sync so the UI does not claim a read state the server lacks.
+      DataService.markOwnerNotificationRead(id).catch(() => get().fetchNotifications(isOwner, true));
     }
     set((state) => {
       const next = state.items.map((n) => (n.notifId === id ? { ...n, isRead: true } : n));
@@ -65,7 +66,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     const req = isOwner
       ? DataService.markOwnerNotificationsRead()
       : DataService.markNotificationsRead();
-    req.catch(() => {});
+    req.catch(() => get().fetchNotifications(isOwner, true));
     set((state) => ({
       items: state.items.map((n) => ({ ...n, isRead: true })),
       unreadCount: 0,

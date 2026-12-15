@@ -8,6 +8,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { Booking } from '../../../types/models';
 import { BookingDetailModal } from '../components/BookingDetailModal';
 
@@ -36,6 +38,8 @@ export default function OwnerReportsScreen() {
   const [txnPage, setTxnPage] = useState(1);
   const [txnTotal, setTxnTotal] = useState(0);
   const [txnLoading, setTxnLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [moreError, setMoreError] = useState<string | null>(null);
   const TXN_PAGE_SIZE = 10;
 
   const hasMoreTxns = transactions.length < txnTotal;
@@ -44,6 +48,7 @@ export default function OwnerReportsScreen() {
     if (txnLoading || !hasMoreTxns) return;
     const nextPage = txnPage + 1;
     setTxnLoading(true);
+    setMoreError(null);
     DataService.getTransactions(nextPage, TXN_PAGE_SIZE)
       .then((d: { transactions: Booking[]; total?: number }) => {
         setTransactions((prev) => [...prev, ...d.transactions]);
@@ -52,15 +57,24 @@ export default function OwnerReportsScreen() {
         }
         setTxnPage(nextPage);
       })
-      .catch(() => {})
+      .catch((e) => setMoreError(errorMessage(e, 'Could not load more transactions.')))
       .finally(() => setTxnLoading(false));
   };
 
-  useEffect(() => {
-    DataService.getReportSummary(period).then(setSummary).catch(() => {});
-  }, [period]);
+  // A failed summary must not leave the previous period's numbers on screen under the new label.
+  const loadSummary = () =>
+    DataService.getReportSummary(period)
+      .then(setSummary)
+      .catch((e) => {
+        setSummary(null);
+        setLoadError(errorMessage(e, 'Could not load your report.'));
+      });
 
   useEffect(() => {
+    loadSummary();
+  }, [period]);
+
+  const loadRest = () => {
     Promise.all([
       DataService.getWeeklyChart().then(setChart),
       DataService.getTopGrounds().then(setTopGrounds),
@@ -70,14 +84,33 @@ export default function OwnerReportsScreen() {
         setTxnPage(1);
       }),
     ])
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your report.')))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadRest();
   }, []);
+
+  const retryAll = () => {
+    setLoadError(null);
+    setLoading(true);
+    loadSummary();
+    loadRest();
+  };
 
   if (loading) {
     return (
       <View style={styles.screen}>
         <LoadingSpinner fullScreen message="Loading reports..." />
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={[styles.screen, { justifyContent: 'center' }]}>
+        <ErrorState message={loadError} onRetry={retryAll} />
       </View>
     );
   }
@@ -174,6 +207,7 @@ export default function OwnerReportsScreen() {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Transactions</Text>
           {txnLoading && <ActivityIndicator size="small" color={Colors.primary} />}
+          {moreError ? <ErrorState message={moreError} onRetry={loadMoreTxns} /> : null}
         </View>
 
         {transactions.length === 0 ? (
@@ -230,7 +264,7 @@ export default function OwnerReportsScreen() {
           );
           setSelectedBooking((prev) => (prev ? { ...prev, ...updated } : null));
           // Refresh report summary to reflect updated revenue/bookings
-          DataService.getReportSummary(period).then(setSummary).catch(() => {});
+          loadSummary();
         }}
       />
     </View>

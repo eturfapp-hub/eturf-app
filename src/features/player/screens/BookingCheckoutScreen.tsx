@@ -9,6 +9,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { DataService } from '../../../services/data.service';
 import type { Pitch, Venue, Slot as SlotModel } from '../../../types/models';
@@ -47,16 +49,24 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const [pitch, setPitch] = useState<Pitch | null>(null);
   const [slot, setSlot] = useState<SlotModel | null>(null);
 
-  useEffect(() => {
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadDetails = () => {
+    setLoadError(null);
+    const fail = (e: unknown) => setLoadError(errorMessage(e, 'Could not load the booking details.'));
     DataService.getVenue(route.params.venueId)
       .then(({ venue: v, pitches }) => {
         setVenue(v);
         setPitch(pitches.find((item: Pitch) => item.pitchId === route.params.pitchId) ?? null);
       })
-      .catch(() => {});
+      .catch(fail);
     DataService.getSlots(route.params.venueId, route.params.pitchId, route.params.date)
       .then((slots: SlotModel[]) => setSlot(slots.find((s) => s.slotId === route.params.slotId) ?? slots[0] ?? null))
-      .catch(() => {});
+      .catch(fail);
+  };
+
+  useEffect(() => {
+    loadDetails();
   }, []);
 
   const [method, setMethod] = useState('bkash');
@@ -112,7 +122,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           bookingId: result.booking.bookingId,
           receiptEmailSent: result.receiptEmailSent,
         }))
-      .catch(() => Alert.alert('Booking failed', 'Please try again.'))
+      .catch((e) => Alert.alert('Booking failed', errorMessage(e, 'Please try again.')))
       .finally(() => setSubmitting(false));
   };
 
@@ -165,6 +175,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
         <SectionLabel>Checkout</SectionLabel>
         <Text style={styles.h1}>Booking Details</Text>
+        {loadError ? <ErrorState message={loadError} onRetry={loadDetails} /> : null}
 
         {/* Venue card */}
         <View style={styles.venueCard}>
@@ -300,6 +311,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           label={`Confirm & Pay BDT ${total.toLocaleString()}`}
           size="lg"
           loading={submitting}
+          disabled={!slot}
           onPress={onConfirmAndPay}
         />
       </View>

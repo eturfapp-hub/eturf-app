@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  Alert,
   Share,
   Linking,
   Platform,
@@ -26,6 +27,8 @@ import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { AuthGateModal } from '../../../components/shared/AuthGateModal';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
 import { useAuthStore } from '../../../store/authStore';
 import type { Venue, Pitch, Slot as SlotModel, Review as ReviewModel, SlotStatus } from '../../../types/models';
@@ -117,6 +120,9 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const [selectedPitchId, setSelectedPitchId] = useState<string | null>(null);
   const [slots, setSlots] = useState<SlotModel[]>([]);
   const [venueReviews, setVenueReviews] = useState<ReviewModel[]>([]);
+  const [venueError, setVenueError] = useState<string | null>(null);
+  const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [reviewPage, setReviewPage] = useState(1);
   const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
   const [activeImg, setActiveImg] = useState(0);
@@ -141,7 +147,16 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   const slotGap = 8;
   const slotWidth = Math.floor((contentWidth - (numColumns - 1) * slotGap) / numColumns);
 
-  useEffect(() => {
+  const loadReviews = () => {
+    setReviewsError(null);
+    setReviewPage(1);
+    DataService.getReviews(route.params.venueId, 1, REVIEWS_PAGE_SIZE)
+      .then(setVenueReviews)
+      .catch((e) => setReviewsError(errorMessage(e, 'Could not load reviews.')));
+  };
+
+  const loadVenue = () => {
+    setVenueError(null);
     DataService.getVenue(route.params.venueId)
       .then(({ venue: v, pitches: p }) => {
         setVenue(v);
@@ -149,9 +164,12 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
         setSelectedPitchId(p[0]?.pitchId ?? null);
         setFav(!!v.isFavorited);
       })
-      .catch(() => {});
-    setReviewPage(1);
-    DataService.getReviews(route.params.venueId, 1, REVIEWS_PAGE_SIZE).then(setVenueReviews).catch(() => {});
+      .catch((e) => setVenueError(errorMessage(e, 'Could not load this ground.')));
+    loadReviews();
+  };
+
+  useEffect(() => {
+    loadVenue();
   }, [route.params.venueId]);
 
   const loadMoreReviews = () => {
@@ -166,16 +184,17 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
         });
         setReviewPage(nextPage);
       })
-      .catch(() => {})
+      .catch((e) => Alert.alert('Could not load more reviews', errorMessage(e, 'Please try again.')))
       .finally(() => setLoadingMoreReviews(false));
   };
 
   // Re-fetch slots whenever pitch or date changes
   useEffect(() => {
     if (!venue || !selectedPitchId) return;
+    setSlotsError(null);
     DataService.getSlots(venue.venueId, selectedPitchId, dateStr)
       .then((s) => setSlots(s))
-      .catch(() => {});
+      .catch((e) => { setSlots([]); setSlotsError(errorMessage(e, 'Could not load slots for this date.')); });
   }, [venue?.venueId, selectedPitchId, dateStr]);
 
   // Automatically select the first genuinely available slot
@@ -244,7 +263,13 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
   if (!venue) {
     return (
       <View style={styles.screen}>
-        <LoadingSpinner fullScreen message="Loading ground details..." />
+        {venueError ? (
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <ErrorState message={venueError} onRetry={loadVenue} />
+          </View>
+        ) : (
+          <LoadingSpinner fullScreen message="Loading ground details..." />
+        )}
       </View>
     );
   }
@@ -270,9 +295,10 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
 
     const next = !fav;
     setFav(next);
-    (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch(() =>
-      setFav(!next),
-    );
+    (next ? DataService.addFavorite(venue.venueId) : DataService.removeFavorite(venue.venueId)).catch((e) => {
+      setFav(!next);
+      Alert.alert('Could not update favorites', errorMessage(e, 'Please try again.'));
+    });
   };
 
   const { latitude, longitude } = venue.location;
@@ -528,7 +554,17 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             })}
           </View>
 
-          {slots.length === 0 && (
+          {slotsError ? (
+            <ErrorState
+              message={slotsError}
+              onRetry={() => {
+                setSlotsError(null);
+                DataService.getSlots(venue.venueId, selectedPitchId ?? '', dateStr)
+                  .then((s) => setSlots(s))
+                  .catch((e) => setSlotsError(errorMessage(e, 'Could not load slots for this date.')));
+              }}
+            />
+          ) : slots.length === 0 && (
             <View style={styles.emptySlots}>
               <Icon name="calendar-outline" size={24} color={Colors.textTertiary} />
               <Text style={styles.emptySlotsText}>No slots available for this date. Please choose another date.</Text>
@@ -584,7 +620,9 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
             </View>
           </View>
 
-          {venueReviews.length === 0 ? (
+          {reviewsError && venueReviews.length === 0 ? (
+            <ErrorState message={reviewsError} onRetry={loadReviews} />
+          ) : venueReviews.length === 0 ? (
             <View style={styles.noReviews}>
               <Icon name="chatbubble-ellipses-outline" size={20} color={Colors.textTertiary} />
               <Text style={styles.noReviewsText}>No reviews yet — be the first to play and rate!</Text>

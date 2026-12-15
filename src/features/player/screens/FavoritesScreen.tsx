@@ -11,6 +11,8 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { VenueCard } from '../../../components/shared/VenueCard';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { Venue } from '../../../types/models';
 
 type Props = PlayerProfileScreenProps<'Favorites'>;
@@ -19,14 +21,15 @@ export default function FavoritesScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [favorites, setFavorites] = useState<Venue[]>([]);
-  useFocusEffect(
-    useCallback(() => {
-      DataService.getFavorites()
-        .then(setFavorites)
-        .catch(() => {})
-        .finally(() => setLoading(false));
-    }, []),
-  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadFavorites = useCallback(() => {
+    setLoadError(null);
+    DataService.getFavorites()
+      .then(setFavorites)
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your favorites.')))
+      .finally(() => setLoading(false));
+  }, []);
+  useFocusEffect(loadFavorites);
 
   // Jump to the Home tab's Ground Details (GroundDetails isn't in the Profile stack).
   const openVenue = (venueId: string) =>
@@ -47,6 +50,8 @@ export default function FavoritesScreen({ navigation }: Props) {
         ListEmptyComponent={
           loading ? (
             <LoadingSpinner message="Loading favorites..." style={{ paddingVertical: Spacing[12] }} />
+          ) : loadError ? (
+            <ErrorState message={loadError} onRetry={() => { setLoading(true); loadFavorites(); }} />
           ) : (
             <View style={styles.empty}>
               <View style={styles.emptyIcon}><Icon name="heart-outline" size={32} color={Colors.textTertiary} /></View>

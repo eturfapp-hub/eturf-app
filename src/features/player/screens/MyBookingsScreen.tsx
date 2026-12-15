@@ -9,6 +9,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { Badge } from '../../../components/ui/Badge';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
@@ -34,11 +36,15 @@ export default function MyBookingsScreen() {
   const [allBookings, setAllBookings] = useState<Booking[]>([]);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-  const refresh = () =>
-    DataService.getBookings()
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const refresh = () => {
+    setLoadError(null);
+    return DataService.getBookings()
       .then(setAllBookings)
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your bookings.')))
       .finally(() => setLoading(false));
+  };
   // Refetch on focus (not just mount) so a review submitted on RateMatch or a cancellation
   // is reflected here on return, instead of showing stale hasReview/status.
   useFocusEffect(useCallback(() => { refresh(); }, []));
@@ -60,7 +66,7 @@ export default function MyBookingsScreen() {
             setCancellingId(booking.bookingId);
             DataService.cancelBooking(booking.bookingId)
               .then(refresh)
-              .catch(() => Alert.alert('Could not cancel', 'Please try again.'))
+              .catch((e) => Alert.alert('Could not cancel', errorMessage(e, 'Please try again.')))
               .finally(() => setCancellingId(null));
           },
         },
@@ -110,6 +116,8 @@ export default function MyBookingsScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
         {loading ? (
           <LoadingSpinner message="Loading your bookings..." style={{ paddingVertical: Spacing[12] }} />
+        ) : loadError && allBookings.length === 0 ? (
+          <ErrorState message={loadError} onRetry={() => { setLoading(true); refresh(); }} />
         ) : (
           <>
             {list.map((b) => (

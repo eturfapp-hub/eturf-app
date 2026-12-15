@@ -10,6 +10,8 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
 import type { Pitch, Slot as SlotModel, SlotStatus } from '../../../types/models';
 
@@ -55,6 +57,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
 
   const [loading, setLoading] = useState(true);
   const [pitches, setPitches] = useState<Pitch[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedPitchId, setSelectedPitchId] = useState<string | null>(null);
   const [dateIdx, setDateIdx] = useState(todayIndex >= 0 ? todayIndex : 0);
   const [visibleSlotCount, setVisibleSlotCount] = useState(8);
@@ -97,7 +100,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
     DataService.getVenue(venueId).then(({ pitches: p }) => {
       setPitches(p);
       setSelectedPitchId(p[0]?.pitchId ?? null);
-    }).catch(() => {});
+    }).catch((e) => setLoadError(errorMessage(e, 'Could not load this ground.')));
   }, [venueId]);
 
   const refreshSlots = () => {
@@ -106,9 +109,10 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
       return;
     }
     setLoading(true);
+    setLoadError(null);
     DataService.getOwnerSlots(venueId, dates[dateIdx].iso, selectedPitchId)
       .then(setSlots)
-      .catch(() => {})
+      .catch((e) => { setSlots([]); setLoadError(errorMessage(e, 'Could not load slots.')); })
       .finally(() => setLoading(false));
   };
 
@@ -135,13 +139,13 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
   const toggleSlot = (slot: SlotModel, active: boolean) => {
     DataService.updateSlot(slot.slotId, { status: active ? 'available' : 'inactive' })
       .then(() => setSlots((prev) => prev.map((s) => (s.slotId === slot.slotId ? { ...s, status: active ? 'available' : 'inactive' } : s))))
-      .catch(() => Alert.alert('Could not update slot', 'Please try again.'));
+      .catch((e) => Alert.alert('Could not update slot', errorMessage(e, 'Please try again.')));
   };
 
   const savePrice = (slot: SlotModel, price: string) => {
     const value = parseInt(price || '0', 10);
     if (!value || value === slot.price) return;
-    DataService.updateSlot(slot.slotId, { price: value }).catch(() => Alert.alert('Could not update price', 'Please try again.'));
+    DataService.updateSlot(slot.slotId, { price: value }).catch((e) => Alert.alert('Could not update price', errorMessage(e, 'Please try again.')));
   };
 
   const handleAddSlot = () => {
@@ -160,7 +164,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
         setShowAddModal(false);
         refreshSlots();
       })
-      .catch(() => Alert.alert('Could not add slot', 'Please check the details and try again.'));
+      .catch((e) => Alert.alert('Could not add slot', errorMessage(e, 'Please check the details and try again.')));
   };
 
   const handleBulkGenerate = async () => {
@@ -317,6 +321,8 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
         {/* Slot cards */}
         {loading ? (
           <LoadingSpinner message="Loading slots..." style={{ paddingVertical: Spacing[10] }} />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={refreshSlots} />
         ) : slots.length === 0 ? (
           <Text style={styles.emptyText}>No slots for this day yet.</Text>
         ) : (

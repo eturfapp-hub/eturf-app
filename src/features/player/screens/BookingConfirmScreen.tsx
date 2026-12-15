@@ -11,6 +11,8 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import { DataService } from '../../../services/data.service';
 import { useAuthStore } from '../../../store/authStore';
 
@@ -42,11 +44,21 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
   const [imageFailed, setImageFailed] = useState(false);
   const compact = height < 740;
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadBooking = () => {
+    setLoadError(null);
+    DataService.getBookings()
+      .then((list) => {
+        const found = list.find((b: any) => b.bookingId === route.params.bookingId || b._id === route.params.bookingId);
+        if (found) setBooking(found);
+        else setLoadError('We could not find this booking in your account yet.');
+      })
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your booking confirmation.')));
+  };
+
   useEffect(() => {
-    DataService.getBookings().then((list) => {
-      const found = list.find((b: any) => b.bookingId === route.params.bookingId || b._id === route.params.bookingId);
-      if (found) setBooking(found);
-    }).catch(() => {});
+    loadBooking();
   }, []);
 
   const goHome = () =>
@@ -81,7 +93,16 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
   if (!booking) {
     return (
       <View style={styles.screen}>
-        <LoadingSpinner fullScreen message="Loading booking confirmation..." />
+        {loadError ? (
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <ErrorState message={`${loadError} Your booking is safe: you can find it under My Bookings.`} onRetry={loadBooking} />
+            <TouchableOpacity onPress={goHome} style={{ alignSelf: 'center', padding: Spacing[3] }}>
+              <Text style={{ color: Colors.primary, fontFamily: Typography.Fonts.bodyBold }}>Back to home</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <LoadingSpinner fullScreen message="Loading booking confirmation..." />
+        )}
       </View>
     );
   }

@@ -8,6 +8,8 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import { useNotificationStore } from '../../../store/notificationStore';
 import type { Booking } from '../../../types/models';
 import { ManualBookingModal } from '../components/ManualBookingModal';
@@ -36,8 +38,12 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
   const [venueName, setVenueName] = useState('My Venue');
   const [venueId, setVenueId] = useState('');
   const [manualBookingModalOpen, setManualBookingModalOpen] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const unreadCount = useNotificationStore((s) => s.unreadCount);
 
   const refreshDashboard = () => {
+    setRefreshError(null);
     DataService.getOwnerStats()
       .then((d) => {
         setStats({
@@ -49,11 +55,15 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           totalVenues: d.totalVenues ?? 0,
         });
       })
-      .catch(() => {});
-    DataService.getOwnerRecentBookings().then(setRecentBookings).catch(() => {});
+      .catch((e) => setRefreshError(errorMessage(e, 'Could not refresh your numbers.')));
+    DataService.getOwnerRecentBookings()
+      .then(setRecentBookings)
+      .catch((e) => setRefreshError(errorMessage(e, 'Could not refresh your recent bookings.')));
   };
 
-  useEffect(() => {
+  const loadDashboard = () => {
+    setLoadError(null);
+    setLoading(true);
     Promise.all([
       DataService.getOwnerStats().then((d) => {
         setStats({
@@ -71,14 +81,26 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         if (v.length > 0) { setVenueName(v[0].name); setVenueId(v[0].venueId ?? ''); }
       }),
     ])
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your dashboard.')))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadDashboard();
   }, []);
 
   if (loading) {
     return (
       <View style={styles.screen}>
         <LoadingSpinner fullScreen message="Loading dashboard..." />
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={[styles.screen, { justifyContent: 'center' }]}>
+        <ErrorState message={loadError} onRetry={loadDashboard} />
       </View>
     );
   }
@@ -98,10 +120,12 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           <View style={styles.headerRight}>
             <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7} onPress={() => navigation.navigate('OwnerNotifications')}>
               <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
-              {useNotificationStore((s) => s.unreadCount) > 0 && <View style={styles.bellDot} />}
+              {unreadCount > 0 && <View style={styles.bellDot} />}
             </TouchableOpacity>
           </View>
         </View>
+
+        {refreshError ? <ErrorState message={refreshError} onRetry={refreshDashboard} /> : null}
 
         {/* Live status bar */}
         <View style={styles.liveRow}>

@@ -17,6 +17,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { Booking } from '../../../types/models';
 import { ManualBookingModal } from '../components/ManualBookingModal';
 import { BookingDetailModal } from '../components/BookingDetailModal';
@@ -145,6 +147,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [visibleCount, setVisibleCount] = useState(15);
@@ -156,9 +159,10 @@ export default function BookingHistoryScreen({ navigation }: Props) {
 
   const fetchBookings = () => {
     setLoading(true);
+    setLoadError(null);
     DataService.getOwnerBookings()
       .then(setBookings)
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your bookings.')))
       .finally(() => setLoading(false));
   };
 
@@ -383,6 +387,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
     if (loading) {
       return <LoadingSpinner message="Loading bookings..." style={{ paddingVertical: Spacing[10] }} />;
     }
+    if (loadError) return <ErrorState message={loadError} onRetry={fetchBookings} />;
     return (
       <View style={styles.emptyWrap}>
         <Icon name="calendar-outline" size={44} color={Colors.textTertiary} />

@@ -9,6 +9,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { Venue } from '../../../types/models';
 
 export default function MyGroundsScreen() {
@@ -16,12 +18,15 @@ export default function MyGroundsScreen() {
   const navigation = useNavigation<any>();
   const [loading, setLoading] = useState(true);
   const [grounds, setGrounds] = useState<Venue[]>([]);
-  useFocusEffect(useCallback(() => {
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadGrounds = useCallback(() => {
+    setLoadError(null);
     DataService.getOwnerVenues()
       .then(setGrounds)
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your grounds.')))
       .finally(() => setLoading(false));
-  }, []));
+  }, []);
+  useFocusEffect(loadGrounds);
 
   return (
     <View style={styles.screen}>
@@ -46,6 +51,8 @@ export default function MyGroundsScreen() {
         {/* Grounds list */}
         {loading ? (
           <LoadingSpinner message="Loading your grounds..." style={{ paddingVertical: Spacing[10] }} />
+        ) : loadError && grounds.length === 0 ? (
+          <ErrorState message={loadError} onRetry={() => { setLoading(true); loadGrounds(); }} />
         ) : (
           grounds.map((g, idx) => {
             const active = g.status === 'active';
