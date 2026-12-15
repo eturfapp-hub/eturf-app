@@ -1,8 +1,11 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { clearStoredSession } from './secureSession';
+import { resolveApiUrl } from '../utils/apiUrl';
 
-export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
+// Release builds require a public https URL from the build environment; localhost is a development-only default (ET-055).
+// Keep the literal `process.env.EXPO_PUBLIC_API_URL`: Expo inlines it at build time only in that exact form.
+export const API_BASE_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
 
 /** Requests that take longer than this fail instead of hanging the UI forever. */
 export const REQUEST_TIMEOUT_MS = 20_000;
