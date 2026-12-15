@@ -1,5 +1,5 @@
 import api from './api';
-import { MOCK_MODE } from '../config';
+import { MOCK_MODE, LAUNCH_CITY } from '../config';
 import { MockDataService } from './mock.service';
 import type {
   Venue,
@@ -108,9 +108,6 @@ function mapBackendPayoutTransaction(tx: any): PayoutTransaction {
   };
 }
 
-// TEMP: only Sylhet is live for now — remove this override once other cities launch.
-const LAUNCH_CITY = 'Sylhet';
-
 const ApiDataService = {
   // ─── Profile ────────────────────────────────────────────────────────────────
   getCurrentUser: () => api.get('/profile').then((r) => r.data.user),
@@ -142,7 +139,7 @@ const ApiDataService = {
 
   // ─── Venues ─────────────────────────────────────────────────────────────────
   getVenues: (params?: { city?: string; minRating?: number; sort?: string; format?: string; date?: string; time?: string }) =>
-    api.get('/venues', { params: { ...params, city: LAUNCH_CITY } }).then((r) => r.data.venues.map(mapBackendVenue)),
+    api.get('/venues', { params: { ...params, city: LAUNCH_CITY ?? params?.city } }).then((r) => r.data.venues.map(mapBackendVenue)),
   getVenue: (venueId: string) =>
     api.get(`/venues/${venueId}`).then((r) => ({
       venue: mapBackendVenue(r.data.venue),

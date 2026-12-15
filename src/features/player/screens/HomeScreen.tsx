@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import type { PlayerHomeScreenProps } from '../../../types/navigation';
 import { Colors } from '../../../theme/colors';
+import { LAUNCH_CITY, LAUNCH_LOCATION_LABEL } from '../../../config';
 import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Chip } from '../../../components/ui/Chip';
@@ -21,8 +22,8 @@ type Props = PlayerHomeScreenProps<'Home'>;
 
 const SORTS = ['Recommended', 'Nearest', 'Price: Low to High', 'Top Rated'] as const;
 const SIZES = ['All', '5v5', '7v7', '11v11'] as const;
-// TEMP: only Sylhet is live for now — add Dhaka/Chattogram back once they launch.
-const QUICK_CITIES = [{ label: 'Sylhet', query: 'Sylhet, Bangladesh' }];
+// The pilot market comes from config (D-01): one quick city while restricted, none when nationwide.
+const QUICK_CITIES = LAUNCH_CITY ? [{ label: LAUNCH_CITY, query: LAUNCH_LOCATION_LABEL }] : [];
 
 type IconName =
   | 'location'
@@ -54,7 +55,7 @@ export default function HomeScreen({ navigation }: Props) {
   const venueReqId = useRef(0);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [query, setQuery] = useState('');
-  const [locationLabel, setLocationLabel] = useState('Sylhet, Bangladesh');
+  const [locationLabel, setLocationLabel] = useState(LAUNCH_LOCATION_LABEL);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [locationQuery, setLocationQuery] = useState('');
   const [locatingGPS, setLocatingGPS] = useState(false);

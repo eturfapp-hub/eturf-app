@@ -10,6 +10,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { useAuthStore } from '../../../store/authStore';
 import { BrandAssets } from '../../../theme/brand';
+import { LAUNCH_LOCATION_LABEL } from '../../../config';
 
 const SIZES = ['5v5', '7v7', '11v11'] as const;
 const FORMAT_BY_SIZE: Record<string, string> = { '5v5': '5-a-side', '7v7': '7-a-side', '11v11': '11-a-side' };
@@ -128,8 +129,8 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
               )}
             </View>
 
-            {/* Only Sylhet is live for now — nothing to pick, so this is an honest label, not a fake selector. */}
-            <SelectorRow label="Location" value="Sylhet, Bangladesh" icon="location-outline" />
+            {/* The launch market is fixed by config (D-01), so this is an honest label, not a fake selector. */}
+            <SelectorRow label="Location" value={LAUNCH_LOCATION_LABEL} icon="location-outline" />
 
             <View style={styles.typeBox}>
               <SelectorRow
