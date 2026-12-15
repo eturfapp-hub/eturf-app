@@ -68,7 +68,15 @@ the team id is in your Apple Developer account):
 Verify after deploying: `curl -i https://eturf.app/.well-known/assetlinks.json` must return `200` and
 `application/json`; on a device run `adb shell pm get-app-links com.eturf.app` and expect `verified`.
 
-## 4. Release checklist
+## 4. Crash and error reporting
+
+The app records errors through `src/utils/monitoring.ts`: an error boundary around the whole app (a render crash shows a "Try again" screen instead of a blank one), the React Native global handler for uncaught errors, and every API response with status 500 or above. No monitoring service is chosen yet, so reports stay on the device in a small in-memory list and are not sent anywhere.
+
+To connect a service (for example Sentry or Firebase Crashlytics), install its SDK, then call `setErrorReporter((report) => ...)` once at start-up in `App.tsx` and forward the report. Reports are already scrubbed: credential and personal-data keys are redacted, emails, phone-like numbers and tokens are masked in text, request paths have ids masked and no query string, and nothing but strings, numbers and booleans is kept. Do not add user ids, phone numbers or emails to the report context.
+
+Add the SDK only after choosing the provider (open task ET-028) and recording what data it collects in the privacy policy.
+
+## 5. Release checklist
 
 - [ ] `EXPO_PUBLIC_API_URL` set in the EAS `preview` and `production` environments (public https).
 - [ ] Maps key restricted to the package name + release SHA-1 and the one API (section 2).

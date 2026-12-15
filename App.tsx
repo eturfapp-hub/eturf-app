@@ -22,8 +22,12 @@ import {
 import type { LinkingOptions } from '@react-navigation/native';
 import RootNavigator from './src/navigation/RootNavigator';
 import type { RootStackParamList } from './src/types/navigation';
-import { Colors } from './src/theme/colors';
 import { isSafeVenueLinkPath } from './src/utils/inputValidation';
+import { ErrorBoundary } from './src/components/shared/ErrorBoundary';
+import { installGlobalHandlers } from './src/utils/monitoring';
+
+// Record uncaught JavaScript errors (ET-028). The previous handler still runs afterwards.
+installGlobalHandlers();
 
 // Deep links: eturf://v/<id> and https://eturf.app/v/<id> both route to GroundDetails.
 // Only reachable while the Player stack is mounted (i.e. logged in) — a link opened while
@@ -68,10 +72,12 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <NavigationContainer linking={linking}>
-          <StatusBar style="dark" />
-          <RootNavigator />
-        </NavigationContainer>
+        <ErrorBoundary>
+          <NavigationContainer linking={linking}>
+            <StatusBar style="dark" />
+            <RootNavigator />
+          </NavigationContainer>
+        </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

@@ -2,10 +2,16 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { clearStoredSession } from './secureSession';
 import { resolveApiUrl } from '../utils/apiUrl';
+import { captureException } from '../utils/monitoring';
 
 // Release builds require a public https URL from the build environment; localhost is a development-only default (ET-055).
 // Keep the literal `process.env.EXPO_PUBLIC_API_URL`: Expo inlines it at build time only in that exact form.
 export const API_BASE_URL = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
+
+/** `/venues/64f0...c1/slots?date=...` -> `/venues/:id/slots` (no query string, ids masked). */
+export function routePattern(url: string | undefined): string {
+  return (url ?? '').split('?')[0].replace(/[0-9a-f]{24}/gi, ':id');
+}
 
 /** Requests that take longer than this fail instead of hanging the UI forever. */
 export const REQUEST_TIMEOUT_MS = 20_000;
@@ -139,9 +145,13 @@ api.interceptors.response.use(
         : 'Network error. Check your connection and try again.'
       : body?.message ?? err.message ?? 'Something went wrong';
 
-    return Promise.reject(
-      new ApiError(message, { status, code: body?.code, details: body?.errors, isNetworkError: !err.response })
-    );
+    const apiError = new ApiError(message, { status, code: body?.code, details: body?.errors, isNetworkError: !err.response });
+    // Server faults (5xx) are worth knowing about; 4xx and offline errors are expected and stay out of the reports.
+    // The path has ids masked and no query string, so a report never carries a user's identifiers.
+    if (status !== undefined && status >= 500) {
+      captureException(apiError, { status, method: String(config?.method ?? '').toUpperCase(), route: routePattern(config?.url) });
+    }
+    return Promise.reject(apiError);
   }
 );
 
