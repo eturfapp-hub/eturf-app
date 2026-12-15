@@ -8,6 +8,8 @@ import type { StateStorage } from 'zustand/middleware';
  * the token goes to the OS keychain/keystore via expo-secure-store.
  */
 const TOKEN_KEY = 'eturf_auth_token';
+/** Long-lived rotating refresh token (ET-037). Same keychain rules as the access token. */
+const REFRESH_KEY = 'eturf_auth_refresh';
 /** Legacy plaintext copy of the whole session (token included) written for biometric quick-login. */
 const LEGACY_BIOMETRIC_SESSION_KEY = '@eturf_biometric_session';
 
@@ -15,18 +17,18 @@ const TOKEN_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
 
-async function readToken(): Promise<string | null> {
+async function readSecret(key: string): Promise<string | null> {
   try {
-    return await SecureStore.getItemAsync(TOKEN_KEY, TOKEN_OPTIONS);
+    return await SecureStore.getItemAsync(key, TOKEN_OPTIONS);
   } catch {
     return null;
   }
 }
 
-async function writeToken(token: string | null | undefined): Promise<void> {
+async function writeSecret(key: string, value: string | null | undefined): Promise<void> {
   try {
-    if (token) await SecureStore.setItemAsync(TOKEN_KEY, token, TOKEN_OPTIONS);
-    else await SecureStore.deleteItemAsync(TOKEN_KEY, TOKEN_OPTIONS);
+    if (value) await SecureStore.setItemAsync(key, value, TOKEN_OPTIONS);
+    else await SecureStore.deleteItemAsync(key, TOKEN_OPTIONS);
   } catch {
     // Never fall back to plaintext storage: if the keychain is unavailable the user simply signs in again.
   }
@@ -39,7 +41,8 @@ export async function purgeLegacyPlaintextSession(): Promise<void> {
 
 /** Wipes every stored credential. Call on logout and on forced sign-out. */
 export async function clearStoredSession(): Promise<void> {
-  await writeToken(null);
+  await writeSecret(TOKEN_KEY, null);
+  await writeSecret(REFRESH_KEY, null);
   await purgeLegacyPlaintextSession();
 }
 
@@ -53,16 +56,17 @@ export const secureAuthStorage: StateStorage = {
       const state = parsed?.state;
       if (!state) return raw;
 
-      let token = await readToken();
+      let token = await readSecret(TOKEN_KEY);
+      const refreshToken = await readSecret(REFRESH_KEY);
       if (!token && typeof state.token === 'string' && state.token) {
         // Migrate a token persisted in plaintext by an older version, then strip it from AsyncStorage.
         token = state.token;
-        await writeToken(token);
+        await writeSecret(TOKEN_KEY, token);
         const rest = { ...state };
         delete rest.token;
         await AsyncStorage.setItem(name, JSON.stringify({ ...parsed, state: rest })).catch(() => {});
       }
-      return JSON.stringify({ ...parsed, state: { ...state, token: token ?? null } });
+      return JSON.stringify({ ...parsed, state: { ...state, token: token ?? null, refreshToken: refreshToken ?? null } });
     } catch {
       return raw;
     }
@@ -71,8 +75,9 @@ export const secureAuthStorage: StateStorage = {
   async setItem(name, value) {
     try {
       const parsed = JSON.parse(value);
-      const { token, ...rest } = parsed?.state ?? {};
-      await writeToken(token);
+      const { token, refreshToken, ...rest } = parsed?.state ?? {};
+      await writeSecret(TOKEN_KEY, token);
+      await writeSecret(REFRESH_KEY, refreshToken);
       await AsyncStorage.setItem(name, JSON.stringify({ ...parsed, state: rest }));
     } catch {
       // Unparseable value: do not persist it (it could contain the token).
@@ -80,7 +85,8 @@ export const secureAuthStorage: StateStorage = {
   },
 
   async removeItem(name) {
-    await writeToken(null);
+    await writeSecret(TOKEN_KEY, null);
+    await writeSecret(REFRESH_KEY, null);
     await AsyncStorage.removeItem(name);
   },
 };

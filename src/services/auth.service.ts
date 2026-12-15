@@ -41,8 +41,8 @@ export const AuthService = {
       };
     }
     const res = await api.post('/auth/verify-otp', { email, otp });
-    const { user, role, token, isNewUser } = res.data;
-    useAuthStore.getState().setToken(token);
+    const { user, role, token, refreshToken, isNewUser } = res.data;
+    useAuthStore.getState().setToken(token, refreshToken ?? null);
     const mapped = mapBackendUser(user);
     return { user: mapped, role, isNewUser };
   },

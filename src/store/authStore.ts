@@ -28,6 +28,8 @@ export const isOwnerRole = (role?: UserRole | null): boolean =>
 interface AuthState {
   user: AuthUser | null;
   token: string | null;
+  /** Rotating refresh token; kept in the OS keychain alongside `token` (see secureSession.ts). */
+  refreshToken: string | null;
   role: UserRole | null;
   isLoggedIn: boolean;
   isLoading: boolean;
@@ -35,7 +37,7 @@ interface AuthState {
   hasOwnerAccount: boolean;
 
   setUser: (user: AuthUser) => void;
-  setToken: (token: string) => void;
+  setToken: (token: string, refreshToken?: string | null) => void;
   setRole: (role: UserRole) => void;
   setLoading: (loading: boolean) => void;
   setHydrated: (isHydrated: boolean) => void;
@@ -48,6 +50,7 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       token: null,
+      refreshToken: null,
       role: null,
       isLoggedIn: false,
       isLoading: false,
@@ -63,12 +66,13 @@ export const useAuthStore = create<AuthState>()(
           hasOwnerAccount: isOwner || user.hasOwnerAccount,
         });
       },
-      setToken: (token) => set({ token }),
+      setToken: (token, refreshToken) =>
+        set(refreshToken === undefined ? { token } : { token, refreshToken }),
       setRole: (role) => set({ role }),
       setLoading: (isLoading) => set({ isLoading }),
       setHydrated: (isHydrated) => set({ isHydrated }),
       setHasOwnerAccount: (hasOwnerAccount) => set({ hasOwnerAccount }),
-      logout: () => set({ user: null, token: null, role: null, isLoggedIn: false, hasOwnerAccount: false }),
+      logout: () => set({ user: null, token: null, refreshToken: null, role: null, isLoggedIn: false, hasOwnerAccount: false }),
     }),
     {
       name: 'auth-store',
@@ -86,6 +90,7 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({
         user: state.user,
         token: state.token,
+        refreshToken: state.refreshToken,
         role: state.role,
         isLoggedIn: state.isLoggedIn,
         hasOwnerAccount: state.hasOwnerAccount,
@@ -111,6 +116,7 @@ if (MOCK_MODE) {
       isVerified: true,
     },
     token: 'mock-token',
+    refreshToken: null,
     role: currentUser.role,
     isLoggedIn: true,
     hasOwnerAccount: true,

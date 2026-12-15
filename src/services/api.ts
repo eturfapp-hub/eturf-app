@@ -1,4 +1,4 @@
-import axios, { type AxiosError } from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { clearStoredSession } from './secureSession';
 
@@ -60,6 +60,37 @@ function handleExpiredSession(sentToken: string | null) {
   });
 }
 
+/**
+ * Exchanges the stored refresh token for a new access token (+ a NEW refresh token; the old one dies).
+ * Resolves to the new access token, or null when the session is definitively over (refresh token
+ * rejected). Throws on transient failures (offline, timeout, 5xx) so the session is kept.
+ * Uses bare axios so it bypasses the interceptors below.
+ */
+async function refreshAccessToken(): Promise<string | null> {
+  const { refreshToken } = useAuthStore.getState();
+  if (!refreshToken) return null;
+  try {
+    const res = await axios.post(
+      `${API_BASE_URL}/api/v1/auth/refresh`,
+      { refreshToken },
+      { timeout: REQUEST_TIMEOUT_MS }
+    );
+    const data = res.data?.data;
+    if (!data?.token || !data?.refreshToken) return null;
+    useAuthStore.getState().setToken(data.token, data.refreshToken);
+    return data.token as string;
+  } catch (e) {
+    const status = (e as AxiosError).response?.status;
+    if (status === 401 || status === 403) return null;
+    throw e;
+  }
+}
+
+/** One refresh at a time: parallel 401s share it (a second use of a rotated token would revoke the session). */
+let refreshInFlight: Promise<string | null> | null = null;
+
+type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+
 // The backend wraps every payload as { statusCode, data, message, success }.
 // Unwrap res.data down to that inner `data` so callers can do r.data.user, r.data.venues, etc.
 api.interceptors.response.use(
@@ -67,13 +98,36 @@ api.interceptors.response.use(
     res.data = res.data?.data;
     return res;
   },
-  (err: AxiosError<{ message?: string; code?: string; errors?: unknown }>) => {
+  async (err: AxiosError<{ message?: string; code?: string; errors?: unknown }>) => {
     const status = err.response?.status;
     const body = err.response?.data;
+    const config = err.config as RetryableConfig | undefined;
 
-    if (status === 401 && !isCredentialCheck(err.config?.url)) {
-      const sent = String(err.config?.headers?.Authorization ?? '').replace(/^Bearer /, '') || null;
-      handleExpiredSession(sent);
+    if (status === 401 && config && !isCredentialCheck(config.url)) {
+      const sent = String(config.headers?.Authorization ?? '').replace(/^Bearer /, '') || null;
+      const state = useAuthStore.getState();
+      if (body?.code === 'TOKEN_EXPIRED' && !config._retried && state.isLoggedIn && state.refreshToken) {
+        // Access tokens last 1h: renew silently and replay the request once.
+        try {
+          const fresh =
+            state.token && state.token !== sent
+              ? state.token // another request already refreshed while this one was in flight
+              : await (refreshInFlight ??= refreshAccessToken().finally(() => {
+                  refreshInFlight = null;
+                }));
+          if (fresh) {
+            config._retried = true;
+            return api.request(config);
+          }
+          handleExpiredSession(sent); // refresh token rejected: the session is over
+        } catch {
+          return Promise.reject(
+            new ApiError('Network error. Check your connection and try again.', { isNetworkError: true })
+          );
+        }
+      } else {
+        handleExpiredSession(sent); // revoked / invalid / no refresh token
+      }
     }
 
     const message = !err.response
