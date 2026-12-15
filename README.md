@@ -6,7 +6,7 @@ Expo (SDK 54), React Native and TypeScript client for **Player** and **Owner** w
 
 - [docs/PRODUCTION_CONFIG.md](./docs/PRODUCTION_CONFIG.md): release configuration (API URL, EAS profiles, Maps key, `google-services.json`, deep links).
 - The backend's generated route reference is `../eturf-backend/docs/API_REFERENCE.md`; the app's contract test checks every `api.*` call against the backend route manifest.
-- `docs/backend-spec.html` is an early backend wish list and has **not** been reviewed against the current API. Do not treat it as a contract.
+- `docs/archive/backend-spec.html` is the original (v2) backend design plan, kept for history with a warning banner. It predates Firebase-free sign-in, staff, sessions and most of the API. Do not treat it as a contract.
 - Project planning documents (decisions, overview, roadmap, audit, changelog) live in the workspace root next to this repository and are not part of it. When documents disagree, trust the source code.
 
 ## Current state
