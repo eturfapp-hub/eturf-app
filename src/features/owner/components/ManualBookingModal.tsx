@@ -810,7 +810,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.borderLight,
     paddingHorizontal: Spacing[4],
-    height: 48,
+    minHeight: 48,
   },
   input: {
     flex: 1,
@@ -836,7 +836,7 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.xl,
     borderWidth: 1,
     borderColor: Colors.borderLight,
-    height: 48,
+    minHeight: 48,
     padding: 3,
   },
   payBtn: {
@@ -884,7 +884,7 @@ const styles = StyleSheet.create({
   submitBtn: {
     backgroundColor: Colors.primary,
     borderRadius: BorderRadius['2xl'],
-    height: 52,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

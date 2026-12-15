@@ -87,7 +87,7 @@ function mapBackendNotification(n: any) {
 
 // The Promotion model has no color/image/brand — the banner card needs a solid
 // backgroundColor or its hardcoded white text/icons are invisible on the light page background.
-const OFFER_COLORS = ['#1A6B3A', '#2D9B5A', '#DD6B20', '#3182CE', '#0D3B20'];
+const OFFER_COLORS = ['#1A6B3A', '#237A46', '#B5581A', '#2C74B8', '#0D3B20'];
 function mapBackendOffer(o: any, i: number): Offer {
   return { ...o, id: o._id, color: OFFER_COLORS[i % OFFER_COLORS.length] };
 }

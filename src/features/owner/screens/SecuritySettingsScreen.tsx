@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
   toggleTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2], flexWrap: 'wrap', marginBottom: 4 },
   toggleTitle: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   activeBadge: { backgroundColor: '#E8F5EE', borderRadius: BorderRadius.full, paddingHorizontal: Spacing[2], paddingVertical: 1 },
-  activeBadgeText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9, color: '#2D9B5A', letterSpacing: 0.5 },
+  activeBadgeText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9, color: '#237A46', letterSpacing: 0.5 },
   inactiveBadge: { backgroundColor: Colors.pageBg, borderRadius: BorderRadius.full, paddingHorizontal: Spacing[2], paddingVertical: 1, borderWidth: 1, borderColor: Colors.borderLight },
   inactiveBadgeText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9, color: Colors.textTertiary, letterSpacing: 0.5 },
   toggleSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, lineHeight: 18 },

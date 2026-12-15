@@ -350,8 +350,8 @@ export interface Offer {
 export const offers: Offer[] = [
   { id: 'o1', title: '20% OFF Weekend Games', subtitle: 'Valid Fri–Sun, max BDT 300', code: 'WEEKEND20', color: '#1A6B3A', image: IMG.turf1 },
   { id: 'o2', title: '10% Cashback with bKash', subtitle: 'Pay via bKash, up to BDT 150', code: 'BKASH10', color: '#E2136E', brand: 'bKash', image: IMG.turf4 },
-  { id: 'o3', title: 'Refer & Earn BDT 20',   subtitle: 'For you and your friend',    code: 'PITCH-24JK-91', color: '#DD6B20' },
-  { id: 'o4', title: 'Free Energy Drinks',    subtitle: 'On 2-hour bookings, while stocks last', code: 'POWERPLAY', color: '#3182CE', brand: 'PowerAde', image: IMG.indoor },
+  { id: 'o3', title: 'Refer & Earn BDT 20',   subtitle: 'For you and your friend',    code: 'PITCH-24JK-91', color: '#B5581A' },
+  { id: 'o4', title: 'Free Energy Drinks',    subtitle: 'On 2-hour bookings, while stocks last', code: 'POWERPLAY', color: '#2C74B8', brand: 'PowerAde', image: IMG.indoor },
   { id: 'o5', title: 'First Booking Free Slot',subtitle: 'New players only',           code: 'FIRSTKICK',  color: '#0D3B20', image: IMG.turf3 },
 ];
 

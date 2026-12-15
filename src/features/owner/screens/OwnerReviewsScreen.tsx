@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   postReplyBtn: {
     backgroundColor: Colors.primary,
     borderRadius: BorderRadius['2xl'],
-    height: 50,
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

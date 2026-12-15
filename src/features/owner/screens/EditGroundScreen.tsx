@@ -1325,7 +1325,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   statusBtnInactive: {
-    backgroundColor: '#DD6B20',
+    backgroundColor: '#B5581A',
   },
   statusBtnText: {
     fontFamily: Typography.Fonts.bodySemiBold,
@@ -1374,7 +1374,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.borderLight,
     paddingHorizontal: Spacing[4],
-    height: 48,
+    minHeight: 48,
   },
   textInput: {
     flex: 1,
@@ -1407,7 +1407,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.borderLight,
     paddingHorizontal: Spacing[4],
-    height: 48,
+    minHeight: 48,
   },
   selectorBtnText: {
     fontFamily: Typography.Fonts.bodyMedium,
@@ -1712,7 +1712,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     backgroundColor: Colors.primary,
     borderRadius: BorderRadius['2xl'],
-    height: 52,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1815,7 +1815,7 @@ const styles = StyleSheet.create({
   modalSubmitBtn: {
     backgroundColor: Colors.primary,
     borderRadius: BorderRadius.xl,
-    height: 48,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Spacing[2],

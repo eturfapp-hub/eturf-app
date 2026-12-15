@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 56,
+    minHeight: 56,
     paddingHorizontal: Spacing[4],
   },
   solid: { backgroundColor: Colors.card },

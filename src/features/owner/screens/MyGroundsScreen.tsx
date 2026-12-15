@@ -81,7 +81,7 @@ export default function MyGroundsScreen() {
               </View>
               <View style={styles.groundRight}>
                 <View style={[styles.statusPill, { backgroundColor: active ? '#E8F5EE' : '#EDF2F7' }]}>
-                  <Text style={[styles.statusPillText, { color: active ? '#2D9B5A' : '#718096' }]}>
+                  <Text style={[styles.statusPillText, { color: active ? '#237A46' : '#4A5568' }]}>
                     {active ? 'ACTIVE' : 'INACTIVE'}
                   </Text>
                 </View>

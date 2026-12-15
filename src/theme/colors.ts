@@ -6,7 +6,7 @@ const palette = {
   // Brand greens
   green900: '#0D3B20',
   green800: '#1A6B3A',  // Primary brand green
-  green700: '#2D9B5A',
+  green700: '#237A46',   // darkened from #2D9B5A (3.5:1): success text and white-on-green need 4.5:1
   green600: '#3AB068',
   green500: '#48C57A',
   green400: '#72D494',
@@ -18,9 +18,10 @@ const palette = {
   // Neutrals
   gray900: '#1A202C',   // Primary text
   gray800: '#2D3748',
-  gray700: '#4A5568',
-  gray600: '#718096',   // Secondary text
-  gray500: '#A0AEC0',
+  gray700: '#4A5568',   // Secondary text (7.5:1 on white)
+  gray600: '#718096',   // Decorative only: 4.0:1 on white, below the 4.5:1 text minimum
+  gray550: '#657185',   // Tertiary text, hints and placeholders (4.5:1 or better on every surface)
+  gray500: '#A0AEC0',   // Decorative only: 2.3:1 on white
   gray400: '#CBD5E0',
   gray300: '#E2E8F0',   // Borders
   gray200: '#EDF2F7',
@@ -29,16 +30,16 @@ const palette = {
   gray25:  '#F5F6F7',   // Gallery page surface
 
   // Accent
-  orange600: '#DD6B20',
+  orange600: '#B5581A',   // darkened from #DD6B20: text and white-on-fill both need 4.5:1
   orange500: '#ED8936',
   orange100: '#FFF7ED',
 
   // Status
-  red500:    '#E53E3E',
+  red500:    '#C53030',   // darkened from #E53E3E (4.1:1): error text and white-on-red need 4.5:1
   red100:    '#FFF5F5',
-  yellow500: '#D69E2E',
+  yellow500: '#976F1E',   // darkened from #D69E2E (2.4:1): warning text and icons need 4.5:1
   yellow100: '#FFFFF0',
-  blue500:   '#3182CE',
+  blue500:   '#2C74B8',   // darkened from #3182CE (4.0:1)
   blue100:   '#EBF8FF',
 
   // Base
@@ -56,8 +57,8 @@ export const Colors = {
 
   // ── Text ─────────────────────────────────
   textPrimary:     palette.gray900,
-  textSecondary:   palette.gray600,
-  textTertiary:    palette.gray500,
+  textSecondary:   palette.gray700,
+  textTertiary:    palette.gray550,
   textInverse:     palette.white,
   textLink:        palette.green800,
   textDanger:      palette.red500,
@@ -81,7 +82,8 @@ export const Colors = {
   gradientEnd:     palette.green900,
 
   // ── Border ───────────────────────────────
-  border:          palette.gray300,
+  border:          palette.gray300,   // decorative dividers and card edges only
+  borderInput:     '#7A93AF',         // form-field outline: 3:1 against the field, as required for UI components
   borderLight:     palette.gray200,
   borderFocus:     palette.green800,
 
@@ -111,7 +113,7 @@ export const Colors = {
   statusPendingBg:       palette.orange100,
   statusCancelled:       palette.red500,
   statusCancelledBg:     palette.red100,
-  statusCompleted:       palette.gray600,
+  statusCompleted:       palette.gray700,
   statusCompletedBg:     palette.gray200,
 
   // ── Slot status ──────────────────────────

@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
   clearBtn: { padding: Spacing[1] },
   filterBtn: {
     width: 38,
-    height: 38,
+    minHeight: 38,
     borderRadius: BorderRadius.md,
     backgroundColor: Colors.primaryLight,
     alignItems: 'center',

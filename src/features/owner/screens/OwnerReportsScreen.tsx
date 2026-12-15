@@ -141,8 +141,8 @@ export default function OwnerReportsScreen() {
             </View>
             <Text style={styles.summaryNum}>৳{(summary?.revenue ?? 0).toLocaleString()}</Text>
             <View style={styles.trendRow}>
-              <Icon name={(summary?.revenueTrend ?? 0) >= 0 ? 'trending-up' : 'trending-down'} size={14} color={(summary?.revenueTrend ?? 0) >= 0 ? '#2D9B5A' : '#E53E3E'} />
-              <Text style={[styles.trendText, (summary?.revenueTrend ?? 0) < 0 && { color: '#E53E3E' }]}>{(summary?.revenueTrend ?? 0) >= 0 ? '+' : ''}{summary?.revenueTrend ?? 0}%</Text>
+              <Icon name={(summary?.revenueTrend ?? 0) >= 0 ? 'trending-up' : 'trending-down'} size={14} color={(summary?.revenueTrend ?? 0) >= 0 ? '#237A46' : '#C53030'} />
+              <Text style={[styles.trendText, (summary?.revenueTrend ?? 0) < 0 && { color: '#C53030' }]}>{(summary?.revenueTrend ?? 0) >= 0 ? '+' : ''}{summary?.revenueTrend ?? 0}%</Text>
             </View>
             <Text style={styles.summaryCompare}>vs previous {period === 'week' ? '7 days' : '30 days'}</Text>
           </View>
@@ -152,8 +152,8 @@ export default function OwnerReportsScreen() {
             </View>
             <Text style={styles.summaryNum}>{summary?.bookings ?? 0}</Text>
             <View style={styles.trendRow}>
-              <Icon name={(summary?.bookingsTrend ?? 0) >= 0 ? 'trending-up' : 'trending-down'} size={14} color={(summary?.bookingsTrend ?? 0) >= 0 ? '#2D9B5A' : '#E53E3E'} />
-              <Text style={[styles.trendText, (summary?.bookingsTrend ?? 0) < 0 && { color: '#E53E3E' }]}>{(summary?.bookingsTrend ?? 0) >= 0 ? '+' : ''}{summary?.bookingsTrend ?? 0}%</Text>
+              <Icon name={(summary?.bookingsTrend ?? 0) >= 0 ? 'trending-up' : 'trending-down'} size={14} color={(summary?.bookingsTrend ?? 0) >= 0 ? '#237A46' : '#C53030'} />
+              <Text style={[styles.trendText, (summary?.bookingsTrend ?? 0) < 0 && { color: '#C53030' }]}>{(summary?.bookingsTrend ?? 0) >= 0 ? '+' : ''}{summary?.bookingsTrend ?? 0}%</Text>
             </View>
             <Text style={styles.summaryCompare}>vs previous {period === 'week' ? '7 days' : '30 days'}</Text>
           </View>
@@ -225,7 +225,7 @@ export default function OwnerReportsScreen() {
                 onPress={() => setSelectedBooking(txn)}
               >
                 <View style={[styles.txnIconBox, { backgroundColor: paid ? Colors.primaryLight : '#FFF7ED' }]}>
-                  <Icon name={paid ? 'checkmark-circle' : 'time'} size={18} color={paid ? Colors.primary : '#DD6B20'} />
+                  <Icon name={paid ? 'checkmark-circle' : 'time'} size={18} color={paid ? Colors.primary : '#B5581A'} />
                 </View>
                 <View style={styles.txnInfo}>
                   <Text style={styles.txnId}>#{txn.bookingRef ?? txn.bookingId ?? (txn as any)._id}</Text>
@@ -234,7 +234,7 @@ export default function OwnerReportsScreen() {
                 <View style={styles.txnRight}>
                   <Text style={[styles.txnAmount, { color: paid ? Colors.primary : Colors.textPrimary }]}>৳{amountVal.toLocaleString()}</Text>
                   <View style={[styles.txnBadge, { backgroundColor: paid ? '#E8F5EE' : '#FFF7ED' }]}>
-                    <Text style={[styles.txnBadgeText, { color: paid ? '#2D9B5A' : '#DD6B20' }]}>{paid ? 'PAID' : 'UNPAID'}</Text>
+                    <Text style={[styles.txnBadgeText, { color: paid ? '#237A46' : '#B5581A' }]}>{paid ? 'PAID' : 'UNPAID'}</Text>
                   </View>
                 </View>
               </TouchableOpacity>
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   summaryChipText: { fontFamily: Typography.Fonts.bodyBold, fontSize: 9, color: Colors.primary, letterSpacing: 0.6 },
   summaryNum: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize['2xl'], color: Colors.textPrimary, letterSpacing: -0.4, marginBottom: 4 },
   trendRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginBottom: 2 },
-  trendText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.xs, color: '#2D9B5A' },
+  trendText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.xs, color: '#237A46' },
   summaryCompare: { fontFamily: Typography.Fonts.bodyRegular, fontSize: 10, color: Colors.textTertiary },
 
   chartCard: { marginHorizontal: Spacing[5], marginBottom: Spacing[4], backgroundColor: Colors.card, borderRadius: BorderRadius['2xl'], padding: Spacing[4], shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 12, elevation: 3 },

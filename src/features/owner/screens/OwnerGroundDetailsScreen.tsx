@@ -380,7 +380,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
             {/* Pricing Adjustment CTA or Pending Banner */}
             {pendingPricingRequest ? (
               <View style={styles.pendingPriceBanner}>
-                <Icon name="time" size={16} color="#DD6B20" />
+                <Icon name="time" size={16} color="#B5581A" />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pendingPriceTitle}>Price Adjustment Pending</Text>
                   <Text style={styles.pendingPriceSub}>
@@ -580,7 +580,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
                 onPress={handleDeletePitch}
                 disabled={pitchSubmitting}
               >
-                <Icon name="trash-outline" size={16} color="#E53E3E" />
+                <Icon name="trash-outline" size={16} color="#C53030" />
                 <Text style={styles.deletePitchText}>Delete Pitch</Text>
               </TouchableOpacity>
             )}
@@ -799,6 +799,6 @@ const styles = StyleSheet.create({
   primaryBtn: { backgroundColor: Colors.primary, height: 50, borderRadius: BorderRadius.xl, alignItems: 'center', justifyContent: 'center', marginTop: Spacing[2] },
   primaryBtnText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: '#fff' },
   deletePitchBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[1.5], height: 42, marginTop: Spacing[2] },
-  deletePitchText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.xs, color: '#E53E3E' },
+  deletePitchText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.xs, color: '#C53030' },
   btnDisabled: { opacity: 0.5 },
 });

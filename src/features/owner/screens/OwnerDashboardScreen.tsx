@@ -18,10 +18,10 @@ import { formatTaka } from '../../../utils/money';
 type Props = OwnerScreenProps<'OwnerDashboard'>;
 
 const STATUS_STYLE: Record<string, { bg: string; text: string; label: string }> = {
-  confirmed: { bg: '#E8F5EE', text: '#2D9B5A', label: 'CONFIRMED' },
-  pending_payment: { bg: '#FFF7ED', text: '#DD6B20', label: 'PENDING' },
-  completed: { bg: '#EDF2F7', text: '#718096', label: 'COMPLETED' },
-  cancelled: { bg: '#FFF5F5', text: '#E53E3E', label: 'CANCELLED' },
+  confirmed: { bg: '#E8F5EE', text: '#237A46', label: 'CONFIRMED' },
+  pending_payment: { bg: '#FFF7ED', text: '#B5581A', label: 'PENDING' },
+  completed: { bg: '#EDF2F7', text: '#4A5568', label: 'COMPLETED' },
+  cancelled: { bg: '#FFF5F5', text: '#C53030', label: 'CANCELLED' },
 };
 
 function fmtTime(t?: string) {
@@ -156,10 +156,10 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
             <View style={styles.kpiHeader}>
               <Text style={styles.kpiLabel} numberOfLines={1}>Revenue Today</Text>
               <View style={[styles.kpiIconBox, { backgroundColor: '#E8F5EE' }]}>
-                <Icon name="wallet" size={16} color="#2D9B5A" />
+                <Icon name="wallet" size={16} color="#237A46" />
               </View>
             </View>
-            <Text style={[styles.kpiValue, { color: '#2D9B5A' }]}>{formatTaka(stats.todayRevenue)}</Text>
+            <Text style={[styles.kpiValue, { color: '#237A46' }]}>{formatTaka(stats.todayRevenue)}</Text>
             <Text style={styles.kpiFootnote}>{stats.todayRevenue === null ? 'Not available for your role' : 'Settled payout'}</Text>
           </View>
 
@@ -337,13 +337,13 @@ const styles = StyleSheet.create({
   chipGreen: { backgroundColor: '#E8F5EE' },
   chipAmber: { backgroundColor: '#FFF7ED' },
   statusChipText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: 10, color: Colors.textSecondary },
-  chipGreenText: { color: '#2D9B5A' },
-  chipAmberText: { color: '#DD6B20' },
+  chipGreenText: { color: '#237A46' },
+  chipAmberText: { color: '#B5581A' },
 
   pendingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: Spacing[5], marginBottom: Spacing[4], backgroundColor: '#FFF7ED', borderRadius: BorderRadius.xl, paddingHorizontal: Spacing[4], paddingVertical: Spacing[3] },
   pendingLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing[2] },
   pendingLabel: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: '#92400E' },
-  pendingAmount: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#DD6B20' },
+  pendingAmount: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#B5581A' },
 
   addBookingBtn: { marginHorizontal: Spacing[5], marginBottom: Spacing[3], backgroundColor: Colors.primary, borderRadius: BorderRadius['2xl'], height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], shadowColor: Colors.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 6 },
   addBookingText: { fontFamily: Typography.Fonts.displayBold, fontSize: Typography.fontSize.base, color: '#fff', letterSpacing: 0.2 },

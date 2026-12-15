@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   actionsWrap: { gap: Spacing[2] },
   primaryActionBtn: {
     backgroundColor: Colors.primary,
-    height: 44,
+    minHeight: 44,
     borderRadius: BorderRadius.xl,
     flexDirection: 'row',
     alignItems: 'center',
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   cancelActionBtn: {
-    height: 40,
+    minHeight: 40,
     borderRadius: BorderRadius.xl,
     borderWidth: 1,
     borderColor: '#FECACA',
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     color: '#DC2626',
   },
   receiptActionBtn: {
-    height: 44,
+    minHeight: 44,
     borderRadius: BorderRadius.xl,
     borderWidth: 1,
     borderColor: Colors.primary,

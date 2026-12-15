@@ -282,9 +282,9 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
                 <Icon
                   name={active.verificationStatus === 'verified' ? 'checkmark-circle' : 'time'}
                   size={12}
-                  color={active.verificationStatus === 'verified' ? Colors.primary : '#DD6B20'}
+                  color={active.verificationStatus === 'verified' ? Colors.primary : '#B5581A'}
                 />
-                <Text style={[styles.verifiedText, active.verificationStatus !== 'verified' && { color: '#DD6B20' }]}>
+                <Text style={[styles.verifiedText, active.verificationStatus !== 'verified' && { color: '#B5581A' }]}>
                   {active.verificationStatus.toUpperCase()}
                 </Text>
               </View>

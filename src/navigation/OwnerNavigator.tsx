@@ -132,6 +132,7 @@ export default function OwnerNavigator() {
         tabBarActiveTintColor:   Colors.primary,
         tabBarInactiveTintColor: Colors.textTertiary,
         tabBarLabelStyle: styles.tabLabel,
+        tabBarAllowFontScaling: false,
         tabBarItemStyle: { paddingTop: 6 },
         tabBarButton,
       }}

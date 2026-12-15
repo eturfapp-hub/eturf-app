@@ -100,7 +100,7 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
                   activeOpacity={0.8}
                   onPress={() => removeGateway(gw)}
                 >
-                  <Icon name="trash-outline" size={16} color="#E53E3E" />
+                  <Icon name="trash-outline" size={16} color="#C53030" />
                 </TouchableOpacity>
               </View>
             </View>

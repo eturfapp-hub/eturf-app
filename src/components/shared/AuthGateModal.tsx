@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: Colors.primary,
     borderRadius: BorderRadius['2xl'],
-    height: 52,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing[2],

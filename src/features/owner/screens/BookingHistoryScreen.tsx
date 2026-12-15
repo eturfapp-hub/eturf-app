@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderRadius: BorderRadius.xl,
     paddingHorizontal: 14,
-    height: 44,
+    minHeight: 44,
     gap: Spacing[2],
     borderWidth: 1,
     borderColor: Colors.borderLight,

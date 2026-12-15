@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.borderLight,
     paddingHorizontal: Spacing[3],
-    height: 46,
+    minHeight: 46,
     fontFamily: Typography.Fonts.bodyRegular,
     fontSize: Typography.fontSize.sm,
     color: Colors.textPrimary,
