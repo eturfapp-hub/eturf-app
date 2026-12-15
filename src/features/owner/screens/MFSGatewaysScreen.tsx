@@ -9,6 +9,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { checkMfsNumber } from '../../../utils/inputValidation';
 import { errorMessage } from '../../../utils/errors';
 import type { PayoutMethod } from '../../../types/models';
 
@@ -43,9 +44,11 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
   };
 
   const addGateway = () => {
-    if (newPhone.trim().length < 11) { Alert.alert('Invalid number', 'Enter a valid mobile number.'); return; }
+    const phone = checkMfsNumber(newPhone);
+    if (!phone.ok) { Alert.alert('Invalid number', phone.error); return; }
     setSaving(true);
-    DataService.addMfsGateway({ type: newType, mfsPhone: newPhone.trim() })
+    // The server stores wallet numbers in the local 01XXXXXXXXX form.
+    DataService.addMfsGateway({ type: newType, mfsPhone: `0${phone.value}` })
       .then(() => { setAddOpen(false); setNewPhone(''); refresh(); })
       .catch(() => Alert.alert('Could not add gateway', 'Please try again.'))
       .finally(() => setSaving(false));

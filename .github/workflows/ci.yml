@@ -24,6 +24,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint (errors fail the build)
         run: npx eslint src --ext .ts,.tsx --quiet
+      - name: Unit tests (input validation)
+        run: npm test
       - name: Bundle check (Android JS bundle builds)
         run: npx expo export --platform android --output-dir "$RUNNER_TEMP/export"
         env:

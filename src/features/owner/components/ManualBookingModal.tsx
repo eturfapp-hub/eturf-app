@@ -20,6 +20,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { DataService } from '../../../services/data.service';
 import { errorMessage } from '../../../utils/errors';
 import type { Venue, Pitch, Booking } from '../../../types/models';
+import { checkBDPhone } from '../../../utils/inputValidation';
 
 interface ManualBookingSuccessSummary {
   bookingId: string;
@@ -219,6 +220,9 @@ export function ManualBookingModal({
     const activePitch = pitches.find((p) => p.pitchId === selectedPitchId);
     const pitchDisplayName = activePitch ? activePitch.name : (selectedPitchId === 'all' ? 'All Pitches' : 'Main Court');
 
+    const guestPhone = !isMaintenance && phone.trim() ? checkBDPhone(phone) : null;
+    if (guestPhone && !guestPhone.ok) { Alert.alert('Check the phone number', guestPhone.error); return; }
+
     setSubmitting(true);
     try {
       const booking = await DataService.createManualBooking({
@@ -226,7 +230,7 @@ export function ManualBookingModal({
         pitchId: selectedPitchId || 'all',
         category,
         teamName: finalTeamName,
-        phone: isMaintenance ? undefined : (phone.trim() || undefined),
+        phone: guestPhone && guestPhone.ok ? `+880${guestPhone.value}` : undefined,
         paymentStatus: isMaintenance ? 'unpaid' : paymentStatus,
         rate: finalRate,
         date: selectedDate,

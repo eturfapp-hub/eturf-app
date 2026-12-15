@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { checkBankAccountNumber, checkPersonName, checkRoutingNumber } from '../../../utils/inputValidation';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerSettingsScreenProps } from '../../../types/navigation';
@@ -26,10 +27,16 @@ export default function AddBankAccountScreen({ navigation }: Props) {
 
   const confirm = () => {
     if (!canSubmit) return;
+    const name = checkPersonName(holder, 'Account holder name');
+    if (!name.ok) { Alert.alert('Check the account holder', name.error); return; }
+    const account = checkBankAccountNumber(accountNum);
+    if (!account.ok) { Alert.alert('Check the account number', account.error); return; }
+    const route = checkRoutingNumber(routing);
+    if (!route.ok) { Alert.alert('Check the routing number', route.error); return; }
     setSaving(true);
     DataService.addBankAccount({
-      bankName: bank, accountHolderName: holder, accountNumber: accountNum,
-      routingNumber: routing || undefined,
+      bankName: bank, accountHolderName: name.value, accountNumber: account.value,
+      routingNumber: route.value,
     })
       .then(() => navigation.goBack())
       .catch(() => Alert.alert('Could not add account', 'Please check the details and try again.'))

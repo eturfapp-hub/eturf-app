@@ -12,8 +12,8 @@ import { useAuthStore } from '../../../store/authStore';
 import { DataService } from '../../../services/data.service';
 import { mapBackendUser } from '../../../services/auth.service';
 import { errorMessage } from '../../../utils/errors';
+import { checkEmail, checkOtp } from '../../../utils/inputValidation';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
  * Verified email change (ET-040 / ET-095), shared by the player and owner settings stacks.
@@ -49,7 +49,8 @@ export default function ChangeEmailScreen() {
 
   const sendCode = async () => {
     setError(null);
-    if (!EMAIL_RE.test(normalized)) { setError('Enter a valid email address.'); return; }
+    const addr = checkEmail(email);
+    if (!addr.ok) { setError(addr.error); return; }
     if (normalized === (user?.email ?? '').toLowerCase()) { setError('That is already your email address.'); return; }
     setBusy(true);
     try {
@@ -66,7 +67,8 @@ export default function ChangeEmailScreen() {
 
   const confirm = async () => {
     setError(null);
-    if (!/^\d{6}$/.test(code)) { setError('Enter the 6-digit code from the email.'); return; }
+    const otp = checkOtp(code);
+    if (!otp.ok) { setError('Enter the 6-digit code from the email.'); return; }
     setBusy(true);
     try {
       const updated = await DataService.confirmEmailChange(normalized, code);

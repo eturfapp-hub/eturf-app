@@ -1,6 +1,6 @@
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, getStateFromPath } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
@@ -23,13 +23,17 @@ import type { LinkingOptions } from '@react-navigation/native';
 import RootNavigator from './src/navigation/RootNavigator';
 import type { RootStackParamList } from './src/types/navigation';
 import { Colors } from './src/theme/colors';
+import { isSafeVenueLinkPath } from './src/utils/inputValidation';
 
 // Deep links: eturf://v/<id> and https://eturf.app/v/<id> both route to GroundDetails.
 // Only reachable while the Player stack is mounted (i.e. logged in) — a link opened while
 // logged out just lands on the normal Auth flow rather than queuing for after login.
 // Nested screen configs aren't representable in RootStackParamList's flat shape, hence the `as any`.
+// The venue id is interpolated into an API URL, so a link is only followed when the id is a plain
+// 24-hex ObjectId. Anything else (traversal, encoded slashes, junk) is dropped and the app just opens.
 const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ['eturf://', 'https://eturf.app'],
+  getStateFromPath: (path, options) => (isSafeVenueLinkPath(path) ? getStateFromPath(path, options) : undefined),
   config: {
     screens: {
       Player: {

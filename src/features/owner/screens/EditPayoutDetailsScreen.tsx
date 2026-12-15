@@ -8,6 +8,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { checkBankAccountNumber, checkPersonName } from '../../../utils/inputValidation';
 import { errorMessage } from '../../../utils/errors';
 
 type Props = OwnerSettingsScreenProps<'EditPayoutDetails'>;
@@ -36,9 +37,13 @@ export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
 
   const save = () => {
     if (loadFailed) { Alert.alert('Details not loaded', 'We could not load your saved details, so saving now could overwrite them. Go back and open this screen again.'); return; }
+    const name = checkPersonName(holder, 'Account holder name');
+    if (!name.ok) { Alert.alert('Check the account holder', name.error); return; }
+    const account = checkBankAccountNumber(accountNum);
+    if (!account.ok) { Alert.alert('Check the account number', account.error); return; }
     setSaving(true);
     DataService.updateBankAccount(methodId, {
-      accountHolderName: holder, bankName, accountNumber: accountNum, branchName: branch,
+      accountHolderName: name.value, bankName, accountNumber: account.value, branchName: branch,
     })
       .then(() => navigation.goBack())
       .catch(() => Alert.alert('Could not save changes', 'Please try again.'))

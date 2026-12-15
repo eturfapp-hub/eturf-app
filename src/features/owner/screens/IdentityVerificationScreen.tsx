@@ -10,6 +10,7 @@ import { Icon, IconName } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { checkNid, checkPersonName } from '../../../utils/inputValidation';
 
 type Props = PlayerProfileScreenProps<'OwnerVerifyIdentity'>;
 
@@ -51,8 +52,12 @@ export default function IdentityVerificationScreen({ navigation }: Props) {
 
   const submit = () => {
     if (!canSubmit) return;
+    const person = checkPersonName(name, 'Name');
+    if (!person.ok) { Alert.alert('Check your name', person.error); return; }
+    const nidNumber = checkNid(nid);
+    if (!nidNumber.ok) { Alert.alert('Check your NID number', nidNumber.error); return; }
     setSubmitting(true);
-    DataService.submitIdentity(name.trim(), nid.trim(), [frontUri!, backUri!])
+    DataService.submitIdentity(person.value, nidNumber.value, [frontUri!, backUri!])
       .then(() => navigation.navigate('OwnerGroundDetails'))
       .catch((err: any) => Alert.alert('Could not submit', err?.message ?? 'Please check your details and try again.'))
       .finally(() => setSubmitting(false));

@@ -22,6 +22,7 @@ import { DataService } from '../../../services/data.service';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { errorMessage } from '../../../utils/errors';
 import type { StaffMember, PermissionOption, StaffPermission } from '../../../types/models';
+import { checkBDPhone, checkEmail, checkPersonName } from '../../../utils/inputValidation';
 
 type Props = OwnerSettingsScreenProps<'StaffManagement'>;
 
@@ -112,12 +113,19 @@ export default function StaffManagementScreen({ navigation }: Props) {
   };
 
   const handleSubmitInvite = async () => {
-    if (!name.trim()) {
-      setFormError('Please enter full name.');
+    const person = checkPersonName(name, 'Name');
+    if (!person.ok) {
+      setFormError(person.error);
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
-      setFormError('Please enter a valid email address.');
+    const addr = checkEmail(email);
+    if (!addr.ok) {
+      setFormError(addr.error);
+      return;
+    }
+    const contact = phone.trim() ? checkBDPhone(phone) : null;
+    if (contact && !contact.ok) {
+      setFormError(contact.error);
       return;
     }
     if (selectedPermissions.length === 0) {
@@ -129,9 +137,9 @@ export default function StaffManagementScreen({ navigation }: Props) {
       setIsSubmitting(true);
       setFormError(null);
       const newStaff = await DataService.inviteStaffMember({
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        phone: phone.trim() || undefined,
+        name: person.value,
+        email: addr.value,
+        phone: contact && contact.ok ? `+880${contact.value}` : undefined,
         permissions: selectedPermissions,
       });
 
