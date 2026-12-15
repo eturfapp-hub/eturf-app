@@ -10,6 +10,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 import { useAuthStore } from '../../../store/authStore';
 
 export default function ReferralCodeScreen() {
@@ -17,11 +18,12 @@ export default function ReferralCodeScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
   const [copied, setCopied] = useState(false);
-  const [stats, setStats] = useState<{ invited: number; earned: number }>({ invited: 0, earned: 0 });
+  const [stats, setStats] = useState<{ invited: number; earned: number } | null>(null);
+  const [statsError, setStatsError] = useState<string | null>(null);
   useEffect(() => {
     DataService.getReferral()
       .then((d) => setStats({ invited: d.totalReferrals ?? 0, earned: (d.rewardedReferrals ?? 0) * 20 }))
-      .catch(() => {});
+      .catch((e) => setStatsError(errorMessage(e, 'Could not load your referral stats.')));
   }, []);
 
   const copyCode = async () => {
@@ -63,9 +65,10 @@ export default function ReferralCodeScreen() {
 
         {/* Stats */}
         <View style={styles.statRow}>
-          <View style={styles.statBox}><Text style={styles.statNum}>{stats.invited}</Text><Text style={styles.statLabel}>Invited</Text></View>
-          <View style={styles.statBox}><Text style={styles.statNum}>৳{stats.earned}</Text><Text style={styles.statLabel}>Earned</Text></View>
+          <View style={styles.statBox}><Text style={styles.statNum}>{stats ? stats.invited : '–'}</Text><Text style={styles.statLabel}>Invited</Text></View>
+          <View style={styles.statBox}><Text style={styles.statNum}>{stats ? `৳${stats.earned}` : '–'}</Text><Text style={styles.statLabel}>Earned</Text></View>
         </View>
+        {statsError ? <Text style={styles.statLabel}>{statsError}</Text> : null}
 
         <Button
           label="Share Invite Link"

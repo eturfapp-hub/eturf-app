@@ -10,6 +10,8 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { Friend } from '../../../types/models';
 
 const STATUS: Record<Friend['status'], { color: string; label: string }> = {
@@ -23,13 +25,16 @@ export default function FriendsScreen() {
   const navigation = useNavigation<any>();
   const [loading, setLoading] = useState(true);
   const [friends, setFriends] = useState<Friend[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadFriends = () => {
+    setLoadError(null);
     DataService.getFriends()
       .then(setFriends)
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load your friends.')))
       .finally(() => setLoading(false));
-  }, []);
+  };
+  useEffect(loadFriends, []);
 
   return (
     <View style={styles.screen}>
@@ -50,6 +55,8 @@ export default function FriendsScreen() {
 
         {loading ? (
           <LoadingSpinner message="Loading friends..." style={{ paddingVertical: Spacing[10] }} />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={() => { setLoading(true); loadFriends(); }} />
         ) : (
           <View style={styles.list}>
             {friends.map((f) => (

@@ -8,6 +8,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon, IconName } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 
 type Props = OwnerSettingsScreenProps<'BusinessDetails'>;
 
@@ -42,6 +43,7 @@ function fmtDate(iso: string) {
 
 export default function BusinessDetailsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [name, setName]     = useState('');
   const [license, setLicense] = useState('');
   const [tin, setTin]       = useState('');
@@ -56,10 +58,11 @@ export default function BusinessDetailsScreen({ navigation }: Props) {
       setName(app.businessName ?? '');
       setLicense(app.tradeLicenseNumber ?? '');
       setTin(app.taxIdNumber ?? '');
-    }).catch(() => {});
+    }).catch((e) => { setLoadFailed(true); Alert.alert('Could not load your business details', errorMessage(e, 'Please try again.')); });
   }, []);
 
   const save = () => {
+    if (loadFailed) { Alert.alert('Details not loaded', 'We could not load your saved details, so saving now could overwrite them. Go back and open this screen again.'); return; }
     setSaving(true);
     DataService.submitBusinessDetails({ businessName: name.trim() || undefined, tradeLicenseNumber: license.trim() || undefined, taxIdNumber: tin.trim() || undefined })
       .then(() => navigation.goBack())

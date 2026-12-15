@@ -10,6 +10,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 
 type Props = OwnerSettingsScreenProps<'TaxDocuments'>;
 
@@ -21,7 +22,7 @@ export default function TaxDocumentsScreen({ navigation }: Props) {
   useFocusEffect(useCallback(() => {
     DataService.getMyApplication().then((r: { application: { taxDocuments?: string[] } | null }) => {
       setDocuments(r.application?.taxDocuments ?? []);
-    }).catch(() => {});
+    }).catch((e) => Alert.alert('Could not load your documents', errorMessage(e, 'Please try again.')));
   }, []));
 
   const openDoc = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Could not open document'));

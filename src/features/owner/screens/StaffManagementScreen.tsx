@@ -19,6 +19,8 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { StaffMember, PermissionOption, StaffPermission } from '../../../types/models';
 
 type Props = OwnerSettingsScreenProps<'StaffManagement'>;
@@ -41,6 +43,7 @@ export default function StaffManagementScreen({ navigation }: Props) {
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [options, setOptions] = useState<PermissionOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Invite modal state
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -67,12 +70,15 @@ export default function StaffManagementScreen({ navigation }: Props) {
   const loadData = useCallback(async () => {
     try {
       setIsLoading(true);
+      setLoadError(null);
       const [members, permOptions] = await Promise.all([
-        DataService.getStaffMembers().catch(() => []),
-        DataService.getPermissionOptions().catch(() => []),
+        DataService.getStaffMembers(),
+        DataService.getPermissionOptions(),
       ]);
       setStaffList(members);
       setOptions(permOptions);
+    } catch (e) {
+      setLoadError(errorMessage(e, 'Could not load your staff.'));
     } finally {
       setIsLoading(false);
     }
@@ -255,6 +261,8 @@ export default function StaffManagementScreen({ navigation }: Props) {
           <View style={styles.loadingWrap}>
             <ActivityIndicator size="small" color={Colors.primary} />
           </View>
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={loadData} />
         ) : staffList.length === 0 ? (
           <View style={styles.emptyCard}>
             <Icon name="people-outline" size={36} color={Colors.textTertiary} />

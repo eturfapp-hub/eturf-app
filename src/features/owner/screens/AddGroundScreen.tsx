@@ -10,6 +10,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 
 const AMENITIES = [
   { key: 'parking',       icon: 'car-outline',   label: 'Parking',        sub: 'On-site parking available' },
@@ -83,7 +84,11 @@ export default function AddGroundScreen() {
       lng: coords.lng,
     })
       .then((venue: { _id: string }) => {
-        if (photo) return DataService.uploadVenuePhotos(venue._id, [photo]).catch(() => {});
+        if (photo) {
+          return DataService.uploadVenuePhotos(venue._id, [photo]).catch((e) =>
+            Alert.alert('Ground saved, photo not uploaded', errorMessage(e, 'You can add the photo later from the ground details.')),
+          );
+        }
       })
       .then(() => navigation.goBack())
       .catch(() => Alert.alert('Could not save ground', 'Please check your details and try again.'))

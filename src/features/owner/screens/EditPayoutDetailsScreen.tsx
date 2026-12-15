@@ -8,12 +8,14 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 
 type Props = OwnerSettingsScreenProps<'EditPayoutDetails'>;
 
 export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { methodId } = route.params;
+  const [loadFailed, setLoadFailed] = useState(false);
   const [holder, setHolder] = useState('');
   const [bankName, setBankName] = useState('');
   const [accountNum, setAccountNum] = useState('');
@@ -29,10 +31,11 @@ export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
         setAccountNum(m.accountNumber ?? '');
         setBranch(m.branchName ?? '');
       }
-    }).catch(() => {});
+    }).catch((e) => { setLoadFailed(true); Alert.alert('Could not load your payout details', errorMessage(e, 'Please try again.')); });
   }, [methodId]);
 
   const save = () => {
+    if (loadFailed) { Alert.alert('Details not loaded', 'We could not load your saved details, so saving now could overwrite them. Go back and open this screen again.'); return; }
     setSaving(true);
     DataService.updateBankAccount(methodId, {
       accountHolderName: holder, bankName, accountNumber: accountNum, branchName: branch,

@@ -10,6 +10,7 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { MAX_REVIEW_PHOTOS } from '../../../constants';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 import type { PlayerBookingsScreenProps } from '../../../types/navigation';
 import type { Booking } from '../../../types/models';
 
@@ -52,7 +53,7 @@ export default function RateMatchScreen({ navigation, route }: Props) {
   useEffect(() => {
     DataService.getBookings()
       .then((list: Booking[]) => setBooking(list.find((b) => b.bookingId === route.params.bookingId) ?? null))
-      .catch(() => {});
+      .catch((e) => Alert.alert('Could not load this booking', errorMessage(e, 'Please go back and try again.')));
   }, [route.params.bookingId]);
 
   const submit = () => {

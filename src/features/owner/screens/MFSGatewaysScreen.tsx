@@ -9,6 +9,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 import type { PayoutMethod } from '../../../types/models';
 
 type Props = OwnerSettingsScreenProps<'MFSGateways'>;
@@ -28,7 +29,7 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
   const [newPhone, setNewPhone] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const refresh = () => DataService.getPayoutMethods().then((m: PayoutMethod[]) => setGateways(m.filter((x) => x.type !== 'bank'))).catch(() => {});
+  const refresh = () => DataService.getPayoutMethods().then((m: PayoutMethod[]) => setGateways(m.filter((x) => x.type !== 'bank'))).catch((e) => Alert.alert('Could not load your gateways', errorMessage(e, 'Please try again.')));
   useFocusEffect(useCallback(() => { refresh(); }, []));
 
   const removeGateway = (gw: PayoutMethod) => {

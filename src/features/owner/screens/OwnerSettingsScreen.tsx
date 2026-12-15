@@ -58,7 +58,8 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      DataService.getCurrentUser().then((u) => setUser(mapBackendUser(u))).catch(() => {});
+      // Header/badge details below are cosmetic: on failure the previous values stay and the next focus retries.
+      DataService.getCurrentUser().then((u) => setUser(mapBackendUser(u))).catch(() => undefined);
       DataService.getPayoutMethods()
         .then((methods: { type: string; verificationStatus: string; isDefault: boolean }[]) => {
           const bank = methods.find((m) => m.isDefault) ?? methods.find((m) => m.type === 'bank');

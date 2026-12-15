@@ -18,6 +18,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 import type { Venue, Pitch, Booking } from '../../../types/models';
 
 interface ManualBookingSuccessSummary {
@@ -120,7 +121,7 @@ export function ManualBookingModal({
           }
         }
       })
-      .catch(() => {})
+      .catch((e) => Alert.alert('Could not load this ground', errorMessage(e, 'Close and reopen to try again.')))
       .finally(() => setLoadingInitial(false));
   }, [visible, initialVenueId]);
 

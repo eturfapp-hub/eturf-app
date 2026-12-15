@@ -11,13 +11,20 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { MilestonesResponse } from '../../../types/models';
 
 export default function PointsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const [data, setData] = useState<MilestonesResponse | null>(null);
-  useEffect(() => { DataService.getMilestones().then(setData).catch(() => {}); }, []);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadMilestones = () => {
+    setLoadError(null);
+    DataService.getMilestones().then(setData).catch((e) => setLoadError(errorMessage(e, 'Could not load your points.')));
+  };
+  useEffect(loadMilestones, []);
 
   if (!data) {
     return (
@@ -25,7 +32,13 @@ export default function PointsScreen() {
         <View style={{ paddingTop: insets.top }}>
           <ScreenHeader title="Points & Milestones" onBack={() => navigation.goBack()} />
         </View>
-        <LoadingSpinner fullScreen message="Loading points & milestones..." />
+        {loadError ? (
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <ErrorState message={loadError} onRetry={loadMilestones} />
+          </View>
+        ) : (
+          <LoadingSpinner fullScreen message="Loading points & milestones..." />
+        )}
       </View>
     );
   }

@@ -275,6 +275,7 @@ export const MockDataService = {
   getReferral: () => delay({ referralCode: currentUser.referralCode, totalReferrals: 3, rewardedReferrals: 3, pendingReferrals: 0 }),
   getNotifications: () => delay(notifications),
   getUnreadCount: () => delay(notifications.filter((n) => !n.isRead).length),
+  markNotificationRead: () => delay(undefined),
   markNotificationsRead: () => delay(undefined),
 
   // ─── Friends ─────────────────────────────────────────────────────────────────

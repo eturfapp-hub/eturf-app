@@ -10,6 +10,7 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { useProfilePhoto } from '../../../hooks/useProfilePhoto';
 import { useAuthStore } from '../../../store/authStore';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 import { mapBackendUser } from '../../../services/auth.service';
 
 type Props = OwnerSettingsScreenProps<'OwnerEditProfile'>;
@@ -17,6 +18,7 @@ type Props = OwnerSettingsScreenProps<'OwnerEditProfile'>;
 export default function OwnerEditProfileScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { user, setUser } = useAuthStore();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [name, setName]   = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [city, setCity]   = useState(user?.city ?? '');
@@ -30,10 +32,11 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
       setName(mapped.name ?? '');
       setEmail(mapped.email ?? '');
       setCity(mapped.city ?? '');
-    }).catch(() => {});
+    }).catch((e) => { setLoadFailed(true); Alert.alert('Could not load your profile', errorMessage(e, 'Please try again.')); });
   }, []);
 
   const save = async () => {
+    if (loadFailed) { Alert.alert('Details not loaded', 'We could not load your saved details, so saving now could overwrite them. Go back and open this screen again.'); return; }
     if (!user) { navigation.goBack(); return; }
     setSaving(true);
     try {

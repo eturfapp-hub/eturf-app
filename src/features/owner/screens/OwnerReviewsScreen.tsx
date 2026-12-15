@@ -20,6 +20,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { Review, Venue } from '../../../types/models';
 
 type Props = OwnerScreenProps<'OwnerReviews'>;
@@ -35,6 +37,7 @@ function fmtDate(isoOrDate: Date | string): string {
 export default function OwnerReviewsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [selectedVenueId, setSelectedVenueId] = useState<string>(route.params?.venueId ?? '');
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -53,7 +56,7 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
         const initialVenue = route.params?.venueId || vList[0]?.venueId || '';
         setSelectedVenueId(initialVenue);
       })
-      .catch(() => {});
+      .catch((e) => { setLoadError(errorMessage(e, 'Could not load your grounds.')); setLoading(false); });
   }, [route.params?.venueId]);
 
   const loadReviews = () => {
@@ -62,11 +65,12 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
       return;
     }
     setLoading(true);
+    setLoadError(null);
     DataService.getOwnerReviews(selectedVenueId)
       .then((res) => {
         setReviews(res.reviews ?? []);
       })
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load reviews.')))
       .finally(() => setLoading(false));
   };
 
@@ -277,6 +281,8 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
         {/* Review list */}
         {loading ? (
           <LoadingSpinner message="Loading customer reviews..." style={{ paddingVertical: Spacing[10] }} />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={loadReviews} />
         ) : filteredReviews.length === 0 ? (
           <View style={styles.emptyWrap}>
             <Icon name="chatbubble-outline" size={44} color={Colors.textTertiary} />

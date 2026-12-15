@@ -9,6 +9,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { ErrorState } from '../../../components/shared/ErrorState';
+import { errorMessage } from '../../../utils/errors';
 import type { Offer } from '../../../types/models';
 
 type Props = PlayerProfileScreenProps<'Offers'>;
@@ -17,12 +19,15 @@ export default function OffersScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [offers, setOffers] = useState<Offer[]>([]);
-  useEffect(() => {
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadOffers = () => {
+    setLoadError(null);
     DataService.getOffers()
       .then(setOffers)
-      .catch(() => {})
+      .catch((e) => setLoadError(errorMessage(e, 'Could not load offers.')))
       .finally(() => setLoading(false));
-  }, []);
+  };
+  useEffect(loadOffers, []);
 
   return (
     <View style={styles.screen}>
@@ -33,6 +38,8 @@ export default function OffersScreen({ navigation }: Props) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing[5], paddingBottom: Spacing[10] }}>
         {loading ? (
           <LoadingSpinner message="Loading offers..." style={{ paddingVertical: Spacing[10] }} />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={() => { setLoading(true); loadOffers(); }} />
         ) : (
           offers.map((o, idx) => (
           <View key={o.id || (o as any)._id || `offer-${idx}`} style={styles.card}>

@@ -162,6 +162,7 @@ const ApiDataService = {
   getReferral: () => api.get('/profile/referral').then((r) => r.data),
   getNotifications: () => api.get('/profile/notifications').then((r) => r.data.notifications.map(mapBackendNotification)),
   getUnreadCount: () => api.get('/profile/notifications').then((r) => r.data.unread ?? 0),
+  markNotificationRead: (id: string) => api.put(`/profile/notifications/${id}/read`),
   markNotificationsRead: () => api.put('/profile/notifications/read'),
   updatePushToken: (payload: {
     deviceId: string;

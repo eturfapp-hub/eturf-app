@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, Linking, Platform, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, Linking, Platform, ScrollView, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
@@ -10,6 +10,7 @@ import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { DataService } from '../../../services/data.service';
+import { errorMessage } from '../../../utils/errors';
 import type { Venue } from '../../../types/models';
 
 type Props = PlayerNearMeScreenProps<'NearMe'>;
@@ -55,7 +56,9 @@ export default function NearMeScreen({ navigation }: Props) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  useEffect(() => { DataService.getVenues().then(setVenues).catch(() => {}); }, []);
+  useEffect(() => {
+    DataService.getVenues().then(setVenues).catch((e) => Alert.alert('Could not load grounds', errorMessage(e, 'Check your connection and reopen this screen.')));
+  }, []);
 
   // Skip the gate entirely if permission was already granted.
   useEffect(() => {

@@ -127,8 +127,8 @@ export default function SecuritySettingsScreen({ navigation }: Props) {
       setLoadError(null);
 
       const [settingsRes, devicesRes, localBio] = await Promise.all([
-        DataService.getSecuritySettings().catch(() => null),
-        DataService.getDevices().catch(() => []),
+        DataService.getSecuritySettings(),
+        DataService.getDevices(),
         AsyncStorage.getItem(BIOMETRIC_STORAGE_KEY).catch(() => null),
       ]);
 
