@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, Text, FlatList, ScrollView, TouchableOpacity, StyleSheet, Modal, TextInput, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,6 @@ import { VenueCard } from '../../../components/shared/VenueCard';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
 import { DataService } from '../../../services/data.service';
 import { useNotificationStore } from '../../../store/notificationStore';
-import { pitches as mockPitches } from '../../../services/mockData';
 import type { Venue } from '../../../types/models';
 
 type Props = PlayerHomeScreenProps<'Home'>;
@@ -51,6 +50,8 @@ function Icon({ name, size = 18, color = Colors.textPrimary, style }: { name: Ic
 export default function HomeScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const venueReqId = useRef(0);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [query, setQuery] = useState('');
   const [locationLabel, setLocationLabel] = useState('Sylhet, Bangladesh');
@@ -134,13 +135,28 @@ export default function HomeScreen({ navigation }: Props) {
   };
 
   // Refetch on focus (not just mount) so favoriting a venue on GroundDetails is reflected here on return.
+  // The pitch-size filter is applied by the server (it knows each venue's real pitch formats).
+  const loadVenues = useCallback(() => {
+    const reqId = ++venueReqId.current;
+    const format =
+      appliedSizeFilter === '5v5' ? '5-a-side' : appliedSizeFilter === '7v7' ? '7-a-side' : appliedSizeFilter === '11v11' ? '11-a-side' : undefined;
+    setLoadError(null);
+    DataService.getVenues(format ? { format } : undefined)
+      .then((list) => {
+        if (reqId === venueReqId.current) setVenues(list);
+      })
+      .catch((err: any) => {
+        if (reqId === venueReqId.current) setLoadError(err?.message || 'Could not load grounds. Check your connection and try again.');
+      })
+      .finally(() => {
+        if (reqId === venueReqId.current) setLoading(false);
+      });
+  }, [appliedSizeFilter]);
+
   useFocusEffect(
     useCallback(() => {
-      DataService.getVenues()
-        .then(setVenues)
-        .catch(() => {})
-        .finally(() => setLoading(false));
-    }, []),
+      loadVenues();
+    }, [loadVenues]),
   );
 
   const applyCoords = async (latitude: number, longitude: number) => {
@@ -229,20 +245,7 @@ export default function HomeScreen({ navigation }: Props) {
       list = list.filter((v) => Math.min(v.dayRate, v.nightRate) > 2500);
     }
 
-    // 4. Pitch size filter
-    if (appliedSizeFilter !== 'All') {
-      const targetType =
-        appliedSizeFilter === '5v5' ? '5-a-side' : appliedSizeFilter === '7v7' ? '7-a-side' : '11-a-side';
-      list = list.filter((v) => {
-        const hasPitch = mockPitches.some((p) => p.venueId === v.venueId && p.type === targetType);
-        if (hasPitch) return true;
-        const text = `${v.name} ${v.description}`.toLowerCase();
-        if (appliedSizeFilter === '5v5' && (text.includes('5-a-side') || text.includes('5v5') || text.includes('futsal') || text.includes('cage'))) return true;
-        if (appliedSizeFilter === '7v7' && (text.includes('7-a-side') || text.includes('7v7'))) return true;
-        if (appliedSizeFilter === '11v11' && (text.includes('11-a-side') || text.includes('11v11') || text.includes('stadium'))) return true;
-        return false;
-      });
-    }
+    // 4. Pitch size: filtered server-side in loadVenues().
 
     // 5. Sorting
     if (appliedPriceSort === 'asc') {
@@ -258,7 +261,7 @@ export default function HomeScreen({ navigation }: Props) {
     }
 
     return list;
-  }, [venues, q, nearMe, appliedPriceSort, appliedPriceRange, appliedSizeFilter, appliedRatingFilter, appliedSort]);
+  }, [venues, q, nearMe, appliedPriceSort, appliedPriceRange, appliedRatingFilter, appliedSort]);
 
   return (
     <View style={styles.screen}>
@@ -377,6 +380,14 @@ export default function HomeScreen({ navigation }: Props) {
         ListEmptyComponent={
           loading ? (
             <LoadingSpinner message="Loading grounds..." style={{ paddingVertical: Spacing[10] }} />
+          ) : loadError ? (
+            <View style={styles.empty}>
+              <Icon name="search" size={36} color={Colors.textTertiary} />
+              <Text style={styles.emptyText}>{loadError}</Text>
+              <TouchableOpacity style={styles.emptyResetBtn} activeOpacity={0.7} onPress={loadVenues}>
+                <Text style={styles.emptyResetText}>Try again</Text>
+              </TouchableOpacity>
+            </View>
           ) : filteredVenues.length === 0 ? (
             <View style={styles.empty}>
               <Icon name="search" size={36} color={Colors.textTertiary} />

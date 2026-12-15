@@ -54,13 +54,16 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [methods, setMethods] = useState<PayoutMethod[]>([]);
   const [transactions, setTransactions] = useState<PayoutTransaction[]>([]);
+  // Zeroes are only a placeholder before the first successful load; they are never
+  // shown to the owner while loadError is set (an error card is shown instead).
   const [balance, setBalance] = useState<PayoutBalanceSummary>({
-    availableBalance: 125000,
-    totalSettled: 485000,
-    totalProcessing: 32000,
+    availableBalance: 0,
+    totalSettled: 0,
+    totalProcessing: 0,
     currency: 'BDT',
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filter state
   const [selectedStatus, setSelectedStatus] = useState<(typeof STATUS_TABS)[number]>('all');
@@ -77,19 +80,17 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
   const loadData = useCallback(async () => {
     try {
       setIsLoading(true);
+      setLoadError(null);
       const [mList, bInfo, txList] = await Promise.all([
-        DataService.getPayoutMethods().catch(() => []),
-        DataService.getPayoutBalance().catch(() => ({
-          availableBalance: 125000,
-          totalSettled: 485000,
-          totalProcessing: 32000,
-          currency: 'BDT',
-        })),
-        DataService.getPayoutTransactions().catch(() => []),
+        DataService.getPayoutMethods(),
+        DataService.getPayoutBalance(),
+        DataService.getPayoutTransactions(),
       ]);
       setMethods(mList);
       setBalance(bInfo);
       setTransactions(txList);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Could not load your earnings. Check your connection and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -176,13 +177,9 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
         notes: notes.trim() || undefined,
       });
 
-      // Update local state smoothly
+      // Show the new request immediately, then re-read the real balance from the server.
       setTransactions((prev) => [newTx, ...prev]);
-      setBalance((prev) => ({
-        ...prev,
-        availableBalance: Math.max(0, prev.availableBalance - parsedAmount),
-        totalProcessing: prev.totalProcessing + parsedAmount,
-      }));
+      void loadData();
 
       setIsModalOpen(false);
       setSuccessBanner(`Withdrawal request of ${formatCurrency(parsedAmount)} submitted successfully!`);
@@ -224,7 +221,15 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
           Manage your <Text style={{ color: Colors.primary }}>earnings</Text> & payouts.
         </Text>
 
-        {/* Available Balance Hero Card */}
+        {loadError ? (
+          <View style={styles.loadErrorCard}>
+            <Icon name="alert-circle" size={28} color={Colors.error} />
+            <Text style={styles.loadErrorText}>{loadError}</Text>
+            <TouchableOpacity style={styles.loadErrorBtn} activeOpacity={0.8} onPress={loadData}>
+              <Text style={styles.loadErrorBtnText}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
         <View style={styles.heroCard}>
           <View style={styles.heroTopRow}>
             <View>
@@ -263,6 +268,7 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
             <Text style={styles.requestPayoutBtnText}>Request Payout</Text>
           </TouchableOpacity>
         </View>
+        )}
 
         {/* Active Destination Card */}
         <Text style={styles.subSectionTitle}>Active Payout Destination</Text>
@@ -366,7 +372,7 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
           <View style={{ paddingVertical: Spacing[6], alignItems: 'center' }}>
             <ActivityIndicator size="small" color={Colors.primary} />
           </View>
-        ) : filteredTransactions.length === 0 ? (
+        ) : loadError ? null : filteredTransactions.length === 0 ? (
           <View style={styles.emptyHistoryBox}>
             <Icon name="cash-outline" size={32} color={Colors.textTertiary} />
             <Text style={styles.emptyHistoryTitle}>No Payouts Found</Text>
@@ -601,6 +607,30 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },
+
+  loadErrorCard: {
+    alignItems: 'center',
+    gap: Spacing[3],
+    padding: Spacing[5],
+    marginBottom: Spacing[4],
+    borderRadius: BorderRadius.lg,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  loadErrorText: {
+    fontFamily: Typography.Fonts.bodyRegular,
+    fontSize: Typography.fontSize.base,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+  loadErrorBtn: {
+    paddingHorizontal: Spacing[5],
+    paddingVertical: Spacing[2],
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.primary,
+  },
+  loadErrorBtnText: { fontFamily: Typography.Fonts.bodyBold, color: '#fff' },
 
   successBanner: {
     flexDirection: 'row',

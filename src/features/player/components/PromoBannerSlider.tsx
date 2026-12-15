@@ -16,7 +16,7 @@ import { Typography } from '../../../theme/typography';
 import { BorderRadius, Spacing } from '../../../theme/spacing';
 import { Icon } from '../../../components/ui/Icon';
 import { DataService } from '../../../services/data.service';
-import { offers as defaultMockOffers, type Offer } from '../../../services/mockData';
+import type { Offer } from '../../../services/mockData';
 import { useAuthStore } from '../../../store/authStore';
 import { usePromoStore } from '../../../store/promoStore';
 
@@ -52,7 +52,7 @@ function getValueAnchor(item: Offer): string {
 export function PromoBannerSlider({ onPressOffer }: Props) {
   const { width } = useWindowDimensions();
   const cardWidth = width - Spacing[5] * 2;
-  const [offers, setOffers] = useState<Offer[]>(defaultMockOffers);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [page, setPage] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const listRef = useRef<FlatList<Offer>>(null);
@@ -64,15 +64,12 @@ export function PromoBannerSlider({ onPressOffer }: Props) {
     DataService.getOffers()
       .then((data) => {
         if (!isMounted) return;
-        if (data && data.length > 0) {
-          setOffers(data);
-        } else {
-          setOffers(defaultMockOffers);
-        }
+        // Real offers only: with none (or on error) the banner simply hides itself.
+        setOffers(data ?? []);
       })
       .catch(() => {
         if (!isMounted) return;
-        setOffers(defaultMockOffers);
+        setOffers([]);
       });
 
     return () => {

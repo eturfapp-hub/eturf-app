@@ -207,7 +207,7 @@ const ApiDataService = {
   deleteVenuePhoto: (venueId: string, photoUrl: string) =>
     api.delete(`/owner/grounds/${venueId}/photos`, { data: { photoUrl } }).then((r) => r.data.venue),
   setVenueCoverImage: (venueId: string, coverImage: string) =>
-    api.put(`/owner/grounds/${venueId}/cover`, { coverImage }).then((r) => r.data.venue),
+    api.patch(`/owner/grounds/${venueId}/cover-image`, { coverImage }).then((r) => r.data.venue),
   createPitch: (venueId: string, data: object) =>
     api.post(`/owner/grounds/${venueId}/pitches`, data).then((r) => r.data.pitch),
   updatePitch: (venueId: string, pitchId: string, data: object) =>
@@ -277,12 +277,7 @@ const ApiDataService = {
     api.put(`/owner/payouts/${id}/default`).then((r) => r.data.method),
   getPayoutSchedule: () => api.get('/owner/payouts/schedule').then((r) => r.data),
   getPayoutBalance: (): Promise<PayoutBalanceSummary> =>
-    api.get('/owner/payouts/balance').then((r) => r.data).catch(() => ({
-      availableBalance: 125000,
-      totalSettled: 485000,
-      totalProcessing: 32000,
-      currency: 'BDT',
-    })),
+    api.get('/owner/payouts/balance').then((r) => r.data),
   getPayoutTransactions: (): Promise<PayoutTransaction[]> =>
     api
       .get('/owner/payouts/history')
