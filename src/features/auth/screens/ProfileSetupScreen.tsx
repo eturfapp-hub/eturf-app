@@ -97,7 +97,7 @@ export default function ProfileSetupScreen({ navigation, route }: Props) {
           <View style={styles.avatarWrap}>
             <View>
               <Avatar uri={photo ?? undefined} name={name || 'PP'} size={116} ring />
-              <TouchableOpacity style={styles.camera} activeOpacity={0.8} onPress={pickPhoto}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Choose profile photo" style={styles.camera} activeOpacity={0.8} onPress={pickPhoto}>
                 <Icon name="camera" size={18} color={Colors.white} />
               </TouchableOpacity>
             </View>

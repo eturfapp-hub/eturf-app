@@ -96,7 +96,7 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
             </View>
             <View style={styles.brandRight}>
               {!!user?.name && <Avatar name={user.name} size={40} />}
-              <TouchableOpacity style={styles.closeBtn} activeOpacity={0.7} onPress={onClose}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close search" style={styles.closeBtn} activeOpacity={0.7} onPress={onClose}>
                 <Icon name="close" size={22} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -122,7 +122,7 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
                 onSubmitEditing={runSearch}
               />
               {query.length > 0 && (
-                <TouchableOpacity onPress={() => setQuery('')} hitSlop={hit}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={hit}>
                   <Icon name="close-circle" size={18} color={Colors.textTertiary} />
                 </TouchableOpacity>
               )}

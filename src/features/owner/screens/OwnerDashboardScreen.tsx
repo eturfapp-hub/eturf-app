@@ -120,7 +120,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
             <Text style={styles.headerGreeting}>Welcome back{userName ? `, ${userName}` : ''}</Text>
           </View>
           <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7} onPress={() => navigation.navigate('OwnerNotifications')}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'} style={styles.bellBtn} activeOpacity={0.7} onPress={() => navigation.navigate('OwnerNotifications')}>
               <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
               {unreadCount > 0 && <View style={styles.bellDot} />}
             </TouchableOpacity>

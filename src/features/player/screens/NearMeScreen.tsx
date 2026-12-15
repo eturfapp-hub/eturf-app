@@ -264,7 +264,7 @@ export default function NearMeScreen({ navigation }: Props) {
             returnKeyType="search"
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery('')} hitSlop={hit}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={hit}>
               <Icon name="close-circle" size={18} color={Colors.textTertiary} />
             </TouchableOpacity>
           )}
@@ -288,7 +288,7 @@ export default function NearMeScreen({ navigation }: Props) {
       </View>
 
       {/* Recenter */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Centre map on my location"
         style={[styles.fab, { bottom: (selected ? 148 : 0) + Spacing[5] }]}
         activeOpacity={0.85}
         onPress={handleRecenter}

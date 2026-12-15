@@ -520,7 +520,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
               {galleryImages.map((uri, idx) => (
                 <View key={`img-${idx}`} style={styles.galleryThumbWrap}>
                   <Image source={{ uri }} style={styles.galleryThumb} />
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove photo"
                     style={styles.galleryRemoveBtn}
                     onPress={() => removeGalleryPhoto(uri)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -923,7 +923,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
           <View style={styles.modalCard}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>Select Division</Text>
-              <TouchableOpacity onPress={() => setDivisionModalOpen(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close division list" onPress={() => setDivisionModalOpen(false)}>
                 <Icon name="close" size={20} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -951,7 +951,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
           <View style={styles.modalCard}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>Select District ({division})</Text>
-              <TouchableOpacity onPress={() => setDistrictModalOpen(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close district list" onPress={() => setDistrictModalOpen(false)}>
                 <Icon name="close" size={20} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -979,7 +979,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
           <View style={styles.modalCard}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>Select Opening Hour</Text>
-              <TouchableOpacity onPress={() => setStartTimeModalOpen(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close start time list" onPress={() => setStartTimeModalOpen(false)}>
                 <Icon name="close" size={20} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -1010,7 +1010,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
           <View style={styles.modalCard}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>Select Closing Hour</Text>
-              <TouchableOpacity onPress={() => setEndTimeModalOpen(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close end time list" onPress={() => setEndTimeModalOpen(false)}>
                 <Icon name="close" size={20} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -1041,7 +1041,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
           <View style={styles.pitchModalCard}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>{editingPitch ? 'Edit Pitch' : 'Add New Pitch'}</Text>
-              <TouchableOpacity onPress={() => setPitchModalOpen(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close pitch editor" onPress={() => setPitchModalOpen(false)}>
                 <Icon name="close" size={20} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>

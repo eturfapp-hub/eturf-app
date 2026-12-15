@@ -26,6 +26,9 @@ export function LoadMoreButton({
         onPress={onLoadMore}
         disabled={isLoading}
         activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel="Load more"
+        accessibilityState={{ disabled: isLoading, busy: isLoading }}
       >
         {isLoading ? (
           <ActivityIndicator size="small" color={Colors.primary} />

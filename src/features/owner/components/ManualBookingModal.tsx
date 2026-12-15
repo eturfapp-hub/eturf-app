@@ -542,7 +542,7 @@ export function ManualBookingModal({
                 <Text style={styles.pickerTitle}>
                   Select {timePickerMode === 'start' ? 'Opening / Start' : 'Ending'} Hour
                 </Text>
-                <TouchableOpacity onPress={() => setTimePickerMode(null)}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close time picker" onPress={() => setTimePickerMode(null)}>
                   <Icon name="close" size={20} color={Colors.textPrimary} />
                 </TouchableOpacity>
               </View>

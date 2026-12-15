@@ -293,7 +293,7 @@ export default function StaffManagementScreen({ navigation }: Props) {
                     <Text style={styles.memberName}>{member.name}</Text>
                     <Text style={styles.memberDate}>Added on {formatDate(member.createdAt)}</Text>
                   </View>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Revoke staff access"
                     style={styles.revokeBtn}
                     onPress={() => handleRevoke(member)}
                     activeOpacity={0.7}

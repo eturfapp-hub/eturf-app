@@ -254,7 +254,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
               <Text style={styles.couponCode}>{coupon.code}</Text>
               <Text style={styles.couponSaving}>{coupon.title} — you save BDT {discount.toLocaleString()}</Text>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove coupon"
               onPress={() => setCoupon(null)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >

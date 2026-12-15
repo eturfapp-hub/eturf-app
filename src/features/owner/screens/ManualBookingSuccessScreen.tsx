@@ -34,7 +34,7 @@ export default function ManualBookingSuccessScreen({ navigation, route }: Props)
     <View style={styles.screen}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + Spacing[2] }]}>
-        <TouchableOpacity onPress={() => navigation.popToTop()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => navigation.popToTop()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Icon name="close" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>MANUAL BOOKING</Text>

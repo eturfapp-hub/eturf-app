@@ -363,14 +363,14 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
 
           {/* Top navigation actions */}
           <View style={[styles.galleryTop, { top: insets.top + Spacing[2] }]}>
-            <TouchableOpacity style={styles.circleBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.circleBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
               <Icon name="arrow-back" size={22} color={Colors.white} />
             </TouchableOpacity>
             <View style={styles.galleryActions}>
-              <TouchableOpacity style={styles.circleBtn} onPress={onShare} activeOpacity={0.8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share this ground" style={styles.circleBtn} onPress={onShare} activeOpacity={0.8}>
                 <Icon name="share-social-outline" size={20} color={Colors.white} />
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={fav ? 'Remove from favourites' : 'Save to favourites'}
                 style={[styles.circleBtn, fav && styles.circleBtnSaved]}
                 onPress={toggleFavorite}
                 activeOpacity={0.8}

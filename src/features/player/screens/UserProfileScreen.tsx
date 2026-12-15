@@ -58,7 +58,7 @@ export default function UserProfileScreen({ navigation }: Props) {
         <View style={styles.identity}>
           <View>
             <Avatar uri={user?.profilePhoto} name={user?.name ?? ''} size={92} ring />
-            <TouchableOpacity style={styles.editAvatar} onPress={() => navigation.navigate('EditProfile')}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit profile" style={styles.editAvatar} onPress={() => navigation.navigate('EditProfile')}>
               <Icon name="pencil" size={13} color={Colors.white} />
             </TouchableOpacity>
           </View>
@@ -115,7 +115,7 @@ export default function UserProfileScreen({ navigation }: Props) {
       <Modal transparent visible={showLogout} animationType="fade" onRequestClose={() => setShowLogout(false)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setShowLogout(false)} hitSlop={hit}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={styles.modalClose} onPress={() => setShowLogout(false)} hitSlop={hit}>
               <Icon name="close" size={22} color={Colors.textPrimary} />
             </TouchableOpacity>
             <View style={styles.modalIcon}><Icon name="log-out-outline" size={28} color={Colors.primary} /></View>

@@ -61,7 +61,7 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
     <View style={styles.screen}>
       {/* Custom header */}
       <View style={[styles.header, { paddingTop: insets.top + Spacing[2] }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Icon name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>MANUAL BOOKING</Text>

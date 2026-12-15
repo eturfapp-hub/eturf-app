@@ -71,7 +71,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
                 <Text style={styles.avatarText}>{name.trim()[0]?.toUpperCase() ?? user?.name?.trim()[0]?.toUpperCase() ?? '?'}</Text>
               </View>
             )}
-            <TouchableOpacity style={styles.editAvatarBtn} activeOpacity={0.8} onPress={pickPhoto}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change profile photo" style={styles.editAvatarBtn} activeOpacity={0.8} onPress={pickPhoto}>
               <Icon name="camera" size={14} color="#fff" />
             </TouchableOpacity>
           </View>

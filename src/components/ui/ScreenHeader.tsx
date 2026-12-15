@@ -9,6 +9,8 @@ interface ScreenHeaderProps {
   title?:        string;
   onBack?:       () => void;
   rightIcon?:    IconName;
+  /** Spoken name of the trailing icon button. Defaults to the icon's own name, spaced out. */
+  rightLabel?:   string;
   onRightPress?: () => void;
   rightElement?: React.ReactNode;
   centerTitle?:  boolean;
@@ -18,13 +20,19 @@ interface ScreenHeaderProps {
 
 /** Standard top app bar: optional back, title, and a trailing action. */
 export function ScreenHeader({
-  title, onBack, rightIcon, onRightPress, rightElement,
+  title, onBack, rightIcon, rightLabel, onRightPress, rightElement,
   centerTitle = true, titleColor = Colors.textPrimary, transparent = false,
 }: ScreenHeaderProps) {
   const right = rightElement
     ? rightElement
     : rightIcon && (
-        <TouchableOpacity onPress={onRightPress} hitSlop={hit} style={styles.iconBtn}>
+        <TouchableOpacity
+          onPress={onRightPress}
+          hitSlop={hit}
+          style={styles.iconBtn}
+          accessibilityRole="button"
+          accessibilityLabel={rightLabel ?? String(rightIcon).replace(/-outline$/, '').replace(/-/g, ' ')}
+        >
           <Icon name={rightIcon} size={24} color={titleColor} />
         </TouchableOpacity>
       );
@@ -34,18 +42,18 @@ export function ScreenHeader({
       {/* Left cluster */}
       <View style={styles.left}>
         {onBack && (
-          <TouchableOpacity onPress={onBack} hitSlop={hit} style={styles.iconBtn}>
+          <TouchableOpacity onPress={onBack} hitSlop={hit} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Go back">
             <Icon name="arrow-back" size={24} color={titleColor} />
           </TouchableOpacity>
         )}
         {!centerTitle && title != null && (
-          <Text numberOfLines={1} style={[styles.titleLeft, { color: titleColor }]}>{title}</Text>
+          <Text numberOfLines={1} accessibilityRole="header" style={[styles.titleLeft, { color: titleColor }]}>{title}</Text>
         )}
       </View>
 
       {/* Centered title */}
       {centerTitle && title != null && (
-        <Text numberOfLines={1} style={[styles.titleCenter, { color: titleColor }]}>{title}</Text>
+        <Text numberOfLines={1} accessibilityRole="header" style={[styles.titleCenter, { color: titleColor }]}>{title}</Text>
       )}
 
       {/* Right cluster */}

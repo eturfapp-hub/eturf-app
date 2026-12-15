@@ -284,7 +284,7 @@ export default function HomeScreen({ navigation }: Props) {
                   <Icon name="chevron-down" size={16} color={Colors.textSecondary} />
                 </TouchableOpacity>
               </View>
-              <TouchableOpacity style={styles.bell} activeOpacity={0.7} onPress={() => navigation.navigate('Notifications')}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notifications" style={styles.bell} activeOpacity={0.7} onPress={() => navigation.navigate('Notifications')}>
                 <Icon name="notifications-outline" size={22} color={Colors.textPrimary} />
                 {useNotificationStore((s) => s.unreadCount) > 0 && <View style={styles.bellDot} />}
               </TouchableOpacity>
@@ -304,7 +304,7 @@ export default function HomeScreen({ navigation }: Props) {
                 clearButtonMode="while-editing"
               />
               {query.length > 0 && (
-                <TouchableOpacity onPress={() => setQuery('')} hitSlop={hit} style={styles.clearBtn}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={hit} style={styles.clearBtn}>
                   <Icon name="close-circle" size={18} color={Colors.textTertiary} />
                 </TouchableOpacity>
               )}

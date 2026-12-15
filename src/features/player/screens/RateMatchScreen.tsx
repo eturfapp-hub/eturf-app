@@ -33,7 +33,7 @@ function StarRow({ value, onChange }: { value: number; onChange: (n: number) => 
   return (
     <View style={styles.starRow}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <TouchableOpacity key={n} onPress={() => onChange(n)} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Rate ${n} out of 5`} accessibilityState={{ selected: n <= value }} key={n} onPress={() => onChange(n)} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}>
           <Icon name={n <= value ? 'star' : 'star-outline'} size={26} color={n <= value ? '#F5A623' : Colors.border} />
         </TouchableOpacity>
       ))}

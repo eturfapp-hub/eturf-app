@@ -55,6 +55,9 @@ export function Button({
         onPress={onPress}
         disabled={isDisabled}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: isDisabled, busy: loading }}
         style={[fullWidth && styles.fullWidth, isDisabled && styles.disabled, style]}
       >
         <LinearGradient
@@ -74,6 +77,9 @@ export function Button({
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={[
         styles.base,
         styles[variant],

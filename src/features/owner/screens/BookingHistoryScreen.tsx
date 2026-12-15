@@ -263,7 +263,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
             }}
           />
           {search.length > 0 && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search"
               onPress={() => {
                 setSearch('');
                 setVisibleCount(15);
@@ -413,7 +413,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
       <View style={{ paddingTop: insets.top, backgroundColor: Colors.card }}>
         <View style={styles.headerWrap}>
           <View style={styles.headerTop}>
-            <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <Icon name="arrow-back" size={24} color={Colors.textPrimary} />
             </TouchableOpacity>
             <View style={styles.headerTitles}>
@@ -429,7 +429,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
                 <Icon name="add" size={15} color="#fff" />
                 <Text style={styles.headerAddBtnText}>New</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={fetchBookings} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Refresh bookings" onPress={fetchBookings} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Icon name="refresh" size={20} color={Colors.primary} />
               </TouchableOpacity>
             </View>

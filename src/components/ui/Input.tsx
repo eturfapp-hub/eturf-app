@@ -32,6 +32,8 @@ export function Input({
         {leftElement && <View style={styles.leftEl}>{leftElement}</View>}
         <TextInput
           style={[styles.input, style]}
+          accessibilityLabel={rest.accessibilityLabel ?? label ?? rest.placeholder}
+          accessibilityHint={error ?? rest.accessibilityHint}
           placeholderTextColor={Colors.textTertiary}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -39,7 +41,7 @@ export function Input({
         />
         {rightElement && <View style={styles.rightEl}>{rightElement}</View>}
       </View>
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text>}
     </View>
   );
 }

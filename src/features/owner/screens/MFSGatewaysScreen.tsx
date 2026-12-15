@@ -95,7 +95,7 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
                 </View>
               </View>
               <View style={styles.gwActions}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove this wallet number"
                   style={styles.deleteBtn}
                   activeOpacity={0.8}
                   onPress={() => removeGateway(gw)}

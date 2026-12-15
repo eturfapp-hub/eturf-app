@@ -23,6 +23,9 @@ export function Chip({ label, active = false, onPress, icon, trailingIcon, style
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
       style={[styles.chip, active ? styles.active : styles.inactive, style]}
     >
       {icon && (

@@ -103,7 +103,7 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
         <View style={styles.identity}>
           <View style={styles.avatarContainer}>
             <Avatar uri={user?.profilePhoto} name={user?.name ?? ''} size={92} ring />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit profile"
               style={styles.editAvatarBtn}
               activeOpacity={0.8}
               onPress={() => navigation.navigate('OwnerEditProfile')}
