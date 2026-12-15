@@ -12,3 +12,4 @@ web-build/
 *.env
 !.env.example
 config.bat
+# Secrets: never commit (ET-008).env.env.*!.env.examplegoogle-services.jsonGoogleService-Info.plist*.keystore
