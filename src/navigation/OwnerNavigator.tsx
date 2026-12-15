@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -8,6 +8,8 @@ import type {
   OwnerGroundsStackParamList,
   OwnerSettingsStackParamList,
 } from '../types/navigation';
+import { useAuthStore } from '../store/authStore';
+import { useStaffAccessStore, useAccess } from '../store/staffAccessStore';
 import { Colors } from '../theme/colors';
 import { Typography } from '../theme/typography';
 import { Spacing } from '../theme/spacing';
@@ -109,6 +111,19 @@ function tabIcon(active: IconName, inactive: IconName) {
 const tabBarButton = (props: any) => <TabBarButton {...props} />;
 
 export default function OwnerNavigator() {
+  const userId = useAuthStore((s) => s.user?._id);
+  const { isStaff, can } = useAccess();
+  const loadStaffAccess = useStaffAccessStore((s) => s.load);
+  const resetStaffAccess = useStaffAccessStore((s) => s.reset);
+
+  // Staff: fetch what they are allowed to do. Reloaded when the signed-in person changes; owners need nothing.
+  useEffect(() => {
+    if (isStaff) loadStaffAccess(); else resetStaffAccess();
+  }, [isStaff, userId]);
+
+  // Revenue reports are for owners, and for staff holding view_financials on at least one venue (D-10).
+  const showReports = !isStaff || can('view_financials');
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -131,11 +146,13 @@ export default function OwnerNavigator() {
         component={GroundsStackNavigator}
         options={{ title: 'My Grounds', tabBarIcon: tabIcon('football', 'football-outline') }}
       />
-      <Tab.Screen
-        name="ReportsTab"
-        component={OwnerReportsScreen}
-        options={{ title: 'Reports', tabBarIcon: tabIcon('bar-chart', 'bar-chart-outline') }}
-      />
+      {showReports && (
+        <Tab.Screen
+          name="ReportsTab"
+          component={OwnerReportsScreen}
+          options={{ title: 'Reports', tabBarIcon: tabIcon('bar-chart', 'bar-chart-outline') }}
+        />
+      )}
       <Tab.Screen
         name="SettingsTab"
         component={SettingsStackNavigator}

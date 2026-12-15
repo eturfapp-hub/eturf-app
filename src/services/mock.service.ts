@@ -310,6 +310,7 @@ export const MockDataService = {
   getOwnerNotifications: () => delay(ownerNotifications),
   markOwnerNotificationsRead: () => delay(undefined),
   getOwnerStats: () => delay(ownerStats),
+  getStaffAccess: () => delay([] as Array<{ venueId: string; venueName: string; permissions: import('../utils/staffAccess').StaffPermission[] }>),
   getOwnerRecentBookings: () => delay(ownerStats.recent),
 
   // ─── Owner — Grounds / Pitches ────────────────────────────────────────────────

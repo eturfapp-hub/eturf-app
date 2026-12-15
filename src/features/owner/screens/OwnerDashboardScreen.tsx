@@ -13,6 +13,7 @@ import { errorMessage } from '../../../utils/errors';
 import { useNotificationStore } from '../../../store/notificationStore';
 import type { Booking } from '../../../types/models';
 import { ManualBookingModal } from '../components/ManualBookingModal';
+import { formatTaka } from '../../../utils/money';
 
 type Props = OwnerScreenProps<'OwnerDashboard'>;
 
@@ -32,7 +33,8 @@ function fmtTime(t?: string) {
 export default function OwnerDashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({ todayBookings: 0, todayRevenue: 0, weekBookings: 0, weekRevenue: 0, occupancyRate: 0, totalVenues: 0 });
+  // Revenue is null when the server withholds it (staff without view_financials); it is shown as a dash, never as 0.
+  const [stats, setStats] = useState<{ todayBookings: number; todayRevenue: number | null; weekBookings: number; weekRevenue: number | null; occupancyRate: number; totalVenues: number }>({ todayBookings: 0, todayRevenue: 0, weekBookings: 0, weekRevenue: 0, occupancyRate: 0, totalVenues: 0 });
   const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
   const [userName, setUserName] = useState('');
   const [venueName, setVenueName] = useState('My Venue');
@@ -48,9 +50,9 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
       .then((d) => {
         setStats({
           todayBookings: d.today?.bookings ?? 0,
-          todayRevenue: d.today?.revenue ?? 0,
+          todayRevenue: d.today?.revenue ?? null,
           weekBookings: d.week?.bookings ?? 0,
-          weekRevenue: d.week?.revenue ?? 0,
+          weekRevenue: d.week?.revenue ?? null,
           occupancyRate: d.occupancyRate ?? 0,
           totalVenues: d.totalVenues ?? 0,
         });
@@ -68,9 +70,9 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
       DataService.getOwnerStats().then((d) => {
         setStats({
           todayBookings: d.today?.bookings ?? 0,
-          todayRevenue: d.today?.revenue ?? 0,
+          todayRevenue: d.today?.revenue ?? null,
           weekBookings: d.week?.bookings ?? 0,
-          weekRevenue: d.week?.revenue ?? 0,
+          weekRevenue: d.week?.revenue ?? null,
           occupancyRate: d.occupancyRate ?? 0,
           totalVenues: d.totalVenues ?? 0,
         });
@@ -157,8 +159,8 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
                 <Icon name="wallet" size={16} color="#2D9B5A" />
               </View>
             </View>
-            <Text style={[styles.kpiValue, { color: '#2D9B5A' }]}>৳{stats.todayRevenue.toLocaleString()}</Text>
-            <Text style={styles.kpiFootnote}>Settled payout</Text>
+            <Text style={[styles.kpiValue, { color: '#2D9B5A' }]}>{formatTaka(stats.todayRevenue)}</Text>
+            <Text style={styles.kpiFootnote}>{stats.todayRevenue === null ? 'Not available for your role' : 'Settled payout'}</Text>
           </View>
 
           {/* Card 3: Weekly Revenue */}
@@ -169,7 +171,7 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
                 <Icon name="trending-up" size={16} color="#4F46E5" />
               </View>
             </View>
-            <Text style={[styles.kpiValue, { color: '#4F46E5' }]}>৳{stats.weekRevenue.toLocaleString()}</Text>
+            <Text style={[styles.kpiValue, { color: '#4F46E5' }]}>{formatTaka(stats.weekRevenue)}</Text>
             <Text style={styles.kpiFootnote}>{stats.weekBookings} slots booked</Text>
           </View>
 

@@ -22,6 +22,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { useAccess } from '../../../store/staffAccessStore';
 import type { Venue, Review, Pitch } from '../../../types/models';
 
 type Props = OwnerGroundsScreenProps<'OwnerGroundDetails'>;
@@ -145,6 +146,7 @@ function ReviewCard({
 export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { venueId } = route.params;
+  const { can } = useAccess();
   const [venue, setVenue] = useState<Venue | null>(null);
   const [pitches, setPitches] = useState<Pitch[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -314,8 +316,8 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
         <ScreenHeader
           title="Ground Details"
           onBack={() => navigation.goBack()}
-          rightIcon="create-outline"
-          onRightPress={() => navigation.navigate('EditGround', { venueId })}
+          rightIcon={can('manage_profile', venueId) ? 'create-outline' : undefined}
+          onRightPress={can('manage_profile', venueId) ? () => navigation.navigate('EditGround', { venueId }) : undefined}
         />
       </View>
 

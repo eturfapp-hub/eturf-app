@@ -12,6 +12,7 @@ import { Avatar } from '../../../components/ui/Avatar';
 import { useAuthStore } from '../../../store/authStore';
 import { AuthService, mapBackendUser } from '../../../services/auth.service';
 import { DataService } from '../../../services/data.service';
+import { useAccess } from '../../../store/staffAccessStore';
 
 type Props = OwnerSettingsScreenProps<'OwnerSettings'>;
 
@@ -53,6 +54,8 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { user, setUser } = useAuthStore();
   const setRole = useAuthStore((s) => s.setRole);
+  // Staff see only what their role allows: no payouts, security, staff management, tax or business details (ET-052).
+  const { isOwner, can } = useAccess();
   const [payoutBadge, setPayoutBadge] = React.useState<string | undefined>(undefined);
   const [staffBadge, setStaffBadge] = React.useState<string | undefined>(undefined);
 
@@ -60,6 +63,7 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
     useCallback(() => {
       // Header/badge details below are cosmetic: on failure the previous values stay and the next focus retries.
       DataService.getCurrentUser().then((u) => setUser(mapBackendUser(u))).catch(() => undefined);
+      if (!isOwner) return;
       DataService.getPayoutMethods()
         .then((methods: { type: string; verificationStatus: string; isDefault: boolean }[]) => {
           const bank = methods.find((m) => m.isDefault) ?? methods.find((m) => m.type === 'bank');
@@ -72,7 +76,7 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
           setStaffBadge(members.length > 0 ? `${members.length} Active` : undefined);
         })
         .catch(() => {});
-    }, []),
+    }, [isOwner]),
   );
 
   const handleLogout = () => {
@@ -147,37 +151,43 @@ export default function OwnerSettingsScreen({ navigation }: Props) {
         <SectionHeader icon="person-outline" title="ACCOUNT" />
         <View style={styles.section}>
           <SettingsRow icon="create-outline" label="Edit Profile" onPress={() => navigation.navigate('OwnerEditProfile')} />
-          <View style={styles.rowDivider} />
-          <SettingsRow icon="shield-checkmark-outline" label="Security" onPress={() => navigation.navigate('SecuritySettings')} />
+          {isOwner && <View style={styles.rowDivider} />}
+          {isOwner && <SettingsRow icon="shield-checkmark-outline" label="Security" onPress={() => navigation.navigate('SecuritySettings')} />}
         </View>
 
-        {/* BUSINESS */}
-        <SectionHeader icon="briefcase-outline" title="BUSINESS" />
-        <View style={styles.section}>
-          <SettingsRow
-            icon="star-outline"
-            label="Customer Reviews"
-            onPress={() => navigation.navigate('OwnerReviews')}
-          />
-          <View style={styles.rowDivider} />
-          <SettingsRow
-            icon="card-outline"
-            label="Payout Methods"
-            onPress={() => navigation.navigate('PayoutMethods')}
-            badge={payoutBadge}
-          />
-          <View style={styles.rowDivider} />
-          <SettingsRow
-            icon="people-outline"
-            label="Staff & Permissions"
-            onPress={() => navigation.navigate('StaffManagement')}
-            badge={staffBadge}
-          />
-          <View style={styles.rowDivider} />
-          <SettingsRow icon="document-text-outline" label="Tax Documents" onPress={() => navigation.navigate('TaxDocuments')} />
-          <View style={styles.rowDivider} />
-          <SettingsRow icon="business-outline" label="Business Details" onPress={() => navigation.navigate('BusinessDetails')} />
-        </View>
+        {/* BUSINESS (nothing here for staff without the reviews permission) */}
+        {(isOwner || can('manage_reviews')) && <SectionHeader icon="briefcase-outline" title="BUSINESS" />}
+        {(isOwner || can('manage_reviews')) && <View style={styles.section}>
+          {can('manage_reviews') && (
+            <SettingsRow
+              icon="star-outline"
+              label="Customer Reviews"
+              onPress={() => navigation.navigate('OwnerReviews')}
+            />
+          )}
+          {isOwner && (
+            <>
+              <View style={styles.rowDivider} />
+              <SettingsRow
+                icon="card-outline"
+                label="Payout Methods"
+                onPress={() => navigation.navigate('PayoutMethods')}
+                badge={payoutBadge}
+              />
+              <View style={styles.rowDivider} />
+              <SettingsRow
+                icon="people-outline"
+                label="Staff & Permissions"
+                onPress={() => navigation.navigate('StaffManagement')}
+                badge={staffBadge}
+              />
+              <View style={styles.rowDivider} />
+              <SettingsRow icon="document-text-outline" label="Tax Documents" onPress={() => navigation.navigate('TaxDocuments')} />
+              <View style={styles.rowDivider} />
+              <SettingsRow icon="business-outline" label="Business Details" onPress={() => navigation.navigate('BusinessDetails')} />
+            </>
+          )}
+        </View>}
 
         {/* SUPPORT & LEGAL */}
         <SectionHeader icon="hammer-outline" title="SUPPORT & LEGAL" />

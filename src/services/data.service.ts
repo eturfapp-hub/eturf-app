@@ -211,6 +211,9 @@ const ApiDataService = {
   markOwnerNotificationRead: (id: string) => api.put(`/owner/notifications/${id}/read`),
   markOwnerNotificationsRead: () => api.put('/owner/notifications/read'),
   getOwnerStats: () => api.get('/owner/dashboard').then((r) => r.data),
+  // What the signed-in staff member may do, per venue (ET-052). Owners get an empty list.
+  getStaffAccess: () =>
+    api.get('/owner/staff/me').then((r) => (r.data.assignments ?? []) as Array<{ venueId: string; venueName: string; permissions: import('../utils/staffAccess').StaffPermission[] }>),
   getOwnerRecentBookings: () => api.get('/owner/dashboard/recent-bookings').then((r) => r.data.bookings.map(mapBackendBooking)),
 
   // ─── Owner — Grounds / Pitches ────────────────────────────────────────────────

@@ -30,6 +30,8 @@ const STATUS_BADGES: Record<string, { label: string; bg: string; fg: string }> =
 export function buildInvoiceHtml(booking: Booking): string {
   const badge = STATUS_BADGES[booking.paymentStatus] ?? STATUS_BADGES.unpaid;
   const method = METHOD_LABELS[booking.paymentMethod] ?? booking.paymentMethod;
+  // Staff without view_financials receive no fee split from the server: show the total only, never an invented 0 fee.
+  const hasFeeSplit = typeof booking.platformFee === 'number';
   const pitchAmount = Math.max(0, (booking.totalAmount ?? 0) - (booking.platformFee ?? 0));
   const issued = new Date(booking.createdAt);
   const issuedText = isNaN(issued.getTime())
@@ -64,8 +66,8 @@ export function buildInvoiceHtml(booking: Booking): string {
             </table>
 
             <table style="width: 100%; font-size: 14px; border-collapse: collapse; background: #f9fafb; border-radius: 12px;">
-              <tr><td style="padding: 10px 16px; color: #666;">Pitch rental</td><td style="padding: 10px 16px; text-align: right;">BDT ${pitchAmount.toLocaleString()}</td></tr>
-              <tr><td style="padding: 0 16px 10px; color: #666;">Platform fee</td><td style="padding: 0 16px 10px; text-align: right;">BDT ${Number(booking.platformFee ?? 0).toLocaleString()}</td></tr>
+              ${hasFeeSplit ? `<tr><td style="padding: 10px 16px; color: #666;">Pitch rental</td><td style="padding: 10px 16px; text-align: right;">BDT ${pitchAmount.toLocaleString()}</td></tr>
+              <tr><td style="padding: 0 16px 10px; color: #666;">Platform fee</td><td style="padding: 0 16px 10px; text-align: right;">BDT ${Number(booking.platformFee ?? 0).toLocaleString()}</td></tr>` : ''}
               <tr>
                 <td style="padding: 12px 16px; font-weight: bold; border-top: 1px solid #e5e5e5;">Total Paid</td>
                 <td style="padding: 12px 16px; text-align: right; font-weight: bold; color: #16a34a; font-size: 18px; border-top: 1px solid #e5e5e5;">BDT ${Number(booking.totalAmount ?? 0).toLocaleString()}</td>

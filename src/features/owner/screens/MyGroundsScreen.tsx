@@ -12,10 +12,13 @@ import { DataService } from '../../../services/data.service';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { errorMessage } from '../../../utils/errors';
 import type { Venue } from '../../../types/models';
+import { useAccess } from '../../../store/staffAccessStore';
 
 export default function MyGroundsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
+  // Staff cannot create venues, and may edit only venues where they hold manage_profile (ET-052).
+  const { isOwner, can } = useAccess();
   const [loading, setLoading] = useState(true);
   const [grounds, setGrounds] = useState<Venue[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -38,15 +41,15 @@ export default function MyGroundsScreen() {
         <Text style={styles.sectionChip}>MANAGEMENT</Text>
         <Text style={styles.headline}>My Grounds</Text>
 
-        {/* Add New Ground CTA */}
-        <TouchableOpacity
+        {/* Add New Ground CTA (owners only) */}
+        {isOwner && <TouchableOpacity
           style={styles.addBtn}
           activeOpacity={0.85}
           onPress={() => navigation.navigate('AddGround')}
         >
           <Icon name="add-circle" size={20} color="#fff" />
           <Text style={styles.addBtnText}>Add New Ground</Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
 
         {/* Grounds list */}
         {loading ? (
@@ -82,14 +85,14 @@ export default function MyGroundsScreen() {
                     {active ? 'ACTIVE' : 'INACTIVE'}
                   </Text>
                 </View>
-                <TouchableOpacity
+                {can('manage_profile', gVenueId) && <TouchableOpacity
                   style={styles.editBtn}
                   activeOpacity={0.8}
                   onPress={() => navigation.navigate('EditGround', { venueId: gVenueId })}
                 >
                   <Icon name="create-outline" size={14} color={Colors.primary} />
                   <Text style={styles.editBtnText}>Edit</Text>
-                </TouchableOpacity>
+                </TouchableOpacity>}
               </View>
             </TouchableOpacity>
             );
