@@ -115,10 +115,8 @@ export default function RootNavigator() {
           setUser(mapped);
         }
       })
-      .catch((err: any) => {
-        if (err?.response?.status === 401) {
-          AuthService.signOut();
-        }
+      .catch(() => {
+        // A 401 is handled globally by the API client (session cleared, user returned to login).
       });
 
     return () => {

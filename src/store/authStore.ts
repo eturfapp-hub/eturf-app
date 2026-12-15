@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureAuthStorage } from '../services/secureSession';
 import { MOCK_MODE } from '../config';
 import { currentUser } from '../services/mockData';
 import type { UserRole } from '../types/models';
@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'auth-store',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => secureAuthStorage),
       onRehydrateStorage: () => (state) => {
         if (state) {
           // If authenticated user is an owner, prioritize owner panel first

@@ -246,7 +246,7 @@ export function ManualBookingModal({
       onClose();
       onSuccess?.(booking, summary);
     } catch (err: any) {
-      const errMsg = err?.response?.data?.message || err?.message || 'Could not create booking. Please check for scheduling conflicts.';
+      const errMsg = err?.message || 'Could not create booking. Please check for scheduling conflicts.';
       Alert.alert('Booking Error', errMsg);
     } finally {
       setSubmitting(false);
