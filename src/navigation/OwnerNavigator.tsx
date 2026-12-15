@@ -32,6 +32,7 @@ import MFSGatewaysScreen         from '../features/owner/screens/MFSGatewaysScre
 import AddBankAccountScreen      from '../features/owner/screens/AddBankAccountScreen';
 import EditPayoutDetailsScreen   from '../features/owner/screens/EditPayoutDetailsScreen';
 import OwnerEditProfileScreen    from '../features/owner/screens/OwnerEditProfileScreen';
+import ChangeEmailScreen         from '../features/shared/screens/ChangeEmailScreen';
 import TaxDocumentsScreen        from '../features/owner/screens/TaxDocumentsScreen';
 import BusinessDetailsScreen     from '../features/owner/screens/BusinessDetailsScreen';
 import ContactSupportScreen      from '../features/owner/screens/ContactSupportScreen';
@@ -84,6 +85,7 @@ function SettingsStackNavigator() {
       <SettStack.Screen name="AddBankAccount"    component={AddBankAccountScreen} />
       <SettStack.Screen name="EditPayoutDetails" component={EditPayoutDetailsScreen} />
       <SettStack.Screen name="OwnerEditProfile"  component={OwnerEditProfileScreen} />
+      <SettStack.Screen name="ChangeEmail"       component={ChangeEmailScreen} />
       <SettStack.Screen name="MyGrounds"         component={MyGroundsScreen} />
       <SettStack.Screen name="AddGround"         component={AddGroundScreen} />
       <SettStack.Screen name="EditGround"        component={EditGroundScreen} />

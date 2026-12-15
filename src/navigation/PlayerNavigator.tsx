@@ -25,6 +25,8 @@ import MyBookingsScreen      from '../features/player/screens/MyBookingsScreen';
 // import FriendsScreen         from '../features/player/screens/FriendsScreen'; // Friends feature on hold
 import UserProfileScreen     from '../features/player/screens/UserProfileScreen';
 import EditProfileScreen     from '../features/player/screens/EditProfileScreen';
+import ChangeEmailScreen     from '../features/shared/screens/ChangeEmailScreen';
+import StaffInvitationsScreen from '../features/player/screens/StaffInvitationsScreen';
 import PointsScreen          from '../features/player/screens/PointsScreen';
 import ReferralCodeScreen    from '../features/player/screens/ReferralCodeScreen';
 import FavoritesScreen       from '../features/player/screens/FavoritesScreen';
@@ -83,6 +85,8 @@ function ProfileStackNavigator() {
     <ProfileStack.Navigator screenOptions={noHeader}>
       <ProfileStack.Screen name="Profile"      component={UserProfileScreen} />
       <ProfileStack.Screen name="EditProfile"  component={EditProfileScreen} />
+      <ProfileStack.Screen name="ChangeEmail"  component={ChangeEmailScreen} />
+      <ProfileStack.Screen name="StaffInvitations" component={StaffInvitationsScreen} />
       {/* <ProfileStack.Screen name="Friends"      component={FriendsScreen} /> */}
       <ProfileStack.Screen name="Points"       component={PointsScreen} />
       <ProfileStack.Screen name="ReferralCode" component={ReferralCodeScreen} />

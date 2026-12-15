@@ -116,6 +116,24 @@ const ApiDataService = {
   getCurrentUser: () => api.get('/profile').then((r) => r.data.user),
   updateProfile: (data: { name?: string; email?: string; city?: string }) =>
     api.put('/profile', data).then((r) => r.data.user),
+  // Verified email change (ET-040): the server only switches the address after the code sent to it is confirmed.
+  requestEmailChangeCode: (email: string) =>
+    api.post('/profile/email/request-otp', { email }).then((r) => r.data as { resendCooldownSeconds?: number }),
+  confirmEmailChange: (email: string, otp: string) =>
+    api.put('/profile/email/confirm', { email, otp }).then((r) => r.data.user),
+  // Staff invitations are opt-in: the invitee accepts (role becomes staff) or declines.
+  getStaffInvitations: () =>
+    api.get('/profile/staff-invitations').then((r) => (r.data.invitations ?? []) as Array<{
+      assignmentId: string;
+      venue: { _id: string; name: string; address?: string } | null;
+      invitedBy: { name: string } | null;
+      permissions: string[];
+      invitedAt?: string;
+    }>),
+  acceptStaffInvitation: (assignmentId: string) =>
+    api.post(`/profile/staff-invitations/${assignmentId}/accept`).then((r) => r.data),
+  declineStaffInvitation: (assignmentId: string) =>
+    api.post(`/profile/staff-invitations/${assignmentId}/decline`).then((r) => r.data),
   uploadAvatar: (localUri: string) => {
     const formData = new FormData();
     formData.append('avatar', { uri: localUri, name: 'avatar.jpg', type: 'image/jpeg' } as any);

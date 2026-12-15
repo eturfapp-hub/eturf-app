@@ -88,6 +88,7 @@ export default function UserProfileScreen({ navigation }: Props) {
         <SectionLabel style={styles.sectionLabel}>Account Settings</SectionLabel>
         <View style={styles.group}>
           <ListRow icon="person-outline" label="Edit Profile" onPress={() => navigation.navigate('EditProfile')} />
+          <ListRow icon="mail-outline" label="Staff Invitations" onPress={() => navigation.navigate('StaffInvitations')} />
           <ListRow icon="ribbon-outline" label="Points & Milestones" onPress={() => navigation.navigate('Points')} />
           {/* My Friends — hidden for now, feature on hold. Restore this row (plus the
               Friends route in PlayerNavigator + navigation.ts) to bring it back. */}

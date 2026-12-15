@@ -61,6 +61,8 @@ export type PlayerBookingsStackParamList = {
 export type PlayerProfileStackParamList = {
   Profile:        undefined;
   EditProfile:    undefined;
+  ChangeEmail:    undefined;
+  StaffInvitations: undefined;
   // Friends:        undefined;  // Friends feature on hold
   Points:         undefined;
   ReferralCode:   undefined;
@@ -115,6 +117,7 @@ export type OwnerSettingsStackParamList = {
   AddBankAccount:     undefined;
   EditPayoutDetails:  { methodId: string };
   OwnerEditProfile:   undefined;
+  ChangeEmail:        undefined;
   MyGrounds:          undefined;
   AddGround:          undefined;
   EditGround:         { venueId: string };

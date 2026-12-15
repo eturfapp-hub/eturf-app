@@ -136,8 +136,17 @@ export default function EditProfileScreen({ navigation }: Props) {
             icon="mail-outline"
             value={(user as any)?.email ?? ''}
             locked
-            helper="Email can't be changed after registration."
+            helper="Changing your email requires a verification code sent to the new address."
           />
+          <TouchableOpacity
+            onPress={() => navigation.navigate('ChangeEmail')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Change email address"
+            style={styles.changeLink}
+          >
+            <Text style={styles.changeLinkText}>Change email</Text>
+          </TouchableOpacity>
           <Field
             label="Phone number"
             icon="call-outline"
@@ -186,6 +195,8 @@ const styles = StyleSheet.create({
   inputLocked: { backgroundColor: Colors.card, borderColor: Colors.borderLight },
   inputText: { flex: 1, fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   inputTextLocked: { color: Colors.textTertiary },
+  changeLink: { alignSelf: 'flex-start', marginTop: -Spacing[2], marginBottom: Spacing[4] },
+  changeLinkText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
   helper: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: Spacing[2] },
 
   bottomBar: { backgroundColor: Colors.card, paddingHorizontal: Spacing[5], paddingTop: Spacing[3], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.05, shadowRadius: 16, elevation: 8 },

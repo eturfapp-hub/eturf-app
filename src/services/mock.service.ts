@@ -211,6 +211,17 @@ export const MockDataService = {
   getCurrentUser: () => delay(currentUser),
   updateProfile: (data: { name?: string; email?: string; city?: string }) =>
     delay({ ...currentUser, ...data }),
+  requestEmailChangeCode: (_email: string) => delay({ resendCooldownSeconds: 60 }),
+  confirmEmailChange: (email: string, _otp: string) => delay({ ...currentUser, email }),
+  getStaffInvitations: () => delay([] as Array<{
+    assignmentId: string;
+    venue: { _id: string; name: string; address?: string } | null;
+    invitedBy: { name: string } | null;
+    permissions: string[];
+    invitedAt?: string;
+  }>),
+  acceptStaffInvitation: (_assignmentId: string) => delay({}),
+  declineStaffInvitation: (_assignmentId: string) => delay({}),
   uploadAvatar: (localUri: string) => delay({ ...currentUser, avatar: { url: localUri, publicId: '' } }),
 
   // ─── Venues ─────────────────────────────────────────────────────────────────

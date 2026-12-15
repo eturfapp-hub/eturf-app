@@ -20,7 +20,6 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
   const { user, setUser } = useAuthStore();
   const [loadFailed, setLoadFailed] = useState(false);
   const [name, setName]   = useState(user?.name ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
   const [city, setCity]   = useState(user?.city ?? '');
   const [saving, setSaving] = useState(false);
   const { photo, pickPhoto } = useProfilePhoto(user?.profilePhoto);
@@ -30,7 +29,6 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
       const mapped = mapBackendUser(u);
       setUser(mapped);
       setName(mapped.name ?? '');
-      setEmail(mapped.email ?? '');
       setCity(mapped.city ?? '');
     }).catch((e) => { setLoadFailed(true); Alert.alert('Could not load your profile', errorMessage(e, 'Please try again.')); });
   }, []);
@@ -45,7 +43,6 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
       }
       const updated = await DataService.updateProfile({
         name: name.trim() || user.name,
-        email: email.trim(),
         city: city.trim(),
       });
       setUser(mapBackendUser(updated));
@@ -95,19 +92,13 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
           {/* Email */}
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Email Address</Text>
-            <View style={styles.fieldBox}>
-              <TextInput
-                style={[styles.fieldInput, { flex: 1 }]}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="e.g. owner@example.com"
-                placeholderTextColor={Colors.textTertiary}
-              />
-              <Icon name="mail-outline" size={18} color={Colors.textTertiary} />
+            <View style={[styles.fieldBox, styles.fieldBoxLocked]}>
+              <Text style={[styles.fieldInput, styles.fieldInputLocked, { flex: 1 }]}>{user?.email ?? ''}</Text>
+              <Icon name="lock-closed" size={16} color={Colors.textTertiary} />
             </View>
+            <TouchableOpacity onPress={() => navigation.navigate('ChangeEmail')} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Change email address">
+              <Text style={styles.changeLinkText}>Change email</Text>
+            </TouchableOpacity>
           </View>
 
           {/* Phone */}
@@ -171,6 +162,7 @@ const styles = StyleSheet.create({
   fieldBoxLocked: { backgroundColor: Colors.pageBg },
   fieldInput: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   fieldInputLocked: { color: Colors.textTertiary },
+  changeLinkText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.primary, marginTop: Spacing[2] },
   helper: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, fontStyle: 'italic', marginTop: Spacing[1] },
 
   bentoRow: { flexDirection: 'row', gap: Spacing[3], paddingHorizontal: Spacing[5], marginBottom: Spacing[5] },
