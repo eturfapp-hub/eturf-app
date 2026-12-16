@@ -131,6 +131,8 @@ export interface Booking {
   cancelledBy?:  string;
   cancelReason?: string;
   paymentExpiry?:Date;
+  /** Set when venue staff checked the players in (ET-086). */
+  checkedInAt?:  string | Date;
   hasReview:     boolean;
   isManual:      boolean;
   createdAt:     Date;

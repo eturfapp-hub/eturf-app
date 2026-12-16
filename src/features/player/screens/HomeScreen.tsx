@@ -14,6 +14,7 @@ import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { VenueCard } from '../../../components/shared/VenueCard';
 import { PromoBannerSlider } from '../components/PromoBannerSlider';
+import { AdBanner } from '../../../components/shared/AdBanner';
 import { DataService } from '../../../services/data.service';
 import { useNotificationStore } from '../../../store/notificationStore';
 import type { Venue } from '../../../types/models';
@@ -327,7 +328,8 @@ export default function HomeScreen({ navigation }: Props) {
               </TouchableOpacity>
             </View>
 
-            {/* Promotional banners */}
+            {/* Live ads (admin-managed), then coupon banners */}
+            <AdBanner onOpenVenue={(venueId) => navigation.navigate('GroundDetails', { venueId })} />
             <PromoBannerSlider />
 
             {/* Quick Filter chips */}

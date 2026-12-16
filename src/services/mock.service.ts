@@ -254,7 +254,10 @@ export const MockDataService = {
   },
   getUpcomingBookings: () => MockDataService.getBookings('upcoming'),
   getPastBookings: () => MockDataService.getBookings('past'),
-  createBooking: (slotId: string, paymentMethod: string) =>
+  getPointsRedemption: (price: number) => delay({ enabled: false, availablePoints: 0, takaPerPoint: 1, pointsUsed: 0, discount: 0, payable: price }),
+  getAds: (_position?: string) => delay([] as unknown[]),
+  checkInBooking: (_bookingId: string) => delay(undefined as unknown),
+  createBooking: (slotId: string, paymentMethod: string, _couponCode?: string, _usePoints?: boolean) =>
     delay({ ...bookings[0], slotId, paymentMethod, status: 'pending_payment' as const }),
   payBooking: (bookingId: string, _paymentRef?: string) =>
     delay({

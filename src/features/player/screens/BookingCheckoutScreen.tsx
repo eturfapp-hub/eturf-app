@@ -11,6 +11,7 @@ import { Input } from '../../../components/ui/Input';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { errorMessage } from '../../../utils/errors';
+import { canOfferPoints, checkoutTotal, priceAfterCoupon, type PointsPreview } from '../../../utils/checkout';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { DataService } from '../../../services/data.service';
 import type { Pitch, Venue, Slot as SlotModel } from '../../../types/models';
@@ -76,6 +77,9 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const [couponChecking, setCouponChecking] = useState(false);
   const [couponError, setCouponError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // Spending points (ET-084): only offered when an admin has turned it on and it would really save something.
+  const [pointsPreview, setPointsPreview] = useState<PointsPreview | null>(null);
+  const [usePoints, setUsePoints] = useState(false);
 
   // Auto-apply active promo from session
   useEffect(() => {
@@ -94,9 +98,21 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
 
   const fee = slot?.price ?? venue?.dayRate ?? 0;
   const durationMinutes = slot?.durationMinutes ?? 60;
-  const serviceCharge = 100;
   const discount = coupon?.discountAmount ?? 0;
-  const total = fee + serviceCharge - discount;
+  const pointsOffer = canOfferPoints(pointsPreview) ? pointsPreview : null;
+  const pointsDiscount = usePoints && pointsOffer ? pointsOffer.discount : 0;
+  const total = checkoutTotal({ fee, couponDiscount: discount, pointsDiscount });
+
+  // Ask the server what points would save on the price after the coupon; it is the same calculation the booking uses.
+  useEffect(() => {
+    if (!isLoggedIn || !slot) return;
+    let live = true;
+    DataService.getPointsRedemption(priceAfterCoupon(fee, discount))
+      .then((p: PointsPreview) => { if (live) setPointsPreview(p); })
+      .catch(() => { if (live) setPointsPreview(null); });
+    return () => { live = false; };
+  }, [isLoggedIn, slot, fee, discount]);
+  useEffect(() => { if (!pointsOffer) setUsePoints(false); }, [pointsOffer]);
 
   const applyCoupon = () => {
     const code = couponInput.trim().toUpperCase();
@@ -115,7 +131,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const onConfirmAndPay = () => {
     if (!slot) return;
     setSubmitting(true);
-    DataService.createBooking(slot.slotId, method, coupon?.code)
+    DataService.createBooking(slot.slotId, method, coupon?.code, usePoints && !!pointsOffer)
       .then((booking: { bookingId: string }) => DataService.payBooking(booking.bookingId, `DUMMY-${Date.now()}`))
       .then((result: { booking: { bookingId: string }; receiptEmailSent: boolean }) =>
         navigation.navigate('BookingConfirm', {
@@ -283,6 +299,23 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           />
         )}
 
+        {/* Points */}
+        {pointsOffer && (
+          <TouchableOpacity
+            style={styles.pointsRow}
+            onPress={() => setUsePoints((v) => !v)}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: usePoints }}
+            accessibilityLabel={`Use ${pointsOffer.pointsUsed} points to save BDT ${pointsOffer.discount}`}
+          >
+            <Icon name={usePoints ? 'checkbox' : 'square-outline'} size={24} color={usePoints ? Colors.primary : Colors.textTertiary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.pointsTitle}>Use {pointsOffer.pointsUsed.toLocaleString()} points</Text>
+              <Text style={styles.pointsSub}>Save BDT {pointsOffer.discount.toLocaleString()} · you have {pointsOffer.availablePoints.toLocaleString()} points</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+
         {/* Price breakdown */}
         <View style={styles.sectionTitleRow}>
           <Icon name="receipt-outline" size={20} color={Colors.textPrimary} />
@@ -290,11 +323,17 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
         </View>
         <View style={styles.breakdown}>
           <Row label={`Booking Fee (${fmtDuration(durationMinutes)})`} value={`BDT ${fee.toLocaleString()}`} />
-          <Row label="Platform Service Charge" value={`BDT ${serviceCharge}`} />
           {coupon && (
             <Row
               label={`Coupon (${coupon.code})`}
               value={`- BDT ${discount.toLocaleString()}`}
+              valueColor={Colors.success}
+            />
+          )}
+          {pointsDiscount > 0 && (
+            <Row
+              label={`Points (${pointsOffer!.pointsUsed})`}
+              value={`- BDT ${pointsDiscount.toLocaleString()}`}
               valueColor={Colors.success}
             />
           )}
@@ -368,6 +407,9 @@ const styles = StyleSheet.create({
   viewCouponsText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
   couponApplied: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], backgroundColor: Colors.successLight, borderRadius: BorderRadius.xl, borderWidth: 1.5, borderColor: Colors.success, padding: Spacing[4], marginBottom: Spacing[4] },
   couponAppliedIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.card, alignItems: 'center', justifyContent: 'center' },
+  pointsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], minHeight: 56, marginTop: Spacing[3], padding: Spacing[3], borderRadius: BorderRadius.lg, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.borderLight },
+  pointsTitle: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  pointsSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },
   couponCode: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   couponSaving: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.success, marginTop: 2 },
 

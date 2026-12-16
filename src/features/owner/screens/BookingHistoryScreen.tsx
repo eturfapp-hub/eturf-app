@@ -7,6 +7,7 @@ import {
   StyleSheet,
   TextInput,
   Platform,
+  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OwnerScreenProps } from '../../../types/navigation';
@@ -19,6 +20,7 @@ import { LoadMoreButton } from '../../../components/ui/LoadMoreButton';
 import { DataService } from '../../../services/data.service';
 import { ErrorState } from '../../../components/shared/ErrorState';
 import { errorMessage } from '../../../utils/errors';
+import { canCheckIn, checkInErrorMessage, todayInDhaka } from '../../../utils/checkIn';
 import type { Booking } from '../../../types/models';
 import { ManualBookingModal } from '../components/ManualBookingModal';
 import { BookingDetailModal } from '../components/BookingDetailModal';
@@ -68,9 +70,12 @@ function getPlayerName(b: Booking): string {
 interface BookingCardItemProps {
   booking: Booking;
   onPress: () => void;
+  /** Marks the players as arrived; only passed for a booking that can be checked in today. */
+  onCheckIn?: () => void;
+  checkingIn?: boolean;
 }
 
-const BookingCardItem = React.memo(({ booking, onPress }: BookingCardItemProps) => {
+const BookingCardItem = React.memo(({ booking, onPress, onCheckIn, checkingIn }: BookingCardItemProps) => {
   const isMaintenance = booking.category === 'maintenance';
   const cfg = STATUS_CFG[booking.status] ?? STATUS_CFG.booked;
   const isPaid = booking.paymentStatus === 'paid';
@@ -138,6 +143,23 @@ const BookingCardItem = React.memo(({ booking, onPress }: BookingCardItemProps) 
           <Icon name="chevron-forward" size={16} color={Colors.textTertiary} />
         </View>
       </View>
+
+      {booking.checkedInAt ? (
+        <View style={styles.checkedInRow} accessibilityLabel="Checked in">
+          <Icon name="checkmark-circle" size={16} color={Colors.success} />
+          <Text style={styles.checkedInText}>Checked in</Text>
+        </View>
+      ) : onCheckIn ? (
+        <TouchableOpacity
+          style={[styles.checkInBtn, checkingIn && { opacity: 0.6 }]}
+          onPress={onCheckIn}
+          disabled={checkingIn}
+          accessibilityRole="button"
+          accessibilityLabel={`Check in booking ${bookingCode}`}
+        >
+          <Text style={styles.checkInText}>{checkingIn ? 'Checking in…' : 'Check in'}</Text>
+        </TouchableOpacity>
+      ) : null}
     </TouchableOpacity>
   );
 });
@@ -181,11 +203,9 @@ export default function BookingHistoryScreen({ navigation }: Props) {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const todayStr = new Date().toISOString().split('T')[0];
-
-    const pastDate = new Date();
-    pastDate.setDate(pastDate.getDate() - 7);
-    const pastStr = pastDate.toISOString().split('T')[0];
+    // Bangladesh dates, not UTC: after 18:00 UTC it is already tomorrow there.
+    const todayStr = todayInDhaka();
+    const pastStr = todayInDhaka(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
 
     return bookings.filter((b) => {
       // Query filter: ID or player name matching web
@@ -231,14 +251,25 @@ export default function BookingHistoryScreen({ navigation }: Props) {
     setVisibleCount((prev) => prev + PAGE_INCREMENT);
   };
 
+  const [checkingInId, setCheckingInId] = useState<string | null>(null);
+  const handleCheckIn = useCallback((b: Booking) => {
+    setCheckingInId(b.bookingId);
+    DataService.checkInBooking(b.bookingId)
+      .then(() => setBookings((prev) => prev.map((x) => (x.bookingId === b.bookingId ? { ...x, checkedInAt: new Date().toISOString() } : x))))
+      .catch((e) => Alert.alert('Check-in failed', checkInErrorMessage(e)))
+      .finally(() => setCheckingInId(null));
+  }, []);
+
   const renderBookingItem = useCallback(
     ({ item }: { item: Booking }) => (
       <BookingCardItem
         booking={item}
         onPress={() => setSelectedBooking(item)}
+        onCheckIn={canCheckIn(item) ? () => handleCheckIn(item) : undefined}
+        checkingIn={checkingInId === item.bookingId}
       />
     ),
-    []
+    [handleCheckIn, checkingInId]
   );
 
   const keyExtractor = useCallback(
@@ -705,6 +736,10 @@ const styles = StyleSheet.create({
     color: Colors.textTertiary,
   },
   dotSep: { color: Colors.textTertiary, fontSize: 8 },
+  checkInBtn: { marginTop: Spacing[3], minHeight: 44, borderRadius: BorderRadius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary },
+  checkInText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.white },
+  checkedInRow: { marginTop: Spacing[3], flexDirection: 'row', alignItems: 'center', gap: Spacing[1] },
+  checkedInText: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.success },
   dateMetaText: {
     fontFamily: Typography.Fonts.bodyMedium,
     fontSize: 11,

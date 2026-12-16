@@ -157,8 +157,15 @@ const ApiDataService = {
     api.get('/bookings', { params: { status } }).then((r) => r.data.bookings.map(mapBackendBooking)),
   getUpcomingBookings: () => DataService.getBookings('upcoming'),
   getPastBookings: () => DataService.getBookings('past'),
-  createBooking: (slotId: string, paymentMethod: string, couponCode?: string) =>
-    api.post('/bookings', { slotId, paymentMethod, couponCode }).then((r) => mapBackendBooking(r.data.booking)),
+  createBooking: (slotId: string, paymentMethod: string, couponCode?: string, usePoints?: boolean) =>
+    api.post('/bookings', { slotId, paymentMethod, couponCode, ...(usePoints ? { usePoints: true } : {}) }).then((r) => mapBackendBooking(r.data.booking)),
+  /** What the player's points would save on a booking of this price (after any coupon). */
+  getPointsRedemption: (price: number) =>
+    api.get('/profile/points-redemption', { params: { price } }).then((r) => r.data as import('../utils/checkout').PointsPreview),
+  /** The live ads for one placement; the caller filters out anything unusable. */
+  getAds: (position = 'home_hero') => api.get('/ads', { params: { position } }).then((r) => r.data.ads as unknown[]),
+  /** Marks that the players have arrived (owners and assigned staff). */
+  checkInBooking: (bookingId: string) => api.post(`/owner/bookings/${bookingId}/check-in`).then((r) => mapBackendBooking(r.data.booking)),
   payBooking: (bookingId: string, paymentRef?: string) =>
     api.post(`/bookings/${bookingId}/pay`, { paymentRef }).then((r) => ({
       booking: mapBackendBooking(r.data.booking),
