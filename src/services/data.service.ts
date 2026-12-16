@@ -188,8 +188,12 @@ const ApiDataService = {
 
   // ─── Friends ─────────────────────────────────────────────────────────────────
   getFriends: () => api.get('/friends').then((r) => r.data.friends),
+  getFriendRequests: () => api.get('/friends/requests').then((r) => r.data.requests),
+  lookupFriendByCode: (code: string) => api.get('/friends/lookup', { params: { code } }).then((r) => r.data),
   sendFriendRequest: (userId: string) => api.post(`/friends/request/${userId}`),
   acceptFriendRequest: (friendshipId: string) => api.put(`/friends/${friendshipId}/accept`),
+  declineFriendRequest: (friendshipId: string) => api.put(`/friends/${friendshipId}/decline`),
+  /** Removes a friend, or cancels a request you sent. */
   removeFriend: (friendshipId: string) => api.delete(`/friends/${friendshipId}`),
 
   // ─── Reviews ─────────────────────────────────────────────────────────────────

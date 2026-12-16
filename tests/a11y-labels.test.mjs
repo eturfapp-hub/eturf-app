@@ -17,7 +17,7 @@ function* tsxFiles(dir) {
 
 function unlabelledIconOnlyButtons(source) {
   const hits = [];
-  const re = /<(TouchableOpacity|Pressable)\b([\s\S]*?)>([\s\S]*?)<\/\1>/g;
+  const re = /<(TouchableOpacity|Pressable)\b([\s\S]*?)(?<!=)>([\s\S]*?)<\/\1>/g; // (?<!=): an arrow function in a prop is not the end of the tag
   let m;
   while ((m = re.exec(source))) {
     const [, , attrs, body] = m;

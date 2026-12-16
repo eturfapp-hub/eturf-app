@@ -290,9 +290,12 @@ export const MockDataService = {
   markNotificationsRead: () => delay(undefined),
 
   // ─── Friends ─────────────────────────────────────────────────────────────────
-  getFriends: () => delay(friends),
+  getFriends: () => delay(friends.map((f) => ({ _id: f.uid, friendshipId: `fs-${f.uid}`, name: f.name, city: 'Sylhet' }))),
+  getFriendRequests: () => delay([]),
+  lookupFriendByCode: (_code: string) => delay({ user: { _id: 'mock-candidate', name: 'Demo Player', city: 'Sylhet' }, relationship: 'none' as const }),
   sendFriendRequest: (_userId: string) => delay(undefined),
   acceptFriendRequest: (_friendshipId: string) => delay(undefined),
+  declineFriendRequest: (_friendshipId: string) => delay(undefined),
   removeFriend: (_friendshipId: string) => delay(undefined),
 
   // ─── Reviews ─────────────────────────────────────────────────────────────────

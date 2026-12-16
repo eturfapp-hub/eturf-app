@@ -188,12 +188,37 @@ export type NotifType =
   | 'review_reminder'
   | 'broadcast';
 
+/** An accepted friend, as GET /friends returns it. Never carries an email or phone. */
 export interface Friend {
-  uid: string;
+  _id: string;
+  friendshipId: string;
   name: string;
   profilePhoto?: string;
-  status: 'online' | 'in_game' | 'offline';
-  lastSeen: string;
+  city?: string;
+  lastSeen?: string; // ISO date
+}
+
+/** What a stranger may see of another player, as GET /friends/lookup returns it. */
+export interface FriendCandidate {
+  _id: string;
+  name: string;
+  profilePhoto?: string;
+  city?: string;
+}
+
+export type FriendRelationship = 'none' | 'friends' | 'request_sent' | 'request_received';
+
+export interface FriendLookup {
+  user: FriendCandidate;
+  relationship: FriendRelationship;
+  friendshipId?: string;
+}
+
+/** A pending friend request: 'received' waits for you, 'sent' waits for them. */
+export interface FriendRequest {
+  friendshipId: string;
+  direction: 'sent' | 'received';
+  user: FriendCandidate | null;
 }
 
 export interface PayoutMethod {

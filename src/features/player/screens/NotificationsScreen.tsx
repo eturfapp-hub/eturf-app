@@ -103,7 +103,7 @@ export default function NotificationsScreen({ navigation }: Props) {
     } else if (t === 'match_invite' || t === 'broadcast' || t === 'owner_approved') {
       (navigation.getParent() as any)?.navigate('HomeTab');
     } else if (t === 'friend_request') {
-      (navigation.getParent() as any)?.navigate('ProfileTab');
+      (navigation.getParent() as any)?.navigate('ProfileTab', { screen: 'Friends' });
     }
   };
 

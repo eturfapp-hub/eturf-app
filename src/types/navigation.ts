@@ -63,7 +63,7 @@ export type PlayerProfileStackParamList = {
   EditProfile:    undefined;
   ChangeEmail:    undefined;
   StaffInvitations: undefined;
-  // Friends:        undefined;  // Friends feature on hold
+  Friends:        undefined;
   Points:         undefined;
   ReferralCode:   undefined;
   Favorites:      undefined;
