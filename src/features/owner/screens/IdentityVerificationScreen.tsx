@@ -85,10 +85,10 @@ export default function IdentityVerificationScreen({ navigation }: Props) {
         </Text>
 
         <Text style={styles.label}>Full Name (as on NID)</Text>
-        <TextInput value={name} onChangeText={setName} placeholder="Johnathan Doe" placeholderTextColor={Colors.textTertiary} style={styles.input} />
+        <TextInput accessibilityLabel="Full name as on your ID" value={name} onChangeText={setName} placeholder="Johnathan Doe" placeholderTextColor={Colors.textTertiary} style={styles.input} />
 
         <Text style={styles.label}>NID Number</Text>
-        <TextInput value={nid} onChangeText={setNid} placeholder="8273 XXXX XXXX" placeholderTextColor={Colors.textTertiary} keyboardType="number-pad" style={styles.input} />
+        <TextInput accessibilityLabel="National ID number" value={nid} onChangeText={setNid} placeholder="8273 XXXX XXXX" placeholderTextColor={Colors.textTertiary} keyboardType="number-pad" style={styles.input} />
 
         <Text style={[styles.label, { marginTop: Spacing[6] }]}>Document Uploads</Text>
         <View style={{ gap: Spacing[3] }}>

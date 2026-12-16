@@ -127,7 +127,7 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>Player / Team Name</Text>
             <View style={styles.fieldBox}>
-              <TextInput
+              <TextInput accessibilityLabel="Player or team name"
                 style={[styles.fieldInput, { flex: 1 }]}
                 value={teamName}
                 onChangeText={setTeamName}
@@ -142,7 +142,7 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
               <View style={styles.phonePrefix}>
                 <Text style={styles.phonePrefixText}>+880</Text>
               </View>
-              <TextInput
+              <TextInput accessibilityLabel="Phone number"
                 style={[styles.fieldInput, { flex: 1 }]}
                 value={phone}
                 onChangeText={setPhone}
@@ -187,7 +187,7 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
               <Text style={styles.priceKey}>Slot Rate</Text>
               <View style={styles.rateInputBox}>
                 <Text style={styles.ratePrefix}>৳</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Slot rate (৳)"
                   style={styles.rateInput}
                   value={rate}
                   onChangeText={setRate}

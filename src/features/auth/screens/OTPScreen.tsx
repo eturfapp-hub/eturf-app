@@ -85,7 +85,7 @@ export default function OTPScreen({ navigation, route }: Props) {
 
         <View style={styles.otpRow}>
           {digits.map((d, i) => (
-            <TextInput
+            <TextInput accessibilityLabel={`Verification code digit ${i + 1}`}
               key={i}
               ref={(r) => { inputs.current[i] = r; }}
               value={d}

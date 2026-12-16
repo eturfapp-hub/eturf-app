@@ -97,7 +97,7 @@ export default function AddBankAccountScreen({ navigation }: Props) {
         <View style={styles.fieldWrap}>
           <Text style={styles.fieldLabel}>Account Holder Name</Text>
           <View style={styles.fieldBox}>
-            <TextInput
+            <TextInput accessibilityLabel="Account holder name"
               style={styles.fieldInput}
               value={holder}
               onChangeText={setHolder}
@@ -111,7 +111,7 @@ export default function AddBankAccountScreen({ navigation }: Props) {
         <View style={styles.fieldWrap}>
           <Text style={styles.fieldLabel}>Account Number</Text>
           <View style={styles.fieldBox}>
-            <TextInput
+            <TextInput accessibilityLabel="Account number"
               style={styles.fieldInput}
               value={accountNum}
               onChangeText={setAccountNum}
@@ -127,7 +127,7 @@ export default function AddBankAccountScreen({ navigation }: Props) {
         <View style={styles.fieldWrap}>
           <Text style={styles.fieldLabel}>Routing Number</Text>
           <View style={styles.fieldBox}>
-            <TextInput
+            <TextInput accessibilityLabel="Routing number"
               style={styles.fieldInput}
               value={routing}
               onChangeText={setRouting}

@@ -119,7 +119,7 @@ export default function AddGroundScreen() {
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>Ground Name</Text>
             <View style={styles.fieldRow}>
-              <TextInput
+              <TextInput accessibilityLabel="Ground name"
                 style={[styles.fieldInput, { flex: 1 }]}
                 value={name}
                 onChangeText={setName}
@@ -139,7 +139,7 @@ export default function AddGroundScreen() {
               <View key={lbl} style={styles.field}>
                 <Text style={styles.fieldLabel}>{lbl}</Text>
                 <View style={styles.fieldRow}>
-                  <TextInput
+                  <TextInput accessibilityLabel={lbl}
                     style={[styles.fieldInput, { flex: 1 }]}
                     value={vals[i]}
                     onChangeText={setters[i]}
@@ -163,13 +163,13 @@ export default function AddGroundScreen() {
             <View style={[styles.field, { flex: 1 }]}>
               <Text style={styles.fieldLabel}>Day Rate (৳/hr)</Text>
               <View style={styles.fieldRow}>
-                <TextInput style={[styles.fieldInput, { flex: 1 }]} value={dayRate} onChangeText={setDayRate} placeholder="1200" placeholderTextColor={Colors.textTertiary} keyboardType="numeric" />
+                <TextInput accessibilityLabel="Day rate (৳ per hour)" style={[styles.fieldInput, { flex: 1 }]} value={dayRate} onChangeText={setDayRate} placeholder="1200" placeholderTextColor={Colors.textTertiary} keyboardType="numeric" />
               </View>
             </View>
             <View style={[styles.field, { flex: 1, marginLeft: Spacing[3] }]}>
               <Text style={styles.fieldLabel}>Night Rate (৳/hr)</Text>
               <View style={styles.fieldRow}>
-                <TextInput style={[styles.fieldInput, { flex: 1 }]} value={nightRate} onChangeText={setNightRate} placeholder="1800" placeholderTextColor={Colors.textTertiary} keyboardType="numeric" />
+                <TextInput accessibilityLabel="Night rate (৳ per hour)" style={[styles.fieldInput, { flex: 1 }]} value={nightRate} onChangeText={setNightRate} placeholder="1800" placeholderTextColor={Colors.textTertiary} keyboardType="numeric" />
               </View>
             </View>
           </View>

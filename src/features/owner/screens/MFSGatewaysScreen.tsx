@@ -157,7 +157,7 @@ export default function MFSGatewaysScreen({ navigation }: Props) {
 
             <Text style={styles.modalFieldLabel}>Mobile Number</Text>
             <View style={styles.modalFieldBox}>
-              <TextInput
+              <TextInput accessibilityLabel="Mobile wallet number"
                 style={styles.modalFieldInput}
                 value={newPhone}
                 onChangeText={setNewPhone}

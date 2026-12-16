@@ -110,7 +110,7 @@ function ReviewCard({
         </View>
       ) : composing ? (
         <View style={styles.composer}>
-          <TextInput
+          <TextInput accessibilityLabel="Public reply to the review"
             value={draft}
             onChangeText={setDraft}
             placeholder="Write a public reply to this player…"
@@ -490,7 +490,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
             <View style={styles.fieldWrap}>
               <Text style={styles.fieldLabel}>Pitch Name</Text>
               <View style={styles.inputBox}>
-                <TextInput
+                <TextInput accessibilityLabel="Pitch name"
                   style={styles.input}
                   value={pitchName}
                   onChangeText={setPitchName}
@@ -538,7 +538,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
                 <Text style={styles.fieldLabel}>☀️ Day Rate (৳/hr)</Text>
                 <View style={styles.inputBox}>
                   <Text style={styles.prefixText}>৳</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Day rate (৳ per hour)"
                     style={styles.input}
                     value={pitchDayRate}
                     onChangeText={setPitchDayRate}
@@ -552,7 +552,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
                 <Text style={styles.fieldLabel}>🌙 Night Rate (৳/hr)</Text>
                 <View style={styles.inputBox}>
                   <Text style={styles.prefixText}>৳</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Night rate (৳ per hour)"
                     style={styles.input}
                     value={pitchNightRate}
                     onChangeText={setPitchNightRate}
@@ -618,7 +618,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
                 <Text style={styles.fieldLabel}>Requested Day Rate</Text>
                 <View style={styles.inputBox}>
                   <Text style={styles.prefixText}>৳</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Requested day rate (৳ per hour)"
                     style={styles.input}
                     value={reqDayRate}
                     onChangeText={setReqDayRate}
@@ -632,7 +632,7 @@ export default function OwnerGroundDetailsScreen({ navigation, route }: Props) {
                 <Text style={styles.fieldLabel}>Requested Night Rate</Text>
                 <View style={styles.inputBox}>
                   <Text style={styles.prefixText}>৳</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Requested night rate (৳ per hour)"
                     style={styles.input}
                     value={reqNightRate}
                     onChangeText={setReqNightRate}

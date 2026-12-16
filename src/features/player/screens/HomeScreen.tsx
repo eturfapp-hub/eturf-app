@@ -294,7 +294,7 @@ export default function HomeScreen({ navigation }: Props) {
             {/* Direct inline search bar */}
             <View style={styles.search}>
               <Icon name="search" size={20} color={Colors.textTertiary} />
-              <TextInput
+              <TextInput accessibilityLabel="Search ground or location"
                 style={styles.searchInput}
                 value={query}
                 onChangeText={setQuery}
@@ -521,7 +521,7 @@ export default function HomeScreen({ navigation }: Props) {
 
             <View style={styles.locSearchRow}>
               <Icon name="search" size={18} color={Colors.textTertiary} />
-              <TextInput
+              <TextInput accessibilityLabel="Search for a city or area"
                 style={styles.locSearchInput}
                 placeholder="Search for a city or area"
                 placeholderTextColor={Colors.textTertiary}

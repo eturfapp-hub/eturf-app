@@ -434,7 +434,7 @@ export function ManualBookingModal({
                   <View style={styles.fieldWrap}>
                     <Text style={styles.fieldLabel}>Customer / Team Name *</Text>
                     <View style={styles.inputBox}>
-                      <TextInput
+                      <TextInput accessibilityLabel="Player or team name"
                         style={styles.input}
                         value={teamName}
                         onChangeText={setTeamName}
@@ -448,7 +448,7 @@ export function ManualBookingModal({
                   <View style={styles.fieldWrap}>
                     <Text style={styles.fieldLabel}>Contact Phone (Optional)</Text>
                     <View style={styles.inputBox}>
-                      <TextInput
+                      <TextInput accessibilityLabel="Phone number"
                         style={styles.input}
                         value={phone}
                         onChangeText={setPhone}
@@ -466,7 +466,7 @@ export function ManualBookingModal({
                       <Text style={styles.fieldLabel}>Total Amount (৳)</Text>
                       <View style={styles.inputBox}>
                         <Text style={styles.currencyPrefix}>৳</Text>
-                        <TextInput
+                        <TextInput accessibilityLabel="Total amount (৳)"
                           style={styles.input}
                           value={rate}
                           onChangeText={setRate}

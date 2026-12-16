@@ -111,7 +111,7 @@ export function ExploreSearchSheet({ visible, initialQuery, onClose, onSearch }:
           <View style={styles.panel}>
             <View style={styles.searchField}>
               <Icon name="search" size={20} color={Colors.textTertiary} />
-              <TextInput
+              <TextInput accessibilityLabel="Search by ground name or location"
                 style={styles.searchInput}
                 value={query}
                 onChangeText={setQuery}

@@ -252,7 +252,7 @@ export default function BookingHistoryScreen({ navigation }: Props) {
       <View style={styles.searchWrap}>
         <View style={styles.searchBar}>
           <Icon name="search" size={17} color={Colors.textTertiary} />
-          <TextInput
+          <TextInput accessibilityLabel="Search bookings"
             style={styles.searchInput}
             placeholder="Search by ID, customer, pitch..."
             placeholderTextColor={Colors.textTertiary}

@@ -71,7 +71,7 @@ export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Account Holder Name</Text>
             <View style={styles.fieldBox}>
-              <TextInput
+              <TextInput accessibilityLabel="Account holder name"
                 style={styles.fieldInput}
                 value={holder}
                 onChangeText={setHolder}
@@ -84,7 +84,7 @@ export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Bank Name</Text>
             <View style={styles.fieldBox}>
-              <TextInput
+              <TextInput accessibilityLabel="Bank name"
                 style={[styles.fieldInput, { flex: 1 }]}
                 value={bankName}
                 onChangeText={setBankName}
@@ -98,7 +98,7 @@ export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Account Number</Text>
             <View style={styles.fieldBox}>
-              <TextInput
+              <TextInput accessibilityLabel="Account number"
                 style={styles.fieldInput}
                 value={accountNum}
                 onChangeText={setAccountNum}
@@ -111,7 +111,7 @@ export default function EditPayoutDetailsScreen({ navigation, route }: Props) {
           <View style={[styles.fieldWrap, { marginBottom: 0 }]}>
             <Text style={styles.fieldLabel}>Branch Name</Text>
             <View style={styles.fieldBox}>
-              <TextInput
+              <TextInput accessibilityLabel="Branch name"
                 style={styles.fieldInput}
                 value={branch}
                 onChangeText={setBranch}

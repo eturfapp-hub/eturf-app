@@ -578,7 +578,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>Ground Name *</Text>
                 <View style={styles.inputRow}>
-                  <TextInput
+                  <TextInput accessibilityLabel="Ground name"
                     style={styles.textInput}
                     value={name}
                     onChangeText={setName}
@@ -594,7 +594,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
                   <Text style={styles.fieldLabel}>Overview & Rules</Text>
                   <Text style={styles.charCount}>{description.length}/500</Text>
                 </View>
-                <TextInput
+                <TextInput accessibilityLabel="Overview and rules"
                   style={[styles.textInput, styles.textArea]}
                   value={description}
                   onChangeText={setDescription}
@@ -641,7 +641,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>Thana / Area (Upazila)</Text>
                 <View style={styles.inputRow}>
-                  <TextInput
+                  <TextInput accessibilityLabel="Area"
                     style={styles.textInput}
                     value={thana}
                     onChangeText={setThana}
@@ -655,7 +655,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>Building / Street Address</Text>
                 <View style={styles.inputRow}>
-                  <TextInput
+                  <TextInput accessibilityLabel="Street address"
                     style={styles.textInput}
                     value={street}
                     onChangeText={setStreet}
@@ -707,7 +707,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
                   <Text style={styles.fieldLabel}>☀️ Day Rate (৳/hr)</Text>
                   <View style={styles.inputRow}>
                     <Text style={styles.currencyPrefix}>৳</Text>
-                    <TextInput
+                    <TextInput accessibilityLabel="Day rate (৳ per hour)"
                       style={styles.textInput}
                       value={dayRate}
                       onChangeText={setDayRate}
@@ -721,7 +721,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
                   <Text style={styles.fieldLabel}>🌙 Night Rate (৳/hr)</Text>
                   <View style={styles.inputRow}>
                     <Text style={styles.currencyPrefix}>৳</Text>
-                    <TextInput
+                    <TextInput accessibilityLabel="Night rate (৳ per hour)"
                       style={styles.textInput}
                       value={nightRate}
                       onChangeText={setNightRate}
@@ -1050,7 +1050,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
               <View style={styles.field}>
                 <Text style={styles.fieldLabel}>Pitch Name / Label *</Text>
                 <View style={styles.inputRow}>
-                  <TextInput
+                  <TextInput accessibilityLabel="Pitch name"
                     style={styles.textInput}
                     value={pitchName}
                     onChangeText={setPitchName}
@@ -1097,7 +1097,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
                   <Text style={styles.fieldLabel}>Day Rate (৳/hr)</Text>
                   <View style={styles.inputRow}>
                     <Text style={styles.currencyPrefix}>৳</Text>
-                    <TextInput
+                    <TextInput accessibilityLabel="Day rate (৳ per hour)"
                       style={styles.textInput}
                       value={pitchDayRate}
                       onChangeText={setPitchDayRate}
@@ -1111,7 +1111,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
                   <Text style={styles.fieldLabel}>Night Rate (৳/hr)</Text>
                   <View style={styles.inputRow}>
                     <Text style={styles.currencyPrefix}>৳</Text>
-                    <TextInput
+                    <TextInput accessibilityLabel="Night rate (৳ per hour)"
                       style={styles.textInput}
                       value={pitchNightRate}
                       onChangeText={setPitchNightRate}

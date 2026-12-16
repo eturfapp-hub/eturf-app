@@ -25,7 +25,7 @@ function Field({
       <Text style={styles.fieldLabel}>{label}</Text>
       <View style={styles.input}>
         <Icon name={icon} size={18} color={Colors.textTertiary} />
-        <TextInput
+        <TextInput accessibilityLabel={label}
           value={value}
           onChangeText={onChange}
           style={styles.inputText}

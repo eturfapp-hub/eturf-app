@@ -255,7 +255,7 @@ export default function NearMeScreen({ navigation }: Props) {
       <View style={[styles.searchWrap, { top: insets.top + Spacing[3] }]}>
         <View style={styles.searchBar}>
           <Icon name="search" size={18} color={Colors.textTertiary} />
-          <TextInput
+          <TextInput accessibilityLabel="Search grounds"
             value={query}
             onChangeText={setQuery}
             placeholder="Search grounds"

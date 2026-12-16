@@ -36,7 +36,7 @@ function Field({
       </View>
       <View style={styles.input}>
         <Icon name={icon} size={18} color={Colors.textTertiary} />
-        <TextInput
+        <TextInput accessibilityLabel={label}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}

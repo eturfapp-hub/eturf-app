@@ -72,7 +72,7 @@ export default function PhoneLoginScreen({ navigation }: Props) {
 
           {/* ─── Standard Email / Phone Input ─────────────────────────────── */}
           {AUTH_USE_EMAIL ? (
-            <TextInput
+            <TextInput accessibilityLabel="Email address"
               value={email}
               onChangeText={setEmail}
               placeholder="you@example.com"
@@ -90,7 +90,7 @@ export default function PhoneLoginScreen({ navigation }: Props) {
                   <Text style={styles.code}>+880</Text>
                   <Icon name="chevron-down" size={14} color={Colors.textSecondary} />
                 </View>
-                <TextInput
+                <TextInput accessibilityLabel="Phone number"
                   value={phone}
                   onChangeText={(text) => setPhone(normalizeBDPhone(text))}
                   placeholder="1XXX XXXXXX"

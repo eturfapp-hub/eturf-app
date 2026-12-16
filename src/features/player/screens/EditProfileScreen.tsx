@@ -28,7 +28,7 @@ function Field({
       <Text style={styles.fieldLabel}>{label}</Text>
       <View style={[styles.input, locked && styles.inputLocked]}>
         <Icon name={icon} size={18} color={Colors.textTertiary} />
-        <TextInput
+        <TextInput accessibilityLabel={label}
           value={value}
           onChangeText={onChange}
           editable={!locked}

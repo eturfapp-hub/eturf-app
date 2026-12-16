@@ -114,7 +114,7 @@ export default function RateMatchScreen({ navigation, route }: Props) {
 
         {/* Comment */}
         <SectionLabel style={styles.section}>Share Your Experience</SectionLabel>
-        <TextInput
+        <TextInput accessibilityLabel="Match feedback"
           value={comment}
           onChangeText={setComment}
           placeholder="How was the match? Tell other players..."

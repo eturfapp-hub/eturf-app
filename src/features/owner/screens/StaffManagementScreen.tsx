@@ -380,7 +380,7 @@ export default function StaffManagementScreen({ navigation }: Props) {
               {/* Name */}
               <View style={styles.fieldWrap}>
                 <Text style={styles.fieldLabel}>Full Name</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Staff name"
                   style={styles.inputBox}
                   value={name}
                   onChangeText={setName}
@@ -393,7 +393,7 @@ export default function StaffManagementScreen({ navigation }: Props) {
               {/* Email */}
               <View style={styles.fieldWrap}>
                 <Text style={styles.fieldLabel}>Email Address (For Login)</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Staff email address"
                   style={styles.inputBox}
                   value={email}
                   onChangeText={setEmail}
@@ -408,7 +408,7 @@ export default function StaffManagementScreen({ navigation }: Props) {
               {/* Phone */}
               <View style={styles.fieldWrap}>
                 <Text style={styles.fieldLabel}>Phone Number (Optional)</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Staff phone number"
                   style={styles.inputBox}
                   value={phone}
                   onChangeText={setPhone}

@@ -501,7 +501,7 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
               <Text style={styles.fieldLabel}>Withdrawal Amount (৳)</Text>
               <View style={styles.inputBox}>
                 <Text style={styles.prefixText}>৳</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Withdrawal amount (৳)"
                   style={styles.input}
                   keyboardType="numeric"
                   value={amountStr}
@@ -572,7 +572,7 @@ export default function PayoutMethodsScreen({ navigation }: Props) {
             {/* Remarks / Notes */}
             <View style={styles.fieldWrap}>
               <Text style={styles.fieldLabel}>Remarks (Optional)</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Withdrawal note"
                 style={[styles.inputBox, { height: 44 }]}
                 value={notes}
                 onChangeText={setNotes}

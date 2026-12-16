@@ -53,3 +53,21 @@ test('the scanner itself spots a missing label and accepts a present one', () =>
   assert.equal(unlabelledIconOnlyButtons(good).length, 0);
   assert.equal(unlabelledIconOnlyButtons(text).length, 0);
 });
+
+// ET-059: a text field must be named for a screen reader. The placeholder disappears once the user types
+// and is often an example ("e.g. 1200"), so every raw TextInput carries its own accessibilityLabel.
+test('every TextInput has an accessibilityLabel', () => {
+  const offenders = [];
+  for (const file of tsxFiles(root)) {
+    const source = readFileSync(file, 'utf8');
+    const re = /<TextInput\b(?![A-Za-z])([\s\S]*?)(\/>|(?<!=)>)/g;
+    let m;
+    while ((m = re.exec(source))) {
+      // props are spread into the shared Input component, which supplies the label itself
+      if (!/accessibilityLabel/.test(m[1]) && !/\.\.\.props|\{\.\.\.rest\}/.test(m[1])) {
+        offenders.push(`${relative(root, file).split(sep).join('/')}:${source.slice(0, m.index).split('\n').length}`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `TextInput without accessibilityLabel:\n${offenders.join('\n')}`);
+});

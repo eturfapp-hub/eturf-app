@@ -72,18 +72,18 @@ export default function GroundDetailsFormScreen({ navigation }: Props) {
 
           <View style={styles.fieldGroup}>
             <SectionLabel style={styles.fieldLabel}>Ground Name</SectionLabel>
-            <TextInput value={name} onChangeText={setName} placeholder="e.g. Anfield Community Pitch" placeholderTextColor={Colors.textTertiary} style={styles.input} />
+            <TextInput accessibilityLabel="Ground name" value={name} onChangeText={setName} placeholder="e.g. Anfield Community Pitch" placeholderTextColor={Colors.textTertiary} style={styles.input} />
           </View>
 
           <View style={styles.fieldGroup}>
             <SectionLabel style={styles.fieldLabel}>Turf Type</SectionLabel>
-            <TextInput value={turfType} onChangeText={setTurfType} placeholder="e.g. 5-a-side artificial turf" placeholderTextColor={Colors.textTertiary} style={styles.input} />
+            <TextInput accessibilityLabel="Turf type" value={turfType} onChangeText={setTurfType} placeholder="e.g. 5-a-side artificial turf" placeholderTextColor={Colors.textTertiary} style={styles.input} />
           </View>
 
           <View style={styles.fieldGroup}>
             <SectionLabel style={styles.fieldLabel}>Dimensions</SectionLabel>
             <View style={styles.dimensionsRow}>
-              <TextInput
+              <TextInput accessibilityLabel="Length in metres"
                 value={length}
                 onChangeText={setLength}
                 placeholder="Length, e.g. 40"
@@ -92,7 +92,7 @@ export default function GroundDetailsFormScreen({ navigation }: Props) {
                 style={[styles.input, styles.dimensionsInput]}
               />
               <Text style={styles.dimensionsX}>×</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Width in metres"
                 value={width}
                 onChangeText={setWidth}
                 placeholder="Width, e.g. 20"
@@ -106,12 +106,12 @@ export default function GroundDetailsFormScreen({ navigation }: Props) {
 
           <View style={styles.fieldGroup}>
             <SectionLabel style={styles.fieldLabel}>Full Address</SectionLabel>
-            <TextInput value={address} onChangeText={setAddress} placeholder="Enter complete address..." placeholderTextColor={Colors.textTertiary} multiline style={[styles.input, styles.textarea]} />
+            <TextInput accessibilityLabel="Address" value={address} onChangeText={setAddress} placeholder="Enter complete address..." placeholderTextColor={Colors.textTertiary} multiline style={[styles.input, styles.textarea]} />
           </View>
 
           <View style={styles.fieldGroup}>
             <SectionLabel style={styles.fieldLabel}>Nearby Landmarks</SectionLabel>
-            <TextInput value={landmark} onChangeText={setLandmark} placeholder="e.g. Opposite Central Station" placeholderTextColor={Colors.textTertiary} style={styles.input} />
+            <TextInput accessibilityLabel="Landmark" value={landmark} onChangeText={setLandmark} placeholder="e.g. Opposite Central Station" placeholderTextColor={Colors.textTertiary} style={styles.input} />
           </View>
         </View>
 

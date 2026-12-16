@@ -84,7 +84,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>Full Name</Text>
             <View style={styles.fieldBox}>
-              <TextInput style={[styles.fieldInput, { flex: 1 }]} value={name} onChangeText={setName} />
+              <TextInput accessibilityLabel="Full name" style={[styles.fieldInput, { flex: 1 }]} value={name} onChangeText={setName} />
               <Icon name="person-outline" size={18} color={Colors.textTertiary} />
             </View>
           </View>
@@ -115,7 +115,7 @@ export default function OwnerEditProfileScreen({ navigation }: Props) {
           <View style={styles.fieldWrap}>
             <Text style={styles.fieldLabel}>City (Location)</Text>
             <View style={styles.fieldBox}>
-              <TextInput
+              <TextInput accessibilityLabel="City"
                 style={[styles.fieldInput, { flex: 1 }]}
                 value={city}
                 onChangeText={setCity}

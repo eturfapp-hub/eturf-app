@@ -356,7 +356,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
                 <View style={styles.slotBottom}>
                   <View style={styles.priceWrap}>
                     <Text style={styles.priceLabel}>৳</Text>
-                    <TextInput
+                    <TextInput accessibilityLabel="Slot price (৳)"
                       style={[styles.priceInput, !active && styles.priceInputDisabled]}
                       defaultValue={String(slot.price)}
                       onEndEditing={(e) => savePrice(slot, e.nativeEvent.text)}
@@ -423,7 +423,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
                 <Text style={styles.modalFieldLabel}>Start Time (24h)</Text>
                 <View style={styles.modalFieldBox}>
                   <Icon name="time-outline" size={16} color={Colors.textTertiary} />
-                  <TextInput
+                  <TextInput accessibilityLabel="Start time"
                     style={[styles.modalFieldInput, { flex: 1 }]}
                     value={newStart}
                     onChangeText={setNewStart}
@@ -439,7 +439,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
                 <Text style={styles.modalFieldLabel}>End Time (24h)</Text>
                 <View style={styles.modalFieldBox}>
                   <Icon name="time-outline" size={16} color={Colors.textTertiary} />
-                  <TextInput
+                  <TextInput accessibilityLabel="End time"
                     style={[styles.modalFieldInput, { flex: 1 }]}
                     value={newEnd}
                     onChangeText={setNewEnd}
@@ -454,7 +454,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
               <Text style={styles.modalFieldLabel}>Price per Hour (৳)</Text>
               <View style={styles.modalFieldBox}>
                 <Text style={styles.pricePrefixText}>৳</Text>
-                <TextInput
+                <TextInput accessibilityLabel="Price per hour (৳)"
                   style={[styles.modalFieldInput, { flex: 1 }]}
                   value={newPrice}
                   onChangeText={setNewPrice}
@@ -535,7 +535,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
                 <Text style={styles.modalFieldLabel}>Start Hour (0-23)</Text>
                 <View style={styles.modalFieldBox}>
                   <Icon name="time-outline" size={16} color={Colors.textTertiary} />
-                  <TextInput
+                  <TextInput accessibilityLabel="Start hour (0 to 23)"
                     style={[styles.modalFieldInput, { flex: 1 }]}
                     value={bulkStartHour}
                     onChangeText={setBulkStartHour}
@@ -553,7 +553,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
                 <Text style={styles.modalFieldLabel}>End Hour (1-24)</Text>
                 <View style={styles.modalFieldBox}>
                   <Icon name="time-outline" size={16} color={Colors.textTertiary} />
-                  <TextInput
+                  <TextInput accessibilityLabel="End hour (1 to 24)"
                     style={[styles.modalFieldInput, { flex: 1 }]}
                     value={bulkEndHour}
                     onChangeText={setBulkEndHour}
@@ -572,7 +572,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
                 <Text style={styles.modalFieldLabel}>☀️ Day Rate (৳/hr)</Text>
                 <View style={styles.modalFieldBox}>
                   <Text style={styles.pricePrefixText}>৳</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Day rate (৳ per hour)"
                     style={[styles.modalFieldInput, { flex: 1 }]}
                     value={bulkDayRate}
                     onChangeText={setBulkDayRate}
@@ -586,7 +586,7 @@ export default function SlotManagementScreen({ navigation, route }: Props) {
                 <Text style={styles.modalFieldLabel}>🌙 Night Rate (৳/hr)</Text>
                 <View style={styles.modalFieldBox}>
                   <Text style={styles.pricePrefixText}>৳</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Night rate (৳ per hour)"
                     style={[styles.modalFieldInput, { flex: 1 }]}
                     value={bulkNightRate}
                     onChangeText={setBulkNightRate}

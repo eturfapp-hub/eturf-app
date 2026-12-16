@@ -421,7 +421,7 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
 
             <Text style={styles.inputLabel}>Your Response</Text>
             <View style={styles.inputBox}>
-              <TextInput
+              <TextInput accessibilityLabel="Reply to the review"
                 style={styles.replyInput}
                 multiline
                 numberOfLines={4}
