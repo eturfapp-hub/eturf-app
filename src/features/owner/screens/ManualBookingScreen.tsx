@@ -65,9 +65,8 @@ export default function ManualBookingScreen({ navigation, route }: Props) {
           <Icon name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>MANUAL BOOKING</Text>
-        <TouchableOpacity hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Icon name="settings-outline" size={22} color={Colors.textPrimary} />
-        </TouchableOpacity>
+        {/* same width as the back button so the title stays centred */}
+        <View style={{ width: 24 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>

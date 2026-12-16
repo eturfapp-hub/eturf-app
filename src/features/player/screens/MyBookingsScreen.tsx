@@ -152,7 +152,6 @@ function BookingCard({ booking, onRate, onCancel, cancelling }: { booking: Booki
       <View style={styles.cardTop}>
         <Badge label={booking.status === 'confirmed' ? '● Confirmed' : booking.status === 'completed' ? 'Completed' : 'Cancelled'}
           variant={booking.status === 'confirmed' ? 'confirmed' : booking.status === 'completed' ? 'completed' : 'cancelled'} />
-        <TouchableOpacity hitSlop={hit}><Icon name="ellipsis-horizontal" size={20} color={Colors.textTertiary} /></TouchableOpacity>
       </View>
 
       <View style={styles.cardBody}>
@@ -197,7 +196,6 @@ function BookingCard({ booking, onRate, onCancel, cancelling }: { booking: Booki
   );
 }
 
-const hit = { top: 8, bottom: 8, left: 8, right: 8 };
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.pageBg },

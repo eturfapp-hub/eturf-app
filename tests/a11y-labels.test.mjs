@@ -7,13 +7,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../src', import.meta.url));
 
-// Buttons that have no onPress at all today (dead controls). Labelling them would announce an
-// action that does nothing, so they are listed here until the control is wired up or removed.
-const KNOWN_DEAD_CONTROLS = new Set([
-  'features/owner/screens/ManualBookingScreen.tsx', // settings icon, no handler
-  'features/player/screens/MyBookingsScreen.tsx',   // "..." icon, no handler
-]);
-
 function* tsxFiles(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -39,7 +32,6 @@ test('no icon-only button is missing an accessibilityLabel', () => {
   const offenders = [];
   for (const file of tsxFiles(root)) {
     const rel = relative(root, file).split(sep).join('/');
-    if (KNOWN_DEAD_CONTROLS.has(rel)) continue;
     for (const line of unlabelledIconOnlyButtons(readFileSync(file, 'utf8'))) offenders.push(`${rel}:${line}`);
   }
   assert.deepEqual(offenders, [], `Add accessibilityRole="button" and accessibilityLabel to:\n${offenders.join('\n')}`);
