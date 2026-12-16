@@ -200,9 +200,15 @@ export default function BookingConfirmScreen({ navigation, route }: Props) {
                 </View>
               </View>
               <View style={[styles.payRow, styles.totalRow]}>
-                <Text style={styles.payLabel}>Total paid</Text>
-                <Text style={styles.totalPrice}>BDT {Number(booking.totalAmount ?? 0).toLocaleString()}</Text>
+                <Text style={styles.payLabel}>{Number(booking.balanceDue ?? 0) > 0 ? 'Paid online' : 'Total paid'}</Text>
+                <Text style={styles.totalPrice}>BDT {Number(booking.depositAmount ?? booking.totalAmount ?? 0).toLocaleString()}</Text>
               </View>
+              {Number(booking.balanceDue ?? 0) > 0 ? (
+                <View style={styles.payRow}>
+                  <Text style={styles.payLabel}>Pay at the ground</Text>
+                  <Text style={styles.payRef}>BDT {Number(booking.balanceDue).toLocaleString()} cash</Text>
+                </View>
+              ) : null}
             </View>
             <Text style={styles.bookingId} numberOfLines={1}>BOOKING ID  ·  {booking.bookingId ?? booking._id ?? '—'}</Text>
           </View>

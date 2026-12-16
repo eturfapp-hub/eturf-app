@@ -45,6 +45,8 @@ export interface Venue {
   amenities:     AmenityType[];
   dayRate:       number;
   nightRate:     number;
+  /** 'full': the whole price is paid online. 'half': about half online and the rest in cash at the ground (D-22). */
+  paymentPolicy?: 'full' | 'half';
   avgRating:     number;
   avgAuthenticityRating: number;
   avgVisibilityRating:   number;
@@ -99,7 +101,8 @@ export interface Slot {
 }
 
 export type BookingStatus = 'pending_payment' | 'confirmed' | 'cancelled' | 'completed';
-export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
+/** 'submitted': the player sent a transaction ID and an admin has not yet checked it against the money received. */
+export type PaymentStatus = 'unpaid' | 'submitted' | 'paid' | 'refunded';
 export type PaymentMethod = 'bkash' | 'nagad' | 'card' | 'cash';
 
 export interface Booking {
@@ -125,6 +128,13 @@ export interface Booking {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   paymentRef?:   string;
+  /** How the venue takes payment, and the split it produced (D-22). Absent on older bookings: all of it was online. */
+  paymentPolicy?: 'full' | 'half';
+  depositAmount?: number;
+  balanceDue?:    number;
+  trxId?:        string;
+  /** Why an admin could not verify the last transaction ID. */
+  paymentNote?:  string;
   category?:     'walk-in' | 'maintenance';
   teamName?:     string;
   phone?:        string;

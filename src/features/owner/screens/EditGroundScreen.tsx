@@ -25,6 +25,7 @@ import { Icon, type IconName } from '../../../components/ui/Icon';
 import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
+import { useAuthStore } from '../../../store/authStore';
 import type { Venue, Pitch } from '../../../types/models';
 import { BD_DIVISIONS, BD_DIVISIONS_LIST } from '../../../utils/bdLocation';
 
@@ -137,6 +138,9 @@ export default function EditGroundScreen({ navigation, route }: Props) {
   // Rates
   const [dayRate, setDayRate] = useState('');
   const [nightRate, setNightRate] = useState('');
+  // How players pay (D-22). Only the owner sets it: the server refuses it from staff, so staff neither see nor send it.
+  const isOwner = useAuthStore((s) => s.role) === 'owner';
+  const [paymentPolicy, setPaymentPolicy] = useState<'full' | 'half'>('full');
 
   // Auto slot generation
   const [autoGenerateSlots, setAutoGenerateSlots] = useState(true);
@@ -197,6 +201,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
       // Rates
       setDayRate(String(v.dayRate || '0'));
       setNightRate(String(v.nightRate || '0'));
+      setPaymentPolicy(v.paymentPolicy === 'half' ? 'half' : 'full');
 
       // Slot generation
       setAutoGenerateSlots(v.autoGenerateSlots ?? true);
@@ -430,6 +435,7 @@ export default function EditGroundScreen({ navigation, route }: Props) {
         },
         dayRate: parseInt(dayRate || '0', 10),
         nightRate: parseInt(nightRate || '0', 10),
+        ...(isOwner ? { paymentPolicy } : {}),
         autoGenerateSlots,
         slotStartTime,
         slotEndTime,
@@ -733,6 +739,38 @@ export default function EditGroundScreen({ navigation, route }: Props) {
                 </View>
               </View>
             </View>
+
+            {/* ── How players pay ─────────────────────────────────────────── */}
+            {isOwner ? (
+              <>
+                <Text style={styles.sectionTitle}>How Players Pay</Text>
+                <View style={styles.card}>
+                  {([
+                    { id: 'full' as const, title: 'Full payment online', sub: 'Players pay the whole price by bKash or Nagad when they book.' },
+                    { id: 'half' as const, title: 'Half online, half at the ground', sub: 'Players pay about half online to hold the slot and the rest in cash at your ground. eTurf\'s service fee is always taken from the online part.' },
+                  ]).map((o) => {
+                    const sel = paymentPolicy === o.id;
+                    return (
+                      <TouchableOpacity
+                        key={o.id}
+                        style={[styles.policyOption, sel && styles.policyOptionSel]}
+                        onPress={() => setPaymentPolicy(o.id)}
+                        activeOpacity={0.85}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: sel }}
+                        accessibilityLabel={o.title}
+                      >
+                        <Icon name={sel ? 'radio-button-on' : 'radio-button-off'} size={22} color={sel ? Colors.primary : Colors.textTertiary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.policyTitle}>{o.title}</Text>
+                          <Text style={styles.policySub}>{o.sub}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
 
             {/* ── Operating Hours & Auto-Slot Generation ────────────────────── */}
             <Text style={styles.sectionTitle}>Operating Hours & Slots</Text>
@@ -1479,6 +1517,10 @@ const styles = StyleSheet.create({
     marginRight: Spacing[2],
   },
 
+  policyOption: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing[3], padding: Spacing[3], borderRadius: BorderRadius.lg, borderWidth: 1, borderColor: Colors.borderLight, marginBottom: Spacing[2], minHeight: 56 },
+  policyOptionSel: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
+  policyTitle: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
+  policySub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary, marginTop: 2, lineHeight: 19 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',

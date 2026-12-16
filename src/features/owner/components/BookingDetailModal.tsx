@@ -280,6 +280,15 @@ export function BookingDetailModal({
               </Text>
             </View>
 
+            {!isMaintenance && Number(booking.balanceDue ?? 0) > 0 ? (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Collect in cash</Text>
+                <Text style={[styles.infoValue, { color: Colors.primary, fontFamily: Typography.Fonts.displayBold }]}>
+                  ৳{Number(booking.balanceDue).toLocaleString()} at the ground
+                </Text>
+              </View>
+            ) : null}
+
             {phone ? (
               <View style={styles.infoRow}>
                 <Text style={styles.infoLabel}>Customer Phone</Text>

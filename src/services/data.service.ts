@@ -157,7 +157,7 @@ const ApiDataService = {
     api.get('/bookings', { params: { status } }).then((r) => r.data.bookings.map(mapBackendBooking)),
   getUpcomingBookings: () => DataService.getBookings('upcoming'),
   getPastBookings: () => DataService.getBookings('past'),
-  createBooking: (slotId: string, paymentMethod: string, couponCode?: string, usePoints?: boolean) =>
+  createBooking: (slotId: string, paymentMethod: 'bkash' | 'nagad', couponCode?: string, usePoints?: boolean) =>
     api.post('/bookings', { slotId, paymentMethod, couponCode, ...(usePoints ? { usePoints: true } : {}) }).then((r) => mapBackendBooking(r.data.booking)),
   /** What the player's points would save on a booking of this price (after any coupon). */
   getPointsRedemption: (price: number) =>
@@ -166,11 +166,17 @@ const ApiDataService = {
   getAds: (position = 'home_hero') => api.get('/ads', { params: { position } }).then((r) => r.data.ads as unknown[]),
   /** Marks that the players have arrived (owners and assigned staff). */
   checkInBooking: (bookingId: string) => api.post(`/owner/bookings/${bookingId}/check-in`).then((r) => mapBackendBooking(r.data.booking)),
-  payBooking: (bookingId: string, paymentRef?: string) =>
-    api.post(`/bookings/${bookingId}/pay`, { paymentRef }).then((r) => ({
-      booking: mapBackendBooking(r.data.booking),
-      receiptEmailSent: r.data.receiptEmailSent === true,
-    })),
+  /** One booking of the signed-in player. */
+  getBooking: (bookingId: string) => api.get(`/bookings/${bookingId}`).then((r) => mapBackendBooking(r.data.booking)),
+  /** Where to send the online payment: only methods with a number set up are listed (an empty list means online booking is off). */
+  getPaymentInstructions: () =>
+    api.get('/bookings/payment-instructions').then((r) => r.data as import('../utils/payment').PaymentInstructions),
+  /**
+   * Sends the bKash / Nagad transaction ID. This does NOT confirm the booking: an admin checks the ID against the money
+   * received first, so the booking comes back with paymentStatus 'submitted'.
+   */
+  payBooking: (bookingId: string, trxId: string) =>
+    api.post(`/bookings/${bookingId}/pay`, { trxId }).then((r) => mapBackendBooking(r.data.booking)),
   cancelBooking: (bookingId: string, reason?: string) =>
     api.put(`/bookings/${bookingId}/cancel`, { reason }).then((r) => mapBackendBooking(r.data.booking)),
   validateCoupon: (slotId: string, code: string) =>

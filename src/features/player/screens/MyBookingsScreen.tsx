@@ -15,6 +15,7 @@ import { DataService } from '../../../services/data.service';
 import type { Booking } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
 import { printBookingInvoice, shareBookingInvoice } from '../../../utils/bookingInvoice';
+import { bookingBadge, cashNote, paymentPhase } from '../../../utils/payment';
 
 const TABS = ['Upcoming', 'Past'] as const;
 
@@ -127,6 +128,7 @@ export default function MyBookingsScreen() {
                 cancelling={cancellingId === b.bookingId}
                 onRate={() => navigation.navigate('RateMatch', { bookingId: b.bookingId })}
                 onCancel={() => confirmCancel(b)}
+                onPay={() => (navigation as any).navigate('BookingPayment', { bookingId: b.bookingId })}
               />
             ))}
             {list.length === 0 && (
@@ -142,16 +144,19 @@ export default function MyBookingsScreen() {
   );
 }
 
-function BookingCard({ booking, onRate, onCancel, cancelling }: { booking: Booking; onRate: () => void; onCancel: () => void; cancelling: boolean }) {
+function BookingCard({ booking, onRate, onCancel, onPay, cancelling }: { booking: Booking; onRate: () => void; onCancel: () => void; onPay: () => void; cancelling: boolean }) {
   const isCancellable = booking.status === 'confirmed';
   const isPast = booking.status === 'completed';
-  const hasInvoice = booking.paymentStatus !== 'unpaid';
+  // Only a payment we have actually received gets an invoice: not one still waiting to be checked.
+  const hasInvoice = booking.paymentStatus === 'paid' || booking.paymentStatus === 'refunded';
+  const badge = bookingBadge(booking);
+  const phase = paymentPhase(booking);
+  const cash = booking.status === 'confirmed' ? cashNote(booking) : '';
 
   return (
     <View style={styles.card}>
       <View style={styles.cardTop}>
-        <Badge label={booking.status === 'confirmed' ? '● Confirmed' : booking.status === 'completed' ? 'Completed' : 'Cancelled'}
-          variant={booking.status === 'confirmed' ? 'confirmed' : booking.status === 'completed' ? 'completed' : 'cancelled'} />
+        <Badge label={badge.label} variant={badge.variant} />
       </View>
 
       <View style={styles.cardBody}>
@@ -169,12 +174,18 @@ function BookingCard({ booking, onRate, onCancel, cancelling }: { booking: Booki
         </View>
       </View>
 
+      {cash ? <Text style={styles.cashNote}>{cash}</Text> : null}
       <View style={styles.divider} />
       <View style={styles.cardFoot}>
         <Text style={styles.bookingId}>ID: #{booking.bookingRef ?? booking.bookingId}</Text>
         {isCancellable && (
           <TouchableOpacity onPress={onCancel} disabled={cancelling}>
             <Text style={styles.cancel}>{cancelling ? 'Cancelling…' : 'Cancel Booking'}</Text>
+          </TouchableOpacity>
+        )}
+        {(phase === 'pay' || phase === 'retry' || phase === 'review') && (
+          <TouchableOpacity onPress={onPay} accessibilityRole="button" accessibilityLabel={phase === 'review' ? 'View payment status' : 'Pay for this booking'}>
+            <Text style={styles.rate}>{phase === 'review' ? 'View payment' : phase === 'retry' ? 'Send payment again' : 'Pay now'}</Text>
           </TouchableOpacity>
         )}
         {isPast && !booking.hasReview && <TouchableOpacity onPress={onRate}><Text style={styles.rate}>Rate Your Match</Text></TouchableOpacity>}
@@ -219,6 +230,7 @@ const styles = StyleSheet.create({
   cardFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   bookingId: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textTertiary },
   cancel: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.error },
+  cashNote: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.primary, marginTop: Spacing[3] },
   rate: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
 
   invoiceRow: { flexDirection: 'row', gap: Spacing[3], marginTop: Spacing[3] },

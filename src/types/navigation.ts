@@ -41,6 +41,7 @@ export type PlayerHomeStackParamList = {
   Notifications:  undefined;
   GroundDetails:  { venueId: string };
   BookingCheckout:BookingCheckoutParams;
+  BookingPayment: { bookingId: string };
   BookingConfirm: { bookingId: string; receiptEmailSent?: boolean };
   RateMatch:      { bookingId: string };
 };
@@ -49,12 +50,14 @@ export type PlayerNearMeStackParamList = {
   NearMe:         undefined;
   GroundDetails:  { venueId: string };
   BookingCheckout:BookingCheckoutParams;
+  BookingPayment: { bookingId: string };
   BookingConfirm: { bookingId: string; receiptEmailSent?: boolean };
   RateMatch:      { bookingId: string };
 };
 
 export type PlayerBookingsStackParamList = {
   MyBookings:   undefined;
+  BookingPayment: { bookingId: string };
   RateMatch:    { bookingId: string };
 };
 

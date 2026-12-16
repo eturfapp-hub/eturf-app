@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import type { Booking } from '../types/models';
+import { cashAtVenue, onlineAmount } from './payment';
 
 /** Venue, pitch and payment-reference text is user-controlled, so it must never be written into the HTML as markup. */
 export function escapeHtml(value: unknown): string {
@@ -35,6 +36,7 @@ const STATUS_BADGES: Record<string, { label: string; bg: string; fg: string }> =
   paid:     { label: 'PAID',     bg: '#dcfce7', fg: '#16a34a' },
   refunded: { label: 'REFUNDED', bg: '#ffedd5', fg: '#ea580c' },
   unpaid:   { label: 'UNPAID',   bg: '#fee2e2', fg: '#dc2626' },
+  submitted: { label: 'UNDER REVIEW', bg: '#fef9c3', fg: '#a16207' },
 };
 
 export function buildInvoiceHtml(booking: Booking): string {
@@ -42,6 +44,9 @@ export function buildInvoiceHtml(booking: Booking): string {
   const method = METHOD_LABELS[booking.paymentMethod] ?? booking.paymentMethod;
   // Staff without view_financials receive no fee split from the server: show the total only, never an invented 0 fee.
   const hasFeeSplit = typeof booking.platformFee === 'number';
+  // A venue that takes part of the payment in cash: the invoice shows what was paid online and what is left for the ground.
+  const cash = cashAtVenue(booking);
+  const online = onlineAmount(booking);
   const pitchAmount = Math.max(0, (booking.totalAmount ?? 0) - (booking.platformFee ?? 0));
   const issued = new Date(booking.createdAt);
   const issuedText = isNaN(issued.getTime())
@@ -79,9 +84,11 @@ export function buildInvoiceHtml(booking: Booking): string {
               ${hasFeeSplit ? `<tr><td style="padding: 10px 16px; color: #666;">Pitch rental</td><td style="padding: 10px 16px; text-align: right;">BDT ${pitchAmount.toLocaleString()}</td></tr>
               <tr><td style="padding: 0 16px 10px; color: #666;">Platform fee</td><td style="padding: 0 16px 10px; text-align: right;">BDT ${Number(booking.platformFee ?? 0).toLocaleString()}</td></tr>` : ''}
               <tr>
-                <td style="padding: 12px 16px; font-weight: bold; border-top: 1px solid #e5e5e5;">Total Paid</td>
+                <td style="padding: 12px 16px; font-weight: bold; border-top: 1px solid #e5e5e5;">${cash > 0 ? 'Booking Total' : 'Total Paid'}</td>
                 <td style="padding: 12px 16px; text-align: right; font-weight: bold; color: #16a34a; font-size: 18px; border-top: 1px solid #e5e5e5;">BDT ${Number(booking.totalAmount ?? 0).toLocaleString()}</td>
               </tr>
+              ${cash > 0 ? `<tr><td style="padding: 10px 16px; color: #666;">Paid online</td><td style="padding: 10px 16px; text-align: right;">BDT ${online.toLocaleString()}</td></tr>
+              <tr><td style="padding: 0 16px 12px; color: #666;">Pay in cash at the ground</td><td style="padding: 0 16px 12px; text-align: right; font-weight: bold;">BDT ${cash.toLocaleString()}</td></tr>` : ''}
             </table>
 
             <p style="margin: 20px 0 0; text-align: center; color: #999; font-size: 12px;">Thank you for booking with Eturf!</p>

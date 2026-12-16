@@ -13,6 +13,7 @@ import { ErrorState } from '../../../components/shared/ErrorState';
 import { errorMessage } from '../../../utils/errors';
 import { canOfferPoints, checkoutTotal, priceAfterCoupon, type PointsPreview } from '../../../utils/checkout';
 import { SectionLabel } from '../../../components/ui/SectionLabel';
+import { estimateSplit, type PaymentInstructions } from '../../../utils/payment';
 import { DataService } from '../../../services/data.service';
 import type { Pitch, Venue, Slot as SlotModel } from '../../../types/models';
 import { useAuthStore } from '../../../store/authStore';
@@ -20,10 +21,10 @@ import { usePromoStore } from '../../../store/promoStore';
 
 type Props = PlayerHomeScreenProps<'BookingCheckout'>;
 
+// Players pay online by bKash or Nagad and then send the transaction ID. Cash is only for walk-ins the owner enters; card waits for a payment gateway.
 const METHODS = [
-  { id: 'bkash', label: 'bKash', initial: 'b', color: '#E2136E' },
-  { id: 'nagad', label: 'Nagad', initial: 'N', color: '#EE7623' },
-  { id: 'card',  label: 'Card',  icon: 'card-outline' as const },
+  { id: 'bkash' as const, label: 'bKash', initial: 'b', color: '#E2136E' },
+  { id: 'nagad' as const, label: 'Nagad', initial: 'N', color: '#EE7623' },
 ];
 
 type CouponResult = { code: string; title: string; discountAmount: number; finalAmount: number };
@@ -70,7 +71,22 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
     loadDetails();
   }, []);
 
-  const [method, setMethod] = useState('bkash');
+  const [method, setMethod] = useState<'bkash' | 'nagad'>('bkash');
+  // Which methods an admin has set a receiving number for; null until loaded. None means online booking is off.
+  const [payInfo, setPayInfo] = useState<PaymentInstructions | null>(null);
+  const [payInfoError, setPayInfoError] = useState(false);
+  const loadPayInfo = () => {
+    setPayInfoError(false);
+    DataService.getPaymentInstructions()
+      .then((info: PaymentInstructions) => {
+        setPayInfo(info);
+        setMethod((cur) => (info.methods.some((m) => m.method === cur) ? cur : info.methods[0]?.method ?? cur));
+      })
+      .catch(() => setPayInfoError(true));
+  };
+  useEffect(() => { if (isLoggedIn) loadPayInfo(); }, [isLoggedIn]);
+  const offered = METHODS.filter((m) => payInfo?.methods.some((o) => o.method === m.id));
+  const onlineOff = payInfo !== null && offered.length === 0;
   const activePromoCode = usePromoStore((s) => s.activeCode);
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<CouponResult | null>(null);
@@ -102,6 +118,7 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const pointsOffer = canOfferPoints(pointsPreview) ? pointsPreview : null;
   const pointsDiscount = usePoints && pointsOffer ? pointsOffer.discount : 0;
   const total = checkoutTotal({ fee, couponDiscount: discount, pointsDiscount });
+  const split = estimateSplit(total, venue?.paymentPolicy);
 
   // Ask the server what points would save on the price after the coupon; it is the same calculation the booking uses.
   useEffect(() => {
@@ -131,13 +148,9 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
   const onConfirmAndPay = () => {
     if (!slot) return;
     setSubmitting(true);
+    // Reserving the slot comes first; the payment screen then shows exactly what to send and where.
     DataService.createBooking(slot.slotId, method, coupon?.code, usePoints && !!pointsOffer)
-      .then((booking: { bookingId: string }) => DataService.payBooking(booking.bookingId, `DUMMY-${Date.now()}`))
-      .then((result: { booking: { bookingId: string }; receiptEmailSent: boolean }) =>
-        navigation.navigate('BookingConfirm', {
-          bookingId: result.booking.bookingId,
-          receiptEmailSent: result.receiptEmailSent,
-        }))
+      .then((booking: { bookingId: string }) => navigation.navigate('BookingPayment', { bookingId: booking.bookingId }))
       .catch((e) => Alert.alert('Booking failed', errorMessage(e, 'Please try again.')))
       .finally(() => setSubmitting(false));
   };
@@ -237,19 +250,23 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
           <Icon name="card-outline" size={20} color={Colors.textPrimary} />
           <Text style={styles.sectionTitle}>Payment Method</Text>
         </View>
+        {onlineOff ? (
+          <Text style={styles.payNotice}>Online booking is not available right now. Please try again later.</Text>
+        ) : null}
+        {payInfoError ? (
+          <TouchableOpacity onPress={loadPayInfo} accessibilityRole="button" accessibilityLabel="Retry loading payment methods">
+            <Text style={styles.payNotice}>Could not load the payment methods. Tap to retry.</Text>
+          </TouchableOpacity>
+        ) : null}
         <View style={{ gap: Spacing[3] }}>
-          {METHODS.map((m) => {
+          {offered.map((m) => {
             const sel = method === m.id;
             return (
               <TouchableOpacity key={m.id} activeOpacity={0.85} onPress={() => setMethod(m.id)} style={[styles.method, sel && styles.methodSel]}>
                 {sel && <View style={styles.methodCheck}><Icon name="checkmark-circle" size={22} color={Colors.success} /></View>}
-                {m.icon ? (
-                  <View style={styles.methodIconNeutral}><Icon name={m.icon} size={22} color={Colors.textPrimary} /></View>
-                ) : (
-                  <View style={[styles.methodCircle, { backgroundColor: m.color }]}>
-                    <Text style={styles.methodInitial}>{m.initial}</Text>
-                  </View>
-                )}
+                <View style={[styles.methodCircle, { backgroundColor: m.color }]}>
+                  <Text style={styles.methodInitial}>{m.initial}</Text>
+                </View>
                 <Text style={styles.methodLabel}>{m.label}</Text>
               </TouchableOpacity>
             );
@@ -342,15 +359,23 @@ export default function BookingCheckoutScreen({ navigation, route }: Props) {
             <SectionLabel>Total</SectionLabel>
             <Text style={styles.totalValue}>BDT {total.toLocaleString()}</Text>
           </View>
+          {split.cash > 0 ? (
+            <>
+              <View style={styles.divider} />
+              <Row label="Pay online now (about)" value={`BDT ${split.online.toLocaleString()}`} />
+              <Row label="Pay in cash at the ground" value={`BDT ${split.cash.toLocaleString()}`} />
+              <Text style={styles.splitNote}>This ground takes part of the payment online. The exact amount is shown on the next step.</Text>
+            </>
+          ) : null}
         </View>
       </ScrollView>
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing[3] }]}>
         <Button
-          label={`Confirm & Pay BDT ${total.toLocaleString()}`}
+          label={split.cash > 0 ? `Reserve & Pay about BDT ${split.online.toLocaleString()} Now` : `Reserve & Pay BDT ${total.toLocaleString()}`}
           size="lg"
           loading={submitting}
-          disabled={!slot}
+          disabled={!slot || payInfo === null || onlineOff}
           onPress={onConfirmAndPay}
         />
       </View>
@@ -407,6 +432,8 @@ const styles = StyleSheet.create({
   viewCouponsText: { fontFamily: Typography.Fonts.bodySemiBold, fontSize: Typography.fontSize.sm, color: Colors.primary },
   couponApplied: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], backgroundColor: Colors.successLight, borderRadius: BorderRadius.xl, borderWidth: 1.5, borderColor: Colors.success, padding: Spacing[4], marginBottom: Spacing[4] },
   couponAppliedIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.card, alignItems: 'center', justifyContent: 'center' },
+  payNotice: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.sm, color: Colors.error, marginBottom: Spacing[3] },
+  splitNote: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.xs, color: Colors.textTertiary, marginTop: Spacing[2] },
   pointsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[3], minHeight: 56, marginTop: Spacing[3], padding: Spacing[3], borderRadius: BorderRadius.lg, backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.borderLight },
   pointsTitle: { fontFamily: Typography.Fonts.bodyBold, fontSize: Typography.fontSize.base, color: Colors.textPrimary },
   pointsSub: { fontFamily: Typography.Fonts.bodyRegular, fontSize: Typography.fontSize.sm, color: Colors.textSecondary },

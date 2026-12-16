@@ -257,13 +257,13 @@ export const MockDataService = {
   getPointsRedemption: (price: number) => delay({ enabled: false, availablePoints: 0, takaPerPoint: 1, pointsUsed: 0, discount: 0, payable: price }),
   getAds: (_position?: string) => delay([] as unknown[]),
   checkInBooking: (_bookingId: string) => delay(undefined as unknown),
-  createBooking: (slotId: string, paymentMethod: string, _couponCode?: string, _usePoints?: boolean) =>
-    delay({ ...bookings[0], slotId, paymentMethod, status: 'pending_payment' as const }),
-  payBooking: (bookingId: string, _paymentRef?: string) =>
-    delay({
-      booking: { ...(bookings.find((b) => b.bookingId === bookingId) ?? bookings[0]), status: 'confirmed' as const },
-      receiptEmailSent: false,
-    }),
+  createBooking: (slotId: string, paymentMethod: 'bkash' | 'nagad', _couponCode?: string, _usePoints?: boolean) =>
+    delay({ ...bookings[0], slotId, paymentMethod, status: 'pending_payment' as const, paymentStatus: 'unpaid' as const }),
+  getBooking: (bookingId: string) => delay(bookings.find((b) => b.bookingId === bookingId) ?? bookings[0]),
+  getPaymentInstructions: () =>
+    delay({ methods: [{ method: 'bkash' as const, label: 'bKash', number: '01700000000' }, { method: 'nagad' as const, label: 'Nagad', number: '01800000000' }], instructions: '', reviewHours: 24 }),
+  payBooking: (bookingId: string, trxId: string) =>
+    delay({ ...(bookings.find((b) => b.bookingId === bookingId) ?? bookings[0]), status: 'pending_payment' as const, paymentStatus: 'submitted' as const, trxId }),
   cancelBooking: (bookingId: string, _reason?: string) =>
     delay({ ...(bookings.find((b) => b.bookingId === bookingId) ?? bookings[0]), status: 'cancelled' as const }),
 

@@ -72,6 +72,17 @@ Verify after deploying: `curl -i https://eturf.app/.well-known/assetlinks.json` 
 
 The app is restricted to a **Sylhet pilot** by default (decision D-01). Set `EXPO_PUBLIC_LAUNCH_CITY` in the EAS environment to another city, or to an empty string to show all of Bangladesh. The venue list, the location label and the search sheet all read this one value (`src/config.ts`).
 
+## 4b. Online payments (set these before launch)
+
+There is no payment gateway yet. Players pay by bKash or Nagad and send the transaction ID; an admin confirms it. **Nobody can book until an admin sets where to send the money:**
+
+```
+PUT /api/v1/admin/platform-config/payment-settings
+{ "bkashNumber": "01XXXXXXXXX", "nagadNumber": "", "instructions": "Use Send Money.", "reviewHours": 24 }
+```
+
+A method with an empty number is hidden in the app; with both empty the checkout says online booking is not available. Check the admin queue (`GET /admin/payment-reviews`) at least once a day, because an unchecked payment is released after `reviewHours`. Owners choose full or half payment in Edit Ground. Full rules: the backend's `docs/payments.md`.
+
 ## 5. Crash and error reporting
 
 The app records errors through `src/utils/monitoring.ts`: an error boundary around the whole app (a render crash shows a "Try again" screen instead of a blank one), the React Native global handler for uncaught errors, and every API response with status 500 or above. No monitoring service is chosen yet, so reports stay on the device in a small in-memory list and are not sent anywhere.

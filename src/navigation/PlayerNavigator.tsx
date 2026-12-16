@@ -20,6 +20,7 @@ import NotificationsScreen   from '../features/player/screens/NotificationsScree
 import GroundDetailsScreen   from '../features/player/screens/GroundDetailsScreen';
 import BookingCheckoutScreen from '../features/player/screens/BookingCheckoutScreen';
 import BookingConfirmScreen  from '../features/player/screens/BookingConfirmScreen';
+import BookingPaymentScreen  from '../features/player/screens/BookingPaymentScreen';
 import RateMatchScreen       from '../features/player/screens/RateMatchScreen';
 import MyBookingsScreen      from '../features/player/screens/MyBookingsScreen';
 import FriendsScreen         from '../features/player/screens/FriendsScreen';
@@ -53,6 +54,7 @@ function HomeStackNavigator() {
       <HomeStack.Screen name="Notifications"   component={NotificationsScreen} />
       <HomeStack.Screen name="GroundDetails"   component={GroundDetailsScreen} />
       <HomeStack.Screen name="BookingCheckout" component={BookingCheckoutScreen} />
+      <HomeStack.Screen name="BookingPayment"  component={BookingPaymentScreen} />
       <HomeStack.Screen name="BookingConfirm"  component={BookingConfirmScreen} />
       <HomeStack.Screen name="RateMatch"       component={RateMatchScreen} />
     </HomeStack.Navigator>
@@ -65,6 +67,7 @@ function NearMeStackNavigator() {
       <NearMeStack.Screen name="NearMe"          component={NearMeScreen} />
       <NearMeStack.Screen name="GroundDetails"   component={GroundDetailsScreen} />
       <NearMeStack.Screen name="BookingCheckout" component={BookingCheckoutScreen} />
+      <NearMeStack.Screen name="BookingPayment"  component={BookingPaymentScreen} />
       <NearMeStack.Screen name="BookingConfirm"  component={BookingConfirmScreen} />
       <NearMeStack.Screen name="RateMatch"       component={RateMatchScreen} />
     </NearMeStack.Navigator>
@@ -75,6 +78,7 @@ function BookingsStackNavigator() {
   return (
     <BookingsStack.Navigator screenOptions={noHeader}>
       <BookingsStack.Screen name="MyBookings" component={MyBookingsScreen} />
+      <BookingsStack.Screen name="BookingPayment" component={BookingPaymentScreen} />
       <BookingsStack.Screen name="RateMatch"  component={RateMatchScreen} />
     </BookingsStack.Navigator>
   );
