@@ -28,6 +28,7 @@ import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { AuthGateModal } from '../../../components/shared/AuthGateModal';
 import { DataService } from '../../../services/data.service';
 import { ErrorState } from '../../../components/shared/ErrorState';
+import { ReviewPhotos } from '../../../components/shared/ReviewPhotos';
 import { errorMessage } from '../../../utils/errors';
 import { joinVenueRoom, leaveVenueRoom, onSlotUpdate } from '../../../services/socket';
 import { useAuthStore } from '../../../store/authStore';
@@ -641,6 +642,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                   <RatingStars value={r.overallRating} size={12} />
                 </View>
                 <Text style={styles.reviewComment}>{r.comment}</Text>
+                <ReviewPhotos photos={r.highlightPhotos} />
               </View>
             ))
           )}

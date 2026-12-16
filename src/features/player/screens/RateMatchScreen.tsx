@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert, Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../../theme/colors';
 import { Typography } from '../../../theme/typography';
@@ -11,6 +12,7 @@ import { SectionLabel } from '../../../components/ui/SectionLabel';
 import { MAX_REVIEW_PHOTOS } from '../../../constants';
 import { DataService } from '../../../services/data.service';
 import { errorMessage } from '../../../utils/errors';
+import type { PickedPhoto } from '../../../utils/photoUpload';
 import type { PlayerBookingsScreenProps } from '../../../types/navigation';
 import type { Booking } from '../../../types/models';
 
@@ -49,12 +51,37 @@ export default function RateMatchScreen({ navigation, route }: Props) {
   );
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
 
   useEffect(() => {
     DataService.getBookings()
       .then((list: Booking[]) => setBooking(list.find((b) => b.bookingId === route.params.bookingId) ?? null))
       .catch((e) => Alert.alert('Could not load this booking', errorMessage(e, 'Please go back and try again.')));
   }, [route.params.bookingId]);
+
+  const addPhotos = async () => {
+    const room = MAX_REVIEW_PHOTOS - photos.length;
+    if (room <= 0) return;
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission needed', 'Allow photo access in Settings to add photos to your review.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: room,
+        quality: 0.7,
+      });
+      if (!result.canceled) {
+        const picked = result.assets.map((a) => ({ uri: a.uri, mimeType: a.mimeType }));
+        setPhotos((cur) => [...cur, ...picked].slice(0, MAX_REVIEW_PHOTOS));
+      }
+    } catch (e) {
+      Alert.alert('Could not open photos', errorMessage(e, 'Please try again.'));
+    }
+  };
 
   const submit = () => {
     if (Object.values(ratings).some((v) => v === 0)) {
@@ -70,9 +97,9 @@ export default function RateMatchScreen({ navigation, route }: Props) {
       facilityRating: ratings.facilityRating,
       serviceRating: ratings.serviceRating,
       comment,
-    })
+    }, photos)
       .then(() => navigation.goBack())
-      .catch(() => Alert.alert('Could not submit review', 'Please try again.'))
+      .catch((e) => Alert.alert('Could not submit review', errorMessage(e, 'Please try again.')))
       .finally(() => setSubmitting(false));
   };
 
@@ -120,18 +147,40 @@ export default function RateMatchScreen({ navigation, route }: Props) {
           placeholder="How was the match? Tell other players..."
           placeholderTextColor={Colors.textTertiary}
           multiline
+          maxLength={1000}
           style={styles.comment}
         />
 
         {/* Photos */}
         <SectionLabel style={styles.section}>Match Highlights (optional)</SectionLabel>
         <View style={styles.photoRow}>
-          {Array.from({ length: MAX_REVIEW_PHOTOS }).map((_, i) => (
-            <TouchableOpacity key={i} style={styles.photoTile} activeOpacity={0.7}>
-              <Icon name="camera-outline" size={22} color={Colors.textTertiary} />
-              <Text style={styles.photoHint}>Add</Text>
-            </TouchableOpacity>
-          ))}
+          {Array.from({ length: MAX_REVIEW_PHOTOS }).map((_, i) =>
+            photos[i] ? (
+              <View key={photos[i].uri} style={styles.photoTile}>
+                <Image source={{ uri: photos[i].uri }} style={styles.photoImg} accessibilityLabel={`Photo ${i + 1} of your review`} />
+                <TouchableOpacity
+                  style={styles.photoRemove}
+                  onPress={() => setPhotos((cur) => cur.filter((_p, j) => j !== i))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove photo ${i + 1}`}
+                >
+                  <Icon name="close" size={14} color={Colors.white} />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                key={`empty-${i}`}
+                style={styles.photoTile}
+                activeOpacity={0.7}
+                onPress={addPhotos}
+                accessibilityRole="button"
+                accessibilityLabel="Add a photo to your review"
+              >
+                <Icon name="camera-outline" size={22} color={Colors.textTertiary} />
+                <Text style={styles.photoHint}>Add</Text>
+              </TouchableOpacity>
+            ),
+          )}
         </View>
       </ScrollView>
 
@@ -164,6 +213,8 @@ const styles = StyleSheet.create({
 
   photoRow: { flexDirection: 'row', gap: Spacing[3] },
   photoTile: { flex: 1, aspectRatio: 1, borderRadius: BorderRadius.xl, backgroundColor: Colors.card, borderWidth: 1.5, borderColor: Colors.border, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  photoImg: { width: '100%', height: '100%', borderRadius: BorderRadius.xl },
+  photoRemove: { position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.65)' },
   photoHint: { fontFamily: Typography.Fonts.bodyMedium, fontSize: Typography.fontSize.xs, color: Colors.textTertiary },
 
   bottomBar: { backgroundColor: Colors.card, paddingHorizontal: Spacing[5], paddingTop: Spacing[3], shadowColor: Colors.textPrimary, shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.05, shadowRadius: 16, elevation: 8 },

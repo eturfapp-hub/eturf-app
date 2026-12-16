@@ -21,6 +21,7 @@ import { ScreenHeader } from '../../../components/ui/ScreenHeader';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { DataService } from '../../../services/data.service';
 import { ErrorState } from '../../../components/shared/ErrorState';
+import { ReviewPhotos } from '../../../components/shared/ReviewPhotos';
 import { errorMessage } from '../../../utils/errors';
 import type { Review, Venue } from '../../../types/models';
 
@@ -332,6 +333,7 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
                 ) : (
                   <Text style={styles.noCommentText}>No written review left.</Text>
                 )}
+                <ReviewPhotos photos={item.highlightPhotos} />
 
                 {/* Sub-ratings breakdown */}
                 {(item.authenticityRating || item.visibilityRating || item.hygieneRating) ? (

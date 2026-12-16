@@ -15,6 +15,8 @@ export function routePattern(url: string | undefined): string {
 
 /** Requests that take longer than this fail instead of hanging the UI forever. */
 export const REQUEST_TIMEOUT_MS = 20_000;
+/** Photo uploads send megabytes over a mobile connection, so they get longer than an ordinary request. */
+export const UPLOAD_TIMEOUT_MS = 60_000;
 
 /**
  * Error thrown for every failed API call. Unlike a bare `Error(message)` it keeps the HTTP

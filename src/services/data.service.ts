@@ -1,4 +1,5 @@
-import api from './api';
+import api, { UPLOAD_TIMEOUT_MS } from './api';
+import { photoPart, type PickedPhoto } from '../utils/photoUpload';
 import { MOCK_MODE, LAUNCH_CITY } from '../config';
 import { MockDataService } from './mock.service';
 import type {
@@ -205,7 +206,14 @@ const ApiDataService = {
     facilityRating: number;
     serviceRating: number;
     comment: string;
-  }) => api.post('/reviews', data).then((r) => r.data.review),
+  }, photos: PickedPhoto[] = []) => {
+    if (!photos.length) return api.post('/reviews', data).then((r) => r.data.review);
+    // With photos the review goes as multipart/form-data (every field as text; the server turns the ratings back into numbers).
+    const form = new FormData();
+    for (const [key, value] of Object.entries(data)) form.append(key, String(value));
+    photos.forEach((p, i) => form.append('photos', photoPart(p, i, 'review') as any));
+    return api.post('/reviews', form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data.review);
+  },
 
   // ─── Owner — Dashboard ────────────────────────────────────────────────────────
   getOwnerNotifications: () => api.get('/owner/notifications').then((r) => r.data.notifications.map(mapBackendNotification)),
