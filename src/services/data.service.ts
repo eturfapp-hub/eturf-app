@@ -214,6 +214,9 @@ const ApiDataService = {
     photos.forEach((p, i) => form.append('photos', photoPart(p, i, 'review') as any));
     return api.post('/reviews', form, { timeout: UPLOAD_TIMEOUT_MS }).then((r) => r.data.review);
   },
+  /** Flags a photo on someone else's review for an admin to look at. */
+  reportReviewPhoto: (reviewId: string, photoUrl: string, reason: string) =>
+    api.post(`/reviews/${reviewId}/photos/report`, { photoUrl, reason }).then(() => undefined),
 
   // ─── Owner — Dashboard ────────────────────────────────────────────────────────
   getOwnerNotifications: () => api.get('/owner/notifications').then((r) => r.data.notifications.map(mapBackendNotification)),

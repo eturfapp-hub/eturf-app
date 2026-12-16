@@ -333,7 +333,7 @@ export default function OwnerReviewsScreen({ navigation, route }: Props) {
                 ) : (
                   <Text style={styles.noCommentText}>No written review left.</Text>
                 )}
-                <ReviewPhotos photos={item.highlightPhotos} />
+                <ReviewPhotos photos={item.highlightPhotos} reviewId={item.reviewId} reviewAuthorId={item.playerId} />
 
                 {/* Sub-ratings breakdown */}
                 {(item.authenticityRating || item.visibilityRating || item.hygieneRating) ? (

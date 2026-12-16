@@ -642,7 +642,7 @@ export default function GroundDetailsScreen({ navigation, route }: Props) {
                   <RatingStars value={r.overallRating} size={12} />
                 </View>
                 <Text style={styles.reviewComment}>{r.comment}</Text>
-                <ReviewPhotos photos={r.highlightPhotos} />
+                <ReviewPhotos photos={r.highlightPhotos} reviewId={r.reviewId} reviewAuthorId={r.playerId} />
               </View>
             ))
           )}

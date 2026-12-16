@@ -308,6 +308,7 @@ export const MockDataService = {
     serviceRating: number;
     comment: string;
   }, _photos?: unknown[]) => delay({ ...reviews[0], ...data }),
+  reportReviewPhoto: (_reviewId: string, _photoUrl: string, _reason: string) => delay(undefined),
 
   // ─── Owner — Dashboard ────────────────────────────────────────────────────────
   getOwnerNotifications: () => delay(ownerNotifications),
